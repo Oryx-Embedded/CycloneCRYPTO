@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -89,7 +89,9 @@ error_t pkcs7FormatContentInfo(const Pkcs7ContentInfo *contentInfo,
       error = asn1WriteTag(&tag, FALSE, p, &n);
       //Any error to report?
       if(error)
+      {
          return error;
+      }
 
       //Advance data pointer
       ASN1_INC_POINTER(p, n);
@@ -121,7 +123,9 @@ error_t pkcs7FormatContentInfo(const Pkcs7ContentInfo *contentInfo,
             error = asn1InsertHeader(&tag, p, &n);
             //Any error to report?
             if(error)
+            {
                return error;
+            }
          }
          else
          {
@@ -139,7 +143,9 @@ error_t pkcs7FormatContentInfo(const Pkcs7ContentInfo *contentInfo,
          error = asn1InsertHeader(&tag, p, &n);
          //Any error to report?
          if(error)
+         {
             return error;
+         }
 
          //Advance data pointer
          ASN1_INC_POINTER(p, tag.totalLength);
@@ -159,7 +165,9 @@ error_t pkcs7FormatContentInfo(const Pkcs7ContentInfo *contentInfo,
          error = asn1InsertHeader(&tag, NULL, &n);
          //Any error to report?
          if(error)
+         {
             return error;
+         }
 
          //The first pass calculates the length of the ASN.1 structure
          n = tag.totalLength;
@@ -179,7 +187,9 @@ error_t pkcs7FormatContentInfo(const Pkcs7ContentInfo *contentInfo,
          error = asn1InsertHeader(&tag, output, &n);
          //Any error to report?
          if(error)
+         {
             return error;
+         }
 
          //The second pass generates the ASN.1 structure
          *written = tag.totalLength;
@@ -229,7 +239,9 @@ error_t pkcs7FormatSignedData(const PrngAlgo *prngAlgo, void *prngContext,
       error = asn1WriteInt32(signedData->version, FALSE, p, &n);
       //Any error to report?
       if(error)
+      {
          return error;
+      }
 
       //Advance data pointer
       ASN1_INC_POINTER(p, n);
@@ -239,7 +251,9 @@ error_t pkcs7FormatSignedData(const PrngAlgo *prngAlgo, void *prngContext,
       error = pkcs7FormatDigestAlgos(&signedData->digestAlgos, p, &n);
       //Any error to report?
       if(error)
+      {
          return error;
+      }
 
       //Advance data pointer
       ASN1_INC_POINTER(p, n);
@@ -249,7 +263,9 @@ error_t pkcs7FormatSignedData(const PrngAlgo *prngAlgo, void *prngContext,
       error = pkcs7FormatContentInfo(&contentInfo, p, &n);
       //Any error to report?
       if(error)
+      {
          return error;
+      }
 
       //Advance data pointer
       ASN1_INC_POINTER(p, n);
@@ -259,7 +275,9 @@ error_t pkcs7FormatSignedData(const PrngAlgo *prngAlgo, void *prngContext,
       error = pkcs7FormatCertificates(&signedData->certificates, p, &n);
       //Any error to report?
       if(error)
+      {
          return error;
+      }
 
       //Advance data pointer
       ASN1_INC_POINTER(p, n);
@@ -269,7 +287,9 @@ error_t pkcs7FormatSignedData(const PrngAlgo *prngAlgo, void *prngContext,
       error = pkcs7FormatCrls(&signedData->crls, p, &n);
       //Any error to report?
       if(error)
+      {
          return error;
+      }
 
       //Advance data pointer
       ASN1_INC_POINTER(p, n);
@@ -280,7 +300,9 @@ error_t pkcs7FormatSignedData(const PrngAlgo *prngAlgo, void *prngContext,
          &signedData->signerInfos, signerPrivateKey, p, &n);
       //Any error to report?
       if(error)
+      {
          return error;
+      }
 
       //Advance data pointer
       ASN1_INC_POINTER(p, n);
@@ -299,7 +321,9 @@ error_t pkcs7FormatSignedData(const PrngAlgo *prngAlgo, void *prngContext,
          error = asn1InsertHeader(&tag, NULL, &n);
          //Any error to report?
          if(error)
+         {
             return error;
+         }
 
          //The first pass calculates the length of the ASN.1 structure
          n = tag.totalLength;
@@ -321,7 +345,9 @@ error_t pkcs7FormatSignedData(const PrngAlgo *prngAlgo, void *prngContext,
          error = asn1InsertHeader(&tag, output, &n);
          //Any error to report?
          if(error)
+         {
             return error;
+         }
 
          //The second pass generates the ASN.1 structure
          *written = tag.totalLength;
@@ -364,13 +390,17 @@ error_t pkcs7FormatEnvelopedData(const PrngAlgo *prngAlgo, void *prngContext,
       envelopedData->encryptedContentInfo.contentEncrAlgo.oid.length);
    //Invalid key length?
    if(keyLen == 0)
+   {
       return ERROR_UNSUPPORTED_CIPHER_ALGO;
+   }
 
    //Generate a random encryption key
    error = prngAlgo->generate(prngContext, key, keyLen);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Two-pass processing
    for(i = 0; i < 2; i++)
@@ -384,7 +414,9 @@ error_t pkcs7FormatEnvelopedData(const PrngAlgo *prngAlgo, void *prngContext,
       error = asn1WriteInt32(envelopedData->version, FALSE, p, &n);
       //Any error to report?
       if(error)
+      {
          return error;
+      }
 
       //Advance data pointer
       ASN1_INC_POINTER(p, n);
@@ -395,7 +427,9 @@ error_t pkcs7FormatEnvelopedData(const PrngAlgo *prngAlgo, void *prngContext,
          &envelopedData->recipientInfos, recipientCertInfo, key, keyLen, p, &n);
       //Any error to report?
       if(error)
+      {
          return error;
+      }
 
       //Advance data pointer
       ASN1_INC_POINTER(p, n);
@@ -406,7 +440,9 @@ error_t pkcs7FormatEnvelopedData(const PrngAlgo *prngAlgo, void *prngContext,
          key, keyLen, plaintext, plaintextLen, p, &n);
       //Any error to report?
       if(error)
+      {
          return error;
+      }
 
       //Advance data pointer
       ASN1_INC_POINTER(p, n);
@@ -425,7 +461,9 @@ error_t pkcs7FormatEnvelopedData(const PrngAlgo *prngAlgo, void *prngContext,
          error = asn1InsertHeader(&tag, NULL, &n);
          //Any error to report?
          if(error)
+         {
             return error;
+         }
 
          //The first pass calculates the length of the ASN.1 structure
          n = tag.totalLength;
@@ -443,7 +481,9 @@ error_t pkcs7FormatEnvelopedData(const PrngAlgo *prngAlgo, void *prngContext,
          error = asn1InsertHeader(&tag, output, &n);
          //Any error to report?
          if(error)
+         {
             return error;
+         }
 
          //The second pass generates the ASN.1 structure
          *written = tag.totalLength;
@@ -487,7 +527,9 @@ error_t pkcs7FormatDigestAlgos(const Pkcs7DigestAlgos *digestAlgos,
       error = pkcs7FormatAlgoId(&digestAlgos->identifiers[i], p, &n);
       //Any error to report?
       if(error)
+      {
          return error;
+      }
 
       //Advance data pointer
       ASN1_INC_POINTER(p, n);
@@ -498,13 +540,15 @@ error_t pkcs7FormatDigestAlgos(const Pkcs7DigestAlgos *digestAlgos,
    tag.constructed = TRUE;
    tag.objClass = ASN1_CLASS_UNIVERSAL;
    tag.objType = ASN1_TYPE_SET;
-   tag.length = n;
+   tag.length = length;
 
    //Write the corresponding ASN.1 tag
    error = asn1InsertHeader(&tag, output, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Total length of the ASN.1 structure
    *written = tag.totalLength;
@@ -583,7 +627,9 @@ error_t pkcs7FormatCertificates(const Pkcs7Certificates *certificates,
       error = asn1InsertHeader(&tag, output, &n);
       //Any error to report?
       if(error)
+      {
          return error;
+      }
 
       //Total length of the ASN.1 structure
       *written = tag.totalLength;
@@ -667,7 +713,9 @@ error_t pkcs7FormatCrls(const Pkcs7Crls *crls, uint8_t *output,
       error = asn1InsertHeader(&tag, output, &n);
       //Any error to report?
       if(error)
+      {
          return error;
+      }
 
       //Total length of the ASN.1 structure
       *written = tag.totalLength;
@@ -720,7 +768,9 @@ error_t pkcs7FormatSignerInfos(const PrngAlgo *prngAlgo, void *prngContext,
          &signerInfos->signerInfos[i], signerPrivateKey, p, &n);
       //Any error to report?
       if(error)
+      {
          return error;
+      }
 
       //Advance data pointer
       ASN1_INC_POINTER(p, n);
@@ -731,13 +781,15 @@ error_t pkcs7FormatSignerInfos(const PrngAlgo *prngAlgo, void *prngContext,
    tag.constructed = TRUE;
    tag.objClass = ASN1_CLASS_UNIVERSAL;
    tag.objType = ASN1_TYPE_SET;
-   tag.length = n;
+   tag.length = length;
 
    //Write the corresponding ASN.1 tag
    error = asn1InsertHeader(&tag, output, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Total length of the ASN.1 structure
    *written = tag.totalLength;
@@ -778,7 +830,9 @@ error_t pkcs7FormatSignerInfo(const PrngAlgo *prngAlgo, void *prngContext,
    error = asn1WriteInt32(signerInfo->version, FALSE, p, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Advance data pointer
    ASN1_INC_POINTER(p, n);
@@ -789,7 +843,9 @@ error_t pkcs7FormatSignerInfo(const PrngAlgo *prngAlgo, void *prngContext,
       p, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Advance data pointer
    ASN1_INC_POINTER(p, n);
@@ -799,7 +855,9 @@ error_t pkcs7FormatSignerInfo(const PrngAlgo *prngAlgo, void *prngContext,
    error = pkcs7FormatAlgoId(&signerInfo->digestAlgo, p, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Advance data pointer
    ASN1_INC_POINTER(p, n);
@@ -810,7 +868,9 @@ error_t pkcs7FormatSignerInfo(const PrngAlgo *prngAlgo, void *prngContext,
       p, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //If the output parameter is NULL, then the function calculates the length
    //of the ASN.1 structure without copying any data
@@ -821,14 +881,18 @@ error_t pkcs7FormatSignerInfo(const PrngAlgo *prngAlgo, void *prngContext,
       error = asn1ReadTag(p, n, &tag);
       //Any error to report?
       if(error)
+      {
          return error;
+      }
 
       //Digest the DER encoding of the authenticatedAttributes field
       error = pkcs7DigestAuthenticatedAttributes(signerInfo, tag.value,
          tag.length, digest);
       //Any error to report?
       if(error)
+      {
          return error;
+      }
    }
 
    //Advance data pointer
@@ -840,7 +904,9 @@ error_t pkcs7FormatSignerInfo(const PrngAlgo *prngAlgo, void *prngContext,
       p, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Advance data pointer
    ASN1_INC_POINTER(p, n);
@@ -851,7 +917,9 @@ error_t pkcs7FormatSignerInfo(const PrngAlgo *prngAlgo, void *prngContext,
       signerInfo, signerPrivateKey, p, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Advance data pointer
    ASN1_INC_POINTER(p, n);
@@ -862,7 +930,9 @@ error_t pkcs7FormatSignerInfo(const PrngAlgo *prngAlgo, void *prngContext,
       p, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Advance data pointer
    ASN1_INC_POINTER(p, n);
@@ -878,7 +948,9 @@ error_t pkcs7FormatSignerInfo(const PrngAlgo *prngAlgo, void *prngContext,
    error = asn1InsertHeader(&tag, output, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Total number of bytes that have been written
    *written = tag.totalLength;
@@ -914,7 +986,9 @@ error_t pkcs7FormatIssuerAndSerialNumber(const Pkcs7IssuerAndSerialNumber *issue
    error = x509FormatName(&issuerAndSerialNumber->name, p, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Advance data pointer
    ASN1_INC_POINTER(p, n);
@@ -925,7 +999,9 @@ error_t pkcs7FormatIssuerAndSerialNumber(const Pkcs7IssuerAndSerialNumber *issue
       &issuerAndSerialNumber->serialNumber, p, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Advance data pointer
    ASN1_INC_POINTER(p, n);
@@ -941,7 +1017,9 @@ error_t pkcs7FormatIssuerAndSerialNumber(const Pkcs7IssuerAndSerialNumber *issue
    error = asn1InsertHeader(&tag, output, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Total number of bytes that have been written
    *written = tag.totalLength;
@@ -986,7 +1064,9 @@ error_t pkcs7FormatAuthenticatedAttributes(const Pkcs7AuthenticatedAttributes *a
       error = pkcs7AddAttribute(&attribute, output, &length);
       //Any error to report?
       if(error)
+      {
          return error;
+      }
    }
 
    //Format PKCS #9 Message Digest attribute
@@ -1003,7 +1083,9 @@ error_t pkcs7FormatAuthenticatedAttributes(const Pkcs7AuthenticatedAttributes *a
       error = pkcs7AddAttribute(&attribute, output, &length);
       //Any error to report?
       if(error)
+      {
          return error;
+      }
    }
 
    //Format PKCS #9 Signing Time attribute
@@ -1029,7 +1111,9 @@ error_t pkcs7FormatAuthenticatedAttributes(const Pkcs7AuthenticatedAttributes *a
          attribute.type, buffer);
       //Any error to report?
       if(error)
+      {
          return error;
+      }
 
       //Set attribute type and value
       attribute.oid.value = PKCS9_SIGNING_TIME_OID;
@@ -1041,7 +1125,9 @@ error_t pkcs7FormatAuthenticatedAttributes(const Pkcs7AuthenticatedAttributes *a
       error = pkcs7AddAttribute(&attribute, output, &length);
       //Any error to report?
       if(error)
+      {
          return error;
+      }
    }
 
    //Add custom attributes, if any
@@ -1052,7 +1138,9 @@ error_t pkcs7FormatAuthenticatedAttributes(const Pkcs7AuthenticatedAttributes *a
          output, &length);
       //Any error to report?
       if(error)
+      {
          return error;
+      }
    }
 
    //Any attributes written?
@@ -1069,7 +1157,9 @@ error_t pkcs7FormatAuthenticatedAttributes(const Pkcs7AuthenticatedAttributes *a
       error = asn1InsertHeader(&tag, output, &n);
       //Any error to report?
       if(error)
+      {
          return error;
+      }
 
       //Total length of the ASN.1 structure
       *written = tag.totalLength;
@@ -1126,7 +1216,9 @@ error_t pkcs7FormatDigestEncryptionAlgo(const X509SignAlgoId *digestEncryptionAl
    error = asn1WriteTag(&tag, FALSE, p, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Advance data pointer
    ASN1_INC_POINTER(p, n);
@@ -1174,7 +1266,9 @@ error_t pkcs7FormatDigestEncryptionAlgo(const X509SignAlgoId *digestEncryptionAl
 
    //Check status code
    if(error)
+   {
       return error;
+   }
 
    //Advance data pointer
    ASN1_INC_POINTER(p, n);
@@ -1190,7 +1284,9 @@ error_t pkcs7FormatDigestEncryptionAlgo(const X509SignAlgoId *digestEncryptionAl
    error = asn1InsertHeader(&tag, output, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Total number of bytes that have been written
    *written = length + n;
@@ -1226,7 +1322,9 @@ error_t pkcs7FormatEncryptedDigest(const PrngAlgo *prngAlgo, void *prngContext,
       signerPrivateKey, output, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //The signature value generated by the signer must be encoded as an octet
    //string
@@ -1239,7 +1337,9 @@ error_t pkcs7FormatEncryptedDigest(const PrngAlgo *prngAlgo, void *prngContext,
    error = asn1InsertHeader(&tag, output, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Total number of bytes that have been written
    *written = tag.totalLength;
@@ -1277,7 +1377,9 @@ error_t pkcs7FormatUnauthenticatedAttributes(const Pkcs7UnauthenticatedAttribute
          output, &length);
       //Any error to report?
       if(error)
+      {
          return error;
+      }
    }
 
    //Any attributes written?
@@ -1294,7 +1396,9 @@ error_t pkcs7FormatUnauthenticatedAttributes(const Pkcs7UnauthenticatedAttribute
       error = asn1InsertHeader(&tag, output, &n);
       //Any error to report?
       if(error)
+      {
          return error;
+      }
 
       //Total length of the ASN.1 structure
       *written = tag.totalLength;
@@ -1343,7 +1447,9 @@ error_t pkcs7FormatAttribute(const Pkcs7Attribute *attribute, uint8_t *output,
    error = asn1WriteTag(&tag, FALSE, p, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Advance data pointer
    ASN1_INC_POINTER(p, n);
@@ -1360,7 +1466,9 @@ error_t pkcs7FormatAttribute(const Pkcs7Attribute *attribute, uint8_t *output,
    error = asn1WriteTag(&tag, FALSE, p, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Attribute values are encapsulated within a set
    tag.constructed = TRUE;
@@ -1372,7 +1480,9 @@ error_t pkcs7FormatAttribute(const Pkcs7Attribute *attribute, uint8_t *output,
    error = asn1InsertHeader(&tag, p, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Get the length of the resulting tag
    n = tag.totalLength;
@@ -1387,7 +1497,9 @@ error_t pkcs7FormatAttribute(const Pkcs7Attribute *attribute, uint8_t *output,
    error = asn1InsertHeader(&tag, output, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Total number of bytes that have been written
    *written = tag.totalLength;
@@ -1425,7 +1537,9 @@ error_t pkcs7AddAttribute(const Pkcs7Attribute *attribute, uint8_t *attributes,
       error = pkcs7FormatAttribute(attribute, p, &n);
       //Any error to report?
       if(error)
+      {
          return error;
+      }
 
       //Loop through the collection of attributes
       for(i = 0; i < *length; i += tag.totalLength)
@@ -1434,7 +1548,9 @@ error_t pkcs7AddAttribute(const Pkcs7Attribute *attribute, uint8_t *attributes,
          error = asn1ReadSequence(attributes + i, *length - i, &tag);
          //Failed to decode ASN.1 tag?
          if(error)
+         {
             return error;
+         }
 
          //Sort attributes in ascending order
          if(pkcs7CompAttributes(p, n, attributes + i, tag.totalLength) < 0)
@@ -1446,7 +1562,9 @@ error_t pkcs7AddAttribute(const Pkcs7Attribute *attribute, uint8_t *attributes,
             error = pkcs7FormatAttribute(attribute, attributes + i, &n);
             //Any error to report?
             if(error)
+            {
                return error;
+            }
 
             //We are done
             break;
@@ -1459,7 +1577,9 @@ error_t pkcs7AddAttribute(const Pkcs7Attribute *attribute, uint8_t *attributes,
       error = pkcs7FormatAttribute(attribute, NULL, &n);
       //Any error to report?
       if(error)
+      {
          return error;
+      }
    }
 
    //Update the length of the list of attributes
@@ -1509,7 +1629,9 @@ error_t pkcs7FormatRecipientInfos(const PrngAlgo *prngAlgo, void *prngContext,
          p, &n);
       //Any error to report?
       if(error)
+      {
          return error;
+      }
 
       //Advance data pointer
       ASN1_INC_POINTER(p, n);
@@ -1520,13 +1642,15 @@ error_t pkcs7FormatRecipientInfos(const PrngAlgo *prngAlgo, void *prngContext,
    tag.constructed = TRUE;
    tag.objClass = ASN1_CLASS_UNIVERSAL;
    tag.objType = ASN1_TYPE_SET;
-   tag.length = n;
+   tag.length = length;
 
    //Write the corresponding ASN.1 tag
    error = asn1InsertHeader(&tag, output, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Total length of the ASN.1 structure
    *written = tag.totalLength;
@@ -1568,7 +1692,9 @@ error_t pkcs7FormatRecipientInfo(const PrngAlgo *prngAlgo, void *prngContext,
    error = asn1WriteInt32(recipientInfo->version, FALSE, p, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Advance data pointer
    ASN1_INC_POINTER(p, n);
@@ -1579,7 +1705,9 @@ error_t pkcs7FormatRecipientInfo(const PrngAlgo *prngAlgo, void *prngContext,
       p, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Advance data pointer
    ASN1_INC_POINTER(p, n);
@@ -1589,7 +1717,9 @@ error_t pkcs7FormatRecipientInfo(const PrngAlgo *prngAlgo, void *prngContext,
    error = pkcs7FormatAlgoId(&recipientInfo->keyEncryptionAlgo, p, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Advance data pointer
    ASN1_INC_POINTER(p, n);
@@ -1600,7 +1730,9 @@ error_t pkcs7FormatRecipientInfo(const PrngAlgo *prngAlgo, void *prngContext,
       recipientCertInfo, key, keyLen, p, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Advance data pointer
    ASN1_INC_POINTER(p, n);
@@ -1616,7 +1748,9 @@ error_t pkcs7FormatRecipientInfo(const PrngAlgo *prngAlgo, void *prngContext,
    error = asn1InsertHeader(&tag, output, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Total number of bytes that have been written
    *written = tag.totalLength;
@@ -1652,7 +1786,9 @@ error_t pkcs7FormatEncryptedKey(const PrngAlgo *prngAlgo, void *prngContext,
       keyLen, output, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //The encrypted key is encapsulated within an octet string
    tag.constructed = FALSE;
@@ -1664,7 +1800,9 @@ error_t pkcs7FormatEncryptedKey(const PrngAlgo *prngAlgo, void *prngContext,
    error = asn1InsertHeader(&tag, output, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Total length of the ASN.1 structure
    *written = tag.totalLength;
@@ -1712,7 +1850,9 @@ error_t pkcs7FormatEncryptedContentInfo(const Pkcs7EncryptedContentInfo *encrypt
    error = asn1WriteTag(&tag, FALSE, p, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Advance data pointer
    ASN1_INC_POINTER(p, n);
@@ -1723,7 +1863,9 @@ error_t pkcs7FormatEncryptedContentInfo(const Pkcs7EncryptedContentInfo *encrypt
       p, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Advance data pointer
    ASN1_INC_POINTER(p, n);
@@ -1739,7 +1881,9 @@ error_t pkcs7FormatEncryptedContentInfo(const Pkcs7EncryptedContentInfo *encrypt
          plaintextLen, p, &n);
       //Any error to report?
       if(error)
+      {
          return error;
+      }
 
       //Explicit tagging shall be used to encode the encryptedContent field
       tag.constructed = FALSE;
@@ -1751,7 +1895,9 @@ error_t pkcs7FormatEncryptedContentInfo(const Pkcs7EncryptedContentInfo *encrypt
       error = asn1InsertHeader(&tag, p, &n);
       //Any error to report?
       if(error)
+      {
          return error;
+      }
 
       //Advance data pointer
       ASN1_INC_POINTER(p, tag.totalLength);
@@ -1768,7 +1914,9 @@ error_t pkcs7FormatEncryptedContentInfo(const Pkcs7EncryptedContentInfo *encrypt
    error = asn1InsertHeader(&tag, output, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Total length of the ASN.1 structure
    *written = tag.totalLength;
@@ -1811,7 +1959,9 @@ error_t pkcs7FormatContentEncrAlgo(const Pkcs7ContentEncrAlgo *contentEncrAlgo,
    error = asn1WriteTag(&tag, FALSE, p, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Advance data pointer
    ASN1_INC_POINTER(p, n);
@@ -1828,7 +1978,9 @@ error_t pkcs7FormatContentEncrAlgo(const Pkcs7ContentEncrAlgo *contentEncrAlgo,
    error = asn1WriteTag(&tag, FALSE, p, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Advance data pointer
    ASN1_INC_POINTER(p, n);
@@ -1844,7 +1996,9 @@ error_t pkcs7FormatContentEncrAlgo(const Pkcs7ContentEncrAlgo *contentEncrAlgo,
    error = asn1InsertHeader(&tag, output, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Total length of the ASN.1 structure
    *written = tag.totalLength;
@@ -1880,7 +2034,9 @@ error_t pkcs7FormatAlgoId(const X509AlgoId *algoId, uint8_t *output,
    error = asn1WriteTag(&tag, FALSE, output, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //The AlgorithmIdentifier structure is encapsulated within a sequence
    tag.constructed = TRUE;
@@ -1892,7 +2048,9 @@ error_t pkcs7FormatAlgoId(const X509AlgoId *algoId, uint8_t *output,
    error = asn1InsertHeader(&tag, output, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Total length of the ASN.1 structure
    *written = tag.totalLength;

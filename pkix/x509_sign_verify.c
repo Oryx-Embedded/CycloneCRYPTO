@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -318,11 +318,36 @@ error_t x509VerifyRsaSignature(const X509OctetString *tbsData,
       //Check status code
       if(!error)
       {
+         //The RSA modulus must be an odd integer
+         if(mpiIsEven(&rsaPublicKey.n))
+         {
+            //Report an error
+            error = ERROR_INVALID_KEY;
+         }
+
          //Get the length of the modulus, in bits
          k = mpiGetBitLength(&rsaPublicKey.n);
 
          //Make sure the modulus is acceptable
          if(k < X509_MIN_RSA_MODULUS_SIZE || k > X509_MAX_RSA_MODULUS_SIZE)
+         {
+            //Report an error
+            error = ERROR_INVALID_KEY;
+         }
+
+         //The public exponent must be an odd integer greater than 1
+         if(mpiCompInt(&rsaPublicKey.e, 1) <= 0 || mpiIsEven(&rsaPublicKey.e))
+         {
+            //Report an error
+            error = ERROR_INVALID_KEY;
+         }
+
+         //Get the length of the public exponent, in bits
+         k = mpiGetBitLength(&rsaPublicKey.e);
+
+         //Limit the size of the public exponent to bound the cost of the RSA
+         //public operation
+         if(k > X509_MAX_RSA_PUBLIC_EXPONENT_SIZE)
          {
             //Report an error
             error = ERROR_INVALID_KEY;
@@ -382,6 +407,8 @@ error_t x509VerifyRsaPssSignature(const X509OctetString *tbsData,
 
    //Check public key identifier
    if(OID_COMP(publicKeyInfo->oid.value, publicKeyInfo->oid.length,
+      RSA_ENCRYPTION_OID) == 0 ||
+      OID_COMP(publicKeyInfo->oid.value, publicKeyInfo->oid.length,
       RSASSA_PSS_OID) == 0)
    {
       //Digest the TBSCertificate structure using the specified hash algorithm
@@ -397,11 +424,36 @@ error_t x509VerifyRsaPssSignature(const X509OctetString *tbsData,
       //Check status code
       if(!error)
       {
+         //The RSA modulus must be an odd integer
+         if(mpiIsEven(&rsaPublicKey.n))
+         {
+            //Report an error
+            error = ERROR_INVALID_KEY;
+         }
+
          //Get the length of the modulus, in bits
          k = mpiGetBitLength(&rsaPublicKey.n);
 
          //Make sure the modulus is acceptable
          if(k < X509_MIN_RSA_MODULUS_SIZE || k > X509_MAX_RSA_MODULUS_SIZE)
+         {
+            //Report an error
+            error = ERROR_INVALID_KEY;
+         }
+
+         //The public exponent must be an odd integer greater than 1
+         if(mpiCompInt(&rsaPublicKey.e, 1) <= 0 || mpiIsEven(&rsaPublicKey.e))
+         {
+            //Report an error
+            error = ERROR_INVALID_KEY;
+         }
+
+         //Get the length of the public exponent, in bits
+         k = mpiGetBitLength(&rsaPublicKey.e);
+
+         //Limit the size of the public exponent to bound the cost of the RSA
+         //public operation
+         if(k > X509_MAX_RSA_PUBLIC_EXPONENT_SIZE)
          {
             //Report an error
             error = ERROR_INVALID_KEY;
@@ -651,8 +703,9 @@ error_t x509VerifySm2Signature(const X509OctetString *tbsData,
          if(!error)
          {
             //Read the ASN.1 encoded signature
-            error = ecdsaImportSignature(&sm2Signature, SM2_CURVE, signature->value,
-               signature->length, ECDSA_SIGNATURE_FORMAT_ASN1);
+            error = ecdsaImportSignature(&sm2Signature, SM2_CURVE,
+               signature->value, signature->length,
+               ECDSA_SIGNATURE_FORMAT_ASN1);
          }
 
          //Check status code

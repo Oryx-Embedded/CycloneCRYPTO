@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 #ifndef _SIV_H
@@ -51,7 +51,7 @@ error_t sivDecrypt(const CipherAlgo *cipher, const uint8_t *k, size_t kLen,
    const DataFrag *adFrags, uint_t adNumFrags, const uint8_t *c, uint8_t *p,
    size_t length, const uint8_t *v);
 
-void s2v(const CipherAlgo *cipher, const uint8_t *k, size_t kLen,
+error_t s2v(const CipherAlgo *cipher, const uint8_t *k, size_t kLen,
    const DataFrag *adFrags, uint_t adNumFrags, const uint8_t *p, size_t pLen,
    uint8_t *v);
 

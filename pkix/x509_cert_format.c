@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -87,7 +87,9 @@ error_t x509FormatTbsCertificate(const PrngAlgo *prngAlgo, void *prngContext,
    error = x509FormatVersion(X509_VERSION_3, p, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Advance data pointer
    ASN1_INC_POINTER(p, n);
@@ -97,7 +99,9 @@ error_t x509FormatTbsCertificate(const PrngAlgo *prngAlgo, void *prngContext,
    error = x509FormatSerialNumber(prngAlgo, prngContext, serialNumber, p, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Advance data pointer
    ASN1_INC_POINTER(p, n);
@@ -107,7 +111,9 @@ error_t x509FormatTbsCertificate(const PrngAlgo *prngAlgo, void *prngContext,
    error = x509FormatSignatureAlgo(signatureAlgo, p, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Advance data pointer
    ASN1_INC_POINTER(p, n);
@@ -117,7 +123,9 @@ error_t x509FormatTbsCertificate(const PrngAlgo *prngAlgo, void *prngContext,
    error = x509FormatName(issuer, p, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Advance data pointer
    ASN1_INC_POINTER(p, n);
@@ -127,7 +135,9 @@ error_t x509FormatTbsCertificate(const PrngAlgo *prngAlgo, void *prngContext,
    error = x509FormatValidity(validity, p, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Advance data pointer
    ASN1_INC_POINTER(p, n);
@@ -137,7 +147,9 @@ error_t x509FormatTbsCertificate(const PrngAlgo *prngAlgo, void *prngContext,
    error = x509FormatName(subject, p, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Advance data pointer
    ASN1_INC_POINTER(p, n);
@@ -148,7 +160,9 @@ error_t x509FormatTbsCertificate(const PrngAlgo *prngAlgo, void *prngContext,
       digest, p, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Advance data pointer
    ASN1_INC_POINTER(p, n);
@@ -164,7 +178,9 @@ error_t x509FormatTbsCertificate(const PrngAlgo *prngAlgo, void *prngContext,
    error = x509FormatExtensions(extensions, &subjectKeyId, authKeyId, p, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Advance data pointer
    ASN1_INC_POINTER(p, n);
@@ -180,7 +196,9 @@ error_t x509FormatTbsCertificate(const PrngAlgo *prngAlgo, void *prngContext,
    error = asn1InsertHeader(&tag, output, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Total number of bytes that have been written
    *written = tag.totalLength;
@@ -209,7 +227,9 @@ error_t x509FormatVersion(X509Version version, uint8_t *output,
    error = asn1WriteInt32(version, FALSE, output, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Explicit tagging shall be used to encode version
    tag.constructed = TRUE;
@@ -221,7 +241,9 @@ error_t x509FormatVersion(X509Version version, uint8_t *output,
    error = asn1InsertHeader(&tag, output, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Total number of bytes that have been written
    *written = tag.totalLength;
@@ -364,7 +386,9 @@ error_t x509FormatName(const X509Name *name, uint8_t *output, size_t *written)
          error = x509FormatNameAttribute(&nameAttribute, p, &n);
          //Any error to report?
          if(error)
+         {
             return error;
+         }
 
          //Advance data pointer
          ASN1_INC_POINTER(p, n);
@@ -385,7 +409,9 @@ error_t x509FormatName(const X509Name *name, uint8_t *output, size_t *written)
          error = x509FormatNameAttribute(&nameAttribute, p, &n);
          //Any error to report?
          if(error)
+         {
             return error;
+         }
 
          //Advance data pointer
          ASN1_INC_POINTER(p, n);
@@ -406,7 +432,9 @@ error_t x509FormatName(const X509Name *name, uint8_t *output, size_t *written)
          error = x509FormatNameAttribute(&nameAttribute, p, &n);
          //Any error to report?
          if(error)
+         {
             return error;
+         }
 
          //Advance data pointer
          ASN1_INC_POINTER(p, n);
@@ -427,7 +455,9 @@ error_t x509FormatName(const X509Name *name, uint8_t *output, size_t *written)
          error = x509FormatNameAttribute(&nameAttribute, p, &n);
          //Any error to report?
          if(error)
+         {
             return error;
+         }
 
          //Advance data pointer
          ASN1_INC_POINTER(p, n);
@@ -448,7 +478,9 @@ error_t x509FormatName(const X509Name *name, uint8_t *output, size_t *written)
          error = x509FormatNameAttribute(&nameAttribute, p, &n);
          //Any error to report?
          if(error)
+         {
             return error;
+         }
 
          //Advance data pointer
          ASN1_INC_POINTER(p, n);
@@ -469,7 +501,9 @@ error_t x509FormatName(const X509Name *name, uint8_t *output, size_t *written)
          error = x509FormatNameAttribute(&nameAttribute, p, &n);
          //Any error to report?
          if(error)
+         {
             return error;
+         }
 
          //Advance data pointer
          ASN1_INC_POINTER(p, n);
@@ -490,7 +524,9 @@ error_t x509FormatName(const X509Name *name, uint8_t *output, size_t *written)
          error = x509FormatNameAttribute(&nameAttribute, p, &n);
          //Any error to report?
          if(error)
+         {
             return error;
+         }
 
          //Advance data pointer
          ASN1_INC_POINTER(p, n);
@@ -511,7 +547,9 @@ error_t x509FormatName(const X509Name *name, uint8_t *output, size_t *written)
          error = x509FormatNameAttribute(&nameAttribute, p, &n);
          //Any error to report?
          if(error)
+         {
             return error;
+         }
 
          //Advance data pointer
          ASN1_INC_POINTER(p, n);
@@ -528,7 +566,9 @@ error_t x509FormatName(const X509Name *name, uint8_t *output, size_t *written)
       error = asn1InsertHeader(&tag, output, &n);
       //Any error to report?
       if(error)
+      {
          return error;
+      }
 
       //Total number of bytes that have been written
       *written = tag.totalLength;
@@ -572,7 +612,9 @@ error_t x509FormatNameAttribute(const X509NameAttribute *nameAttribute,
    error = asn1WriteTag(&tag, FALSE, p, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Advance data pointer
    ASN1_INC_POINTER(p, n);
@@ -589,7 +631,9 @@ error_t x509FormatNameAttribute(const X509NameAttribute *nameAttribute,
    error = asn1WriteTag(&tag, FALSE, p, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Advance data pointer
    ASN1_INC_POINTER(p, n);
@@ -605,7 +649,9 @@ error_t x509FormatNameAttribute(const X509NameAttribute *nameAttribute,
    error = asn1InsertHeader(&tag, output, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //The sequence is encapsulated within a set
    tag.constructed = TRUE;
@@ -617,7 +663,9 @@ error_t x509FormatNameAttribute(const X509NameAttribute *nameAttribute,
    error = asn1InsertHeader(&tag, output, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Total number of bytes that have been written
    *written = tag.totalLength;
@@ -653,7 +701,9 @@ error_t x509FormatValidity(const X509Validity *validity, uint8_t *output,
    error = x509FormatTime(&validity->notBefore, p, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Advance data pointer
    ASN1_INC_POINTER(p, n);
@@ -663,7 +713,9 @@ error_t x509FormatValidity(const X509Validity *validity, uint8_t *output,
    error = x509FormatTime(&validity->notAfter, p, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Advance data pointer
    ASN1_INC_POINTER(p, n);
@@ -679,7 +731,9 @@ error_t x509FormatValidity(const X509Validity *validity, uint8_t *output,
    error = asn1InsertHeader(&tag, output, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Total number of bytes that have been written
    *written = tag.totalLength;
@@ -722,7 +776,9 @@ error_t x509FormatTime(const DateTime *dateTime, uint8_t *output,
    error = x509FormatTimeString(dateTime, type, buffer);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //The date may be encoded as UTCTime or GeneralizedTime
    tag.constructed = FALSE;
@@ -735,7 +791,9 @@ error_t x509FormatTime(const DateTime *dateTime, uint8_t *output,
    error = asn1WriteTag(&tag, FALSE, output, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Total number of bytes that have been written
    *written = n;

@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -78,22 +78,32 @@ error_t cpkccInit(void)
 
    //Check status code
    if(CPKCL(u2Status) != CPKCL_OK)
+   {
       return ERROR_FAILURE;
+   }
 
    //Check version number
    if(pvCPKCLParam->P.CPKCL_SelfTest_s.u4Version != CPKCL_VERSION)
+   {
       return ERROR_FAILURE;
+   }
 
    //The return values from the SelfTest service must be compared against
    //known values mentioned in the service description
    if(pvCPKCLParam->P.CPKCL_SelfTest_s.u4CheckNum1 != 0x6E70DDD2)
+   {
       return ERROR_FAILURE;
+   }
 
    if(pvCPKCLParam->P.CPKCL_SelfTest_s.u4CheckNum2 != 0x25C8D64F)
+   {
       return ERROR_FAILURE;
+   }
 
    if(pvCPKCLParam->P.CPKCL_SelfTest_s.u1Step != 0x03)
+   {
       return ERROR_FAILURE;
+   }
 
    //Successful initialization
    return NO_ERROR;
@@ -334,7 +344,9 @@ error_t mpiMod2(Mpi *r, const Mpi *a, const Mpi *p)
 
    //Check the length of the input integer
    if(n > (2 * modLen + 4))
+   {
       return ERROR_INVALID_LENGTH;
+   }
 
    //Acquire exclusive access to the CPKCC accelerator
    osAcquireMutex(&pic32cxmtCryptoMutex);
@@ -489,7 +501,9 @@ error_t mpiExpMod(Mpi *r, const Mpi *a, const Mpi *e, const Mpi *p)
 
    //Check the length of the input integer
    if(n > (2 * modLen + 4))
+   {
       return ERROR_INVALID_LENGTH;
+   }
 
    //Acquire exclusive access to the CPKCC accelerator
    osAcquireMutex(&pic32cxmtCryptoMutex);
@@ -631,7 +645,9 @@ error_t mpiCheckProbablePrime(const Mpi *a)
    //Prime numbers of a size lower than 96 bits cannot be tested by this
    //service
    if(n < 96)
+   {
       return ERROR_INVALID_LENGTH;
+   }
 
    //The number of repetitions controls the error probability
    if(n >= 1300)
@@ -785,11 +801,15 @@ error_t rsadp(const RsaPrivateKey *key, const Mpi *c, Mpi *m)
 
    //Sanity check
    if(nLen == 0)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //The ciphertext representative c shall be between 0 and n - 1
    if(mpiCompInt(c, 0) < 0 || mpiComp(c, &key->n) >= 0)
+   {
       return ERROR_OUT_OF_RANGE;
+   }
 
    //Use the Chinese remainder algorithm?
    if(nLen > 0 && pLen > 0 && qLen > 0 && dpLen > 0 && dqLen > 0 && qinvLen > 0)
@@ -814,7 +834,9 @@ error_t rsadp(const RsaPrivateKey *key, const Mpi *c, Mpi *m)
 
       //Check the length of the ciphertext
       if(cLen > (2 * modLen))
+      {
          return ERROR_INVALID_LENGTH;
+      }
 
       //Acquire exclusive access to the CPKCC accelerator
       osAcquireMutex(&pic32cxmtCryptoMutex);
@@ -1263,7 +1285,9 @@ error_t ecTwinMul(const EcCurve *curve, EcPoint3 *r, const uint32_t *d0,
    state = cryptoAllocMem(sizeof(EcState));
    //Failed to allocate memory?
    if(state == NULL)
+   {
       return ERROR_OUT_OF_MEMORY;
+   }
 #endif
 
    //Initialize working state
@@ -1320,11 +1344,15 @@ error_t ecdsaGenerateSignature(const PrngAlgo *prngAlgo, void *prngContext,
 
    //Check parameters
    if(privateKey == NULL || digest == NULL || signature == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Invalid elliptic curve?
    if(privateKey->curve == NULL)
+   {
       return ERROR_INVALID_ELLIPTIC_CURVE;
+   }
 
    //Get elliptic curve parameters
    curve = privateKey->curve;
@@ -1376,7 +1404,9 @@ error_t ecdsaGenerateSignature(const PrngAlgo *prngAlgo, void *prngContext,
 
       //Check status code
       if(CPKCL(u2Status) != CPKCL_OK)
+      {
          error = ERROR_FAILURE;
+      }
    }
 
    //Check error code
@@ -1421,7 +1451,9 @@ error_t ecdsaGenerateSignature(const PrngAlgo *prngAlgo, void *prngContext,
 
       //Check status code
       if(CPKCL(u2Status) != CPKCL_OK)
+      {
          error = ERROR_FAILURE;
+      }
    }
 
    //Check error code
@@ -1473,11 +1505,15 @@ error_t ecdsaVerifySignature(const EcPublicKey *publicKey,
 
    //Check parameters
    if(publicKey == NULL || digest == NULL || signature == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Invalid elliptic curve?
    if(publicKey->curve == NULL)
+   {
       return ERROR_INVALID_ELLIPTIC_CURVE;
+   }
 
    //Verify that the public key is on the curve
    if(!ecIsPointAffine(publicKey->curve, &publicKey->q))

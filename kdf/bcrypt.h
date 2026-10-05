@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 #ifndef _BCRYPT_H
@@ -37,8 +37,8 @@
 
 //Minimum acceptable value for cost parameter
 #ifndef BCRYPT_MIN_COST
-   #define BCRYPT_MIN_COST 3
-#elif (BCRYPT_MIN_COST < 3)
+   #define BCRYPT_MIN_COST 4
+#elif (BCRYPT_MIN_COST < 4)
    #error BCRYPT_MIN_COST parameter is not valid
 #endif
 

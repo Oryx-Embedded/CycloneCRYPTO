@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -33,6 +33,7 @@
 
 //Dependencies
 #include "core/crypto.h"
+#include "core/crypto_mem.h"
 #include "pkix/pem_key_import.h"
 #include "pkix/pem_decrypt.h"
 #include "pkix/pkcs5_decrypt.h"
@@ -64,7 +65,9 @@ error_t pemImportRsaPublicKey(RsaPublicKey *publicKey, const char_t *input,
 
    //Check parameters
    if(publicKey == NULL || input == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Clear the SubjectPublicKeyInfo structure
    osMemset(&publicKeyInfo, 0, sizeof(X509SubjectPublicKeyInfo));
@@ -186,24 +189,27 @@ error_t pemImportRsaPrivateKey(RsaPrivateKey *privateKey, const char_t *input,
 #if (RSA_SUPPORT == ENABLED)
    error_t error;
    size_t n;
+   size_t bufferLen;
    uint8_t *buffer;
    PemHeader header;
    Pkcs8PrivateKeyInfo privateKeyInfo;
 
    //Check parameters
    if(privateKey == NULL || input == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Clear the PrivateKeyInfo structure
    osMemset(&privateKeyInfo, 0, sizeof(Pkcs8PrivateKeyInfo));
 
    //The type of data encoded is labeled depending on the type label in
    //the "-----BEGIN " line (refer to RFC 7468, section 2)
-   if(pemDecodeFile(input, length, "RSA PRIVATE KEY", NULL, &n, NULL,
+   if(pemDecodeFile(input, length, "RSA PRIVATE KEY", NULL, &bufferLen, NULL,
       NULL) == NO_ERROR)
    {
       //Allocate a memory buffer to hold the ASN.1 data
-      buffer = cryptoAllocMem(n);
+      buffer = cryptoAllocMem(bufferLen);
 
       //Successful memory allocation?
       if(buffer != NULL)
@@ -243,6 +249,8 @@ error_t pemImportRsaPrivateKey(RsaPrivateKey *privateKey, const char_t *input,
             error = pkcs8ImportRsaPrivateKey(privateKey, &privateKeyInfo);
          }
 
+         //Erase the decrypted private key material
+         cryptoZeroizeMem(buffer, bufferLen);
          //Release previously allocated memory
          cryptoFreeMem(buffer);
       }
@@ -252,11 +260,11 @@ error_t pemImportRsaPrivateKey(RsaPrivateKey *privateKey, const char_t *input,
          error = ERROR_OUT_OF_MEMORY;
       }
    }
-   else if(pemDecodeFile(input, length, "PRIVATE KEY", NULL, &n, NULL,
+   else if(pemDecodeFile(input, length, "PRIVATE KEY", NULL, &bufferLen, NULL,
       NULL) == NO_ERROR)
    {
       //Allocate a memory buffer to hold the ASN.1 data
-      buffer = cryptoAllocMem(n);
+      buffer = cryptoAllocMem(bufferLen);
 
       //Successful memory allocation?
       if(buffer != NULL)
@@ -279,6 +287,8 @@ error_t pemImportRsaPrivateKey(RsaPrivateKey *privateKey, const char_t *input,
             error = pkcs8ImportRsaPrivateKey(privateKey, &privateKeyInfo);
          }
 
+         //Erase the decrypted private key material
+         cryptoZeroizeMem(buffer, bufferLen);
          //Release previously allocated memory
          cryptoFreeMem(buffer);
       }
@@ -288,12 +298,12 @@ error_t pemImportRsaPrivateKey(RsaPrivateKey *privateKey, const char_t *input,
          error = ERROR_OUT_OF_MEMORY;
       }
    }
-   else if(pemDecodeFile(input, length, "ENCRYPTED PRIVATE KEY", NULL, &n, NULL,
-      NULL) == NO_ERROR)
+   else if(pemDecodeFile(input, length, "ENCRYPTED PRIVATE KEY", NULL,
+      &bufferLen, NULL, NULL) == NO_ERROR)
    {
 #if (PEM_ENCRYPTED_KEY_SUPPORT == ENABLED)
       //Allocate a memory buffer to hold the ASN.1 data
-      buffer = cryptoAllocMem(n);
+      buffer = cryptoAllocMem(bufferLen);
 
       //Successful memory allocation?
       if(buffer != NULL)
@@ -340,6 +350,8 @@ error_t pemImportRsaPrivateKey(RsaPrivateKey *privateKey, const char_t *input,
             error = pkcs8ImportRsaPrivateKey(privateKey, &privateKeyInfo);
          }
 
+         //Erase the decrypted private key material
+         cryptoZeroizeMem(buffer, bufferLen);
          //Release previously allocated memory
          cryptoFreeMem(buffer);
       }
@@ -394,7 +406,9 @@ error_t pemImportDsaPublicKey(DsaPublicKey *publicKey, const char_t *input,
 
    //Check parameters
    if(publicKey == NULL || input == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Public keys are encoded using the "PUBLIC KEY" label
    error = pemDecodeFile(input, length, "PUBLIC KEY", NULL, &n, NULL, NULL);
@@ -469,24 +483,27 @@ error_t pemImportDsaPrivateKey(DsaPrivateKey *privateKey, const char_t *input,
 #if (DSA_SUPPORT == ENABLED)
    error_t error;
    size_t n;
+   size_t bufferLen;
    uint8_t *buffer;
    PemHeader header;
    Pkcs8PrivateKeyInfo privateKeyInfo;
 
    //Check parameters
    if(privateKey == NULL || input == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Clear the PrivateKeyInfo structure
    osMemset(&privateKeyInfo, 0, sizeof(Pkcs8PrivateKeyInfo));
 
    //The type of data encoded is labeled depending on the type label in
    //the "-----BEGIN " line (refer to RFC 7468, section 2)
-   if(pemDecodeFile(input, length, "DSA PRIVATE KEY", NULL, &n, NULL,
+   if(pemDecodeFile(input, length, "DSA PRIVATE KEY", NULL, &bufferLen, NULL,
       NULL) == NO_ERROR)
    {
       //Allocate a memory buffer to hold the ASN.1 data
-      buffer = cryptoAllocMem(n);
+      buffer = cryptoAllocMem(bufferLen);
 
       //Successful memory allocation?
       if(buffer != NULL)
@@ -526,6 +543,8 @@ error_t pemImportDsaPrivateKey(DsaPrivateKey *privateKey, const char_t *input,
             error = pkcs8ImportDsaPrivateKey(privateKey, &privateKeyInfo);
          }
 
+         //Erase the decrypted private key material
+         cryptoZeroizeMem(buffer, bufferLen);
          //Release previously allocated memory
          cryptoFreeMem(buffer);
       }
@@ -535,11 +554,11 @@ error_t pemImportDsaPrivateKey(DsaPrivateKey *privateKey, const char_t *input,
          error = ERROR_OUT_OF_MEMORY;
       }
    }
-   else if(pemDecodeFile(input, length, "PRIVATE KEY", NULL, &n, NULL,
+   else if(pemDecodeFile(input, length, "PRIVATE KEY", NULL, &bufferLen, NULL,
       NULL) == NO_ERROR)
    {
       //Allocate a memory buffer to hold the ASN.1 data
-      buffer = cryptoAllocMem(n);
+      buffer = cryptoAllocMem(bufferLen);
 
       //Successful memory allocation?
       if(buffer != NULL)
@@ -562,6 +581,8 @@ error_t pemImportDsaPrivateKey(DsaPrivateKey *privateKey, const char_t *input,
             error = pkcs8ImportDsaPrivateKey(privateKey, &privateKeyInfo);
          }
 
+         //Erase the decrypted private key material
+         cryptoZeroizeMem(buffer, bufferLen);
          //Release previously allocated memory
          cryptoFreeMem(buffer);
       }
@@ -571,12 +592,12 @@ error_t pemImportDsaPrivateKey(DsaPrivateKey *privateKey, const char_t *input,
          error = ERROR_OUT_OF_MEMORY;
       }
    }
-   else if(pemDecodeFile(input, length, "ENCRYPTED PRIVATE KEY", NULL, &n, NULL,
-      NULL) == NO_ERROR)
+   else if(pemDecodeFile(input, length, "ENCRYPTED PRIVATE KEY", NULL,
+      &bufferLen, NULL, NULL) == NO_ERROR)
    {
 #if (PEM_ENCRYPTED_KEY_SUPPORT == ENABLED)
       //Allocate a memory buffer to hold the ASN.1 data
-      buffer = cryptoAllocMem(n);
+      buffer = cryptoAllocMem(bufferLen);
 
       //Successful memory allocation?
       if(buffer != NULL)
@@ -623,6 +644,8 @@ error_t pemImportDsaPrivateKey(DsaPrivateKey *privateKey, const char_t *input,
             error = pkcs8ImportDsaPrivateKey(privateKey, &privateKeyInfo);
          }
 
+         //Erase the decrypted private key material
+         cryptoZeroizeMem(buffer, bufferLen);
          //Release previously allocated memory
          cryptoFreeMem(buffer);
       }
@@ -677,7 +700,9 @@ error_t pemImportEcPublicKey(EcPublicKey *publicKey, const char_t *input,
 
    //Check parameters
    if(publicKey == NULL || input == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Public keys are encoded using the "PUBLIC KEY" label
    error = pemDecodeFile(input, length, "PUBLIC KEY", NULL, &n, NULL, NULL);
@@ -752,24 +777,27 @@ error_t pemImportEcPrivateKey(EcPrivateKey *privateKey, const char_t *input,
 #if (EC_SUPPORT == ENABLED)
    error_t error;
    size_t n;
+   size_t bufferLen;
    uint8_t *buffer;
    PemHeader header;
    Pkcs8PrivateKeyInfo privateKeyInfo;
 
    //Check parameters
    if(privateKey == NULL || input == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Clear the PrivateKeyInfo structure
    osMemset(&privateKeyInfo, 0, sizeof(Pkcs8PrivateKeyInfo));
 
    //The type of data encoded is labeled depending on the type label in
    //the "-----BEGIN " line (refer to RFC 7468, section 2)
-   if(pemDecodeFile(input, length, "EC PRIVATE KEY", NULL, &n, NULL,
+   if(pemDecodeFile(input, length, "EC PRIVATE KEY", NULL, &bufferLen, NULL,
       NULL) == NO_ERROR)
    {
       //Allocate a memory buffer to hold the ASN.1 data
-      buffer = cryptoAllocMem(n);
+      buffer = cryptoAllocMem(bufferLen);
 
       //Successful memory allocation?
       if(buffer != NULL)
@@ -809,6 +837,8 @@ error_t pemImportEcPrivateKey(EcPrivateKey *privateKey, const char_t *input,
             error = pkcs8ImportEcPrivateKey(privateKey, &privateKeyInfo);
          }
 
+         //Erase the decrypted private key material
+         cryptoZeroizeMem(buffer, bufferLen);
          //Release previously allocated memory
          cryptoFreeMem(buffer);
       }
@@ -818,11 +848,11 @@ error_t pemImportEcPrivateKey(EcPrivateKey *privateKey, const char_t *input,
          error = ERROR_OUT_OF_MEMORY;
       }
    }
-   else if(pemDecodeFile(input, length, "PRIVATE KEY", NULL, &n, NULL,
+   else if(pemDecodeFile(input, length, "PRIVATE KEY", NULL, &bufferLen, NULL,
       NULL) == NO_ERROR)
    {
       //Allocate a memory buffer to hold the ASN.1 data
-      buffer = cryptoAllocMem(n);
+      buffer = cryptoAllocMem(bufferLen);
 
       //Successful memory allocation?
       if(buffer != NULL)
@@ -845,6 +875,8 @@ error_t pemImportEcPrivateKey(EcPrivateKey *privateKey, const char_t *input,
             error = pkcs8ImportEcPrivateKey(privateKey, &privateKeyInfo);
          }
 
+         //Erase the decrypted private key material
+         cryptoZeroizeMem(buffer, bufferLen);
          //Release previously allocated memory
          cryptoFreeMem(buffer);
       }
@@ -854,12 +886,12 @@ error_t pemImportEcPrivateKey(EcPrivateKey *privateKey, const char_t *input,
          error = ERROR_OUT_OF_MEMORY;
       }
    }
-   else if(pemDecodeFile(input, length, "ENCRYPTED PRIVATE KEY", NULL, &n, NULL,
-      NULL) == NO_ERROR)
+   else if(pemDecodeFile(input, length, "ENCRYPTED PRIVATE KEY", NULL,
+      &bufferLen, NULL, NULL) == NO_ERROR)
    {
 #if (PEM_ENCRYPTED_KEY_SUPPORT == ENABLED)
       //Allocate a memory buffer to hold the ASN.1 data
-      buffer = cryptoAllocMem(n);
+      buffer = cryptoAllocMem(bufferLen);
 
       //Successful memory allocation?
       if(buffer != NULL)
@@ -906,6 +938,8 @@ error_t pemImportEcPrivateKey(EcPrivateKey *privateKey, const char_t *input,
             error = pkcs8ImportEcPrivateKey(privateKey, &privateKeyInfo);
          }
 
+         //Erase the decrypted private key material
+         cryptoZeroizeMem(buffer, bufferLen);
          //Release previously allocated memory
          cryptoFreeMem(buffer);
       }
@@ -960,7 +994,9 @@ error_t pemImportEddsaPublicKey(EddsaPublicKey *publicKey, const char_t *input,
 
    //Check parameters
    if(publicKey == NULL || input == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Public keys are encoded using the "PUBLIC KEY" label
    error = pemDecodeFile(input, length, "PUBLIC KEY", NULL, &n, NULL, NULL);
@@ -1035,20 +1071,23 @@ error_t pemImportEddsaPrivateKey(EddsaPrivateKey *privateKey,
 #if (ED25519_SUPPORT == ENABLED || ED448_SUPPORT == ENABLED)
    error_t error;
    size_t n;
+   size_t bufferLen;
    uint8_t *buffer;
    Pkcs8PrivateKeyInfo privateKeyInfo;
 
    //Check parameters
    if(privateKey == NULL || input == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //The type of data encoded is labeled depending on the type label in
    //the "-----BEGIN " line (refer to RFC 7468, section 2)
-   if(pemDecodeFile(input, length, "PRIVATE KEY", NULL, &n, NULL,
+   if(pemDecodeFile(input, length, "PRIVATE KEY", NULL, &bufferLen, NULL,
       NULL) == NO_ERROR)
    {
       //Allocate a memory buffer to hold the ASN.1 data
-      buffer = cryptoAllocMem(n);
+      buffer = cryptoAllocMem(bufferLen);
 
       //Successful memory allocation?
       if(buffer != NULL)
@@ -1071,6 +1110,8 @@ error_t pemImportEddsaPrivateKey(EddsaPrivateKey *privateKey,
             error = pkcs8ImportEddsaPrivateKey(privateKey, &privateKeyInfo);
          }
 
+         //Erase the decrypted private key material
+         cryptoZeroizeMem(buffer, bufferLen);
          //Release previously allocated memory
          cryptoFreeMem(buffer);
       }
@@ -1080,12 +1121,12 @@ error_t pemImportEddsaPrivateKey(EddsaPrivateKey *privateKey,
          error = ERROR_OUT_OF_MEMORY;
       }
    }
-   else if(pemDecodeFile(input, length, "ENCRYPTED PRIVATE KEY", NULL, &n, NULL,
-      NULL) == NO_ERROR)
+   else if(pemDecodeFile(input, length, "ENCRYPTED PRIVATE KEY", NULL,
+      &bufferLen, NULL, NULL) == NO_ERROR)
    {
 #if (PEM_ENCRYPTED_KEY_SUPPORT == ENABLED)
       //Allocate a memory buffer to hold the ASN.1 data
-      buffer = cryptoAllocMem(n);
+      buffer = cryptoAllocMem(bufferLen);
 
       //Successful memory allocation?
       if(buffer != NULL)
@@ -1132,6 +1173,8 @@ error_t pemImportEddsaPrivateKey(EddsaPrivateKey *privateKey,
             error = pkcs8ImportEddsaPrivateKey(privateKey, &privateKeyInfo);
          }
 
+         //Erase the decrypted private key material
+         cryptoZeroizeMem(buffer, bufferLen);
          //Release previously allocated memory
          cryptoFreeMem(buffer);
       }
@@ -1187,7 +1230,9 @@ error_t pemImportMldsaPublicKey(MldsaPublicKey *publicKey, const char_t *input,
 
    //Check parameters
    if(publicKey == NULL || input == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Public keys are encoded using the "PUBLIC KEY" label
    error = pemDecodeFile(input, length, "PUBLIC KEY", NULL, &n, NULL, NULL);
@@ -1263,20 +1308,23 @@ error_t pemImportMldsaPrivateKey(MldsaPrivateKey *privateKey,
    MLDSA87_SUPPORT == ENABLED)
    error_t error;
    size_t n;
+   size_t bufferLen;
    uint8_t *buffer;
    Pkcs8PrivateKeyInfo privateKeyInfo;
 
    //Check parameters
    if(privateKey == NULL || input == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //The type of data encoded is labeled depending on the type label in
    //the "-----BEGIN " line (refer to RFC 7468, section 2)
-   if(pemDecodeFile(input, length, "PRIVATE KEY", NULL, &n, NULL,
+   if(pemDecodeFile(input, length, "PRIVATE KEY", NULL, &bufferLen, NULL,
       NULL) == NO_ERROR)
    {
       //Allocate a memory buffer to hold the ASN.1 data
-      buffer = cryptoAllocMem(n);
+      buffer = cryptoAllocMem(bufferLen);
 
       //Successful memory allocation?
       if(buffer != NULL)
@@ -1299,6 +1347,8 @@ error_t pemImportMldsaPrivateKey(MldsaPrivateKey *privateKey,
             error = pkcs8ImportMldsaPrivateKey(privateKey, &privateKeyInfo);
          }
 
+         //Erase the decrypted private key material
+         cryptoZeroizeMem(buffer, bufferLen);
          //Release previously allocated memory
          cryptoFreeMem(buffer);
       }
@@ -1308,12 +1358,12 @@ error_t pemImportMldsaPrivateKey(MldsaPrivateKey *privateKey,
          error = ERROR_OUT_OF_MEMORY;
       }
    }
-   else if(pemDecodeFile(input, length, "ENCRYPTED PRIVATE KEY", NULL, &n, NULL,
-      NULL) == NO_ERROR)
+   else if(pemDecodeFile(input, length, "ENCRYPTED PRIVATE KEY", NULL,
+      &bufferLen, NULL, NULL) == NO_ERROR)
    {
 #if (PEM_ENCRYPTED_KEY_SUPPORT == ENABLED)
       //Allocate a memory buffer to hold the ASN.1 data
-      buffer = cryptoAllocMem(n);
+      buffer = cryptoAllocMem(bufferLen);
 
       //Successful memory allocation?
       if(buffer != NULL)
@@ -1360,6 +1410,8 @@ error_t pemImportMldsaPrivateKey(MldsaPrivateKey *privateKey,
             error = pkcs8ImportMldsaPrivateKey(privateKey, &privateKeyInfo);
          }
 
+         //Erase the decrypted private key material
+         cryptoZeroizeMem(buffer, bufferLen);
          //Release previously allocated memory
          cryptoFreeMem(buffer);
       }

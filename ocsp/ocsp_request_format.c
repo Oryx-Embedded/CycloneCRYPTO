@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -59,7 +59,9 @@ error_t ocspFormatRequest(const OcspRequest *request, uint8_t *output,
    error = ocspFormatTbsRequest(&request->tbsRequest, output, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //The OCSPRequest structure is encapsulated within a sequence
    tag.constructed = TRUE;
@@ -72,7 +74,9 @@ error_t ocspFormatRequest(const OcspRequest *request, uint8_t *output,
    error = asn1WriteTag(&tag, FALSE, output, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Total number of bytes that have been written
    *written = n;
@@ -108,7 +112,9 @@ error_t ocspFormatTbsRequest(const OcspTbsRequest *tbsRequest, uint8_t *output,
    error = ocspFormatVersion(tbsRequest->version, p, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Advance data pointer
    p += n;
@@ -119,7 +125,9 @@ error_t ocspFormatTbsRequest(const OcspTbsRequest *tbsRequest, uint8_t *output,
       tbsRequest->numRequests, p, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Advance data pointer
    p += n;
@@ -129,7 +137,9 @@ error_t ocspFormatTbsRequest(const OcspTbsRequest *tbsRequest, uint8_t *output,
    error = ocspFormatRequestExtensions(&tbsRequest->requestExtensions, p, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Advance data pointer
    p += n;
@@ -146,7 +156,9 @@ error_t ocspFormatTbsRequest(const OcspTbsRequest *tbsRequest, uint8_t *output,
    error = asn1WriteTag(&tag, FALSE, output, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Total number of bytes that have been written
    *written = n;
@@ -171,24 +183,37 @@ error_t ocspFormatVersion(OcspVersion version, uint8_t *output,
    size_t n;
    Asn1Tag tag;
 
-   //Encode the version number
-   error = asn1WriteInt32(version, FALSE, output, &n);
-   //Any error to report?
-   if(error)
-      return error;
+   //In DER, a component whose value equals its default value shall be omitted
+   if(version == OCSP_VERSION_1)
+   {
+      //The Version field is not present
+      n = 0;
+   }
+   else
+   {
+      //Encode the version number
+      error = asn1WriteInt32(version, FALSE, output, &n);
+      //Any error to report?
+      if(error)
+      {
+         return error;
+      }
 
-   //Explicit tagging shall be used to encode version
-   tag.constructed = TRUE;
-   tag.objClass = ASN1_CLASS_CONTEXT_SPECIFIC;
-   tag.objType = 0;
-   tag.length = n;
-   tag.value = output;
+      //Explicit tagging shall be used to encode version
+      tag.constructed = TRUE;
+      tag.objClass = ASN1_CLASS_CONTEXT_SPECIFIC;
+      tag.objType = 0;
+      tag.length = n;
+      tag.value = output;
 
-   //Write the corresponding ASN.1 tag
-   error = asn1WriteTag(&tag, FALSE, output, &n);
-   //Any error to report?
-   if(error)
-      return error;
+      //Write the corresponding ASN.1 tag
+      error = asn1WriteTag(&tag, FALSE, output, &n);
+      //Any error to report?
+      if(error)
+      {
+         return error;
+      }
+   }
 
    //Total number of bytes that have been written
    *written = n;
@@ -230,7 +255,9 @@ error_t ocspFormatRequestList(const OcspSingleRequest *requestList,
       error = ocspFormatSingleRequest(&requestList[i], p, &n);
       //Any error to report?
       if(error)
+      {
          return error;
+      }
 
       //Advance data pointer
       p += n;
@@ -248,7 +275,9 @@ error_t ocspFormatRequestList(const OcspSingleRequest *requestList,
    error = asn1WriteTag(&tag, FALSE, output, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Total number of bytes that have been written
    *written = n;
@@ -277,7 +306,9 @@ error_t ocspFormatSingleRequest(const OcspSingleRequest *singleRequest,
    error = ocspFormatCertId(&singleRequest->reqCert, output, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //The CertID structure is encapsulated within a sequence
    tag.constructed = TRUE;
@@ -290,7 +321,9 @@ error_t ocspFormatSingleRequest(const OcspSingleRequest *singleRequest,
    error = asn1WriteTag(&tag, FALSE, output, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Total number of bytes that have been written
    *written = n;
@@ -327,7 +360,9 @@ error_t ocspFormatCertId(const OcspCertId *certId, uint8_t *output,
    error = ocspFormatHashAlgo(certId, p, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Advance data pointer
    p += n;
@@ -344,7 +379,9 @@ error_t ocspFormatCertId(const OcspCertId *certId, uint8_t *output,
    error = asn1WriteTag(&tag, FALSE, p, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Advance data pointer
    p += n;
@@ -361,7 +398,9 @@ error_t ocspFormatCertId(const OcspCertId *certId, uint8_t *output,
    error = asn1WriteTag(&tag, FALSE, p, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Advance data pointer
    p += n;
@@ -379,7 +418,9 @@ error_t ocspFormatCertId(const OcspCertId *certId, uint8_t *output,
    error = asn1WriteTag(&tag, FALSE, p, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Advance data pointer
    p += n;
@@ -396,7 +437,9 @@ error_t ocspFormatCertId(const OcspCertId *certId, uint8_t *output,
    error = asn1WriteTag(&tag, FALSE, output, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Total number of bytes that have been written
    *written = n;
@@ -439,7 +482,9 @@ error_t ocspFormatHashAlgo(const OcspCertId *certId, uint8_t *output,
    error = asn1WriteTag(&tag, FALSE, p, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Advance data pointer
    p += n;
@@ -456,14 +501,13 @@ error_t ocspFormatHashAlgo(const OcspCertId *certId, uint8_t *output,
    error = asn1WriteTag(&tag, FALSE, p, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Advance data pointer
    p += n;
    length += n;
-
-   //Write the corresponding ASN.1 tag
-   error = asn1WriteTag(&tag, FALSE, p, &n);
 
    //The AlgorithmIdentifier structure is encapsulated within a sequence
    tag.constructed = TRUE;
@@ -476,7 +520,9 @@ error_t ocspFormatHashAlgo(const OcspCertId *certId, uint8_t *output,
    error = asn1WriteTag(&tag, FALSE, output, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Total number of bytes that have been written
    *written = n;
@@ -513,7 +559,9 @@ error_t ocspFormatRequestExtensions(const OcspExtensions *extensions,
    error = ocspFormatNonceExtension(&extensions->nonce, p, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Advance data pointer
    p += n;
@@ -533,7 +581,9 @@ error_t ocspFormatRequestExtensions(const OcspExtensions *extensions,
       error = asn1WriteTag(&tag, FALSE, output, &n);
       //Any error to report?
       if(error)
+      {
          return error;
+      }
 
       //Explicit tagging shall be used to encode the Extensions structure
       tag.constructed = TRUE;
@@ -546,7 +596,9 @@ error_t ocspFormatRequestExtensions(const OcspExtensions *extensions,
       error = asn1WriteTag(&tag, FALSE, output, &length);
       //Any error to report?
       if(error)
+      {
          return error;
+      }
    }
 
    //Total number of bytes that have been written
@@ -593,7 +645,9 @@ error_t ocspFormatNonceExtension(const X509OctetString *nonce, uint8_t *output,
       error = asn1WriteTag(&tag, FALSE, p, &n);
       //Any error to report?
       if(error)
+      {
          return error;
+      }
 
       //Advance data pointer
       p += n;
@@ -610,7 +664,9 @@ error_t ocspFormatNonceExtension(const X509OctetString *nonce, uint8_t *output,
       error = asn1WriteTag(&tag, FALSE, p, &n);
       //Any error to report?
       if(error)
+      {
          return error;
+      }
 
       //The extension value is encapsulated in an octet string
       tag.constructed = FALSE;
@@ -623,7 +679,9 @@ error_t ocspFormatNonceExtension(const X509OctetString *nonce, uint8_t *output,
       error = asn1WriteTag(&tag, FALSE, p, &n);
       //Any error to report?
       if(error)
+      {
          return error;
+      }
 
       //Adjust the length of the extension
       length += n;
@@ -639,7 +697,9 @@ error_t ocspFormatNonceExtension(const X509OctetString *nonce, uint8_t *output,
       error = asn1WriteTag(&tag, FALSE, output, &length);
       //Any error to report?
       if(error)
+      {
          return error;
+      }
    }
 
    //Total number of bytes that have been written

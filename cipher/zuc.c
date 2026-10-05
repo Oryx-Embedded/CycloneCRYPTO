@@ -33,7 +33,7 @@
  * initialization vector (IV)
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -41,6 +41,7 @@
 
 //Dependencies
 #include "core/crypto.h"
+#include "core/crypto_mem.h"
 #include "cipher/zuc.h"
 
 //Check crypto library configuration
@@ -250,7 +251,9 @@ error_t zucInit(ZucContext *context, const uint8_t *key, size_t keyLen,
 
    //Check parameters
    if(context == NULL || key == NULL || iv == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Initialize variables
    context->ks = 0;
@@ -437,8 +440,8 @@ void zucCipher(ZucContext *context, const uint8_t *input, uint8_t *output,
 
 void zucDeinit(ZucContext *context)
 {
-   //Clear ZUC context
-   osMemset(context, 0, sizeof(ZucContext));
+   //Erase ZUC context
+   cryptoZeroizeMem(context, sizeof(ZucContext));
 }
 
 #endif

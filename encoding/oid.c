@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -50,37 +50,82 @@
 error_t oidCheck(const uint8_t *oid, size_t oidLen)
 {
    size_t i;
-   size_t n;
+   uint_t n;
+   uint_t m;
+   bool_t first;
 
    //Check parameters
    if(oid == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Check the length of the OID
    if(oidLen == 0)
    {
-      //Report an error
       return ERROR_INVALID_SYNTAX;
    }
-   else if(oidLen > 1)
+
+   //The last octet of the OID shall end a sub-identifier
+   if((oid[oidLen - 1] & OID_MORE_FLAG) != 0)
    {
-      //Parse the object identifier
-      for(i = 1, n = 2; i < oidLen; i++)
+      return ERROR_INVALID_SYNTAX;
+   }
+
+   //The first sub-identifier encodes the first two arcs
+   n = 1;
+   //Number of octets in the current sub-identifier
+   m = 0;
+
+   //Parse the object identifier
+   for(first = TRUE, i = 0; i < oidLen; i++)
+   {
+      //Leading octet of a sub-identifier?
+      if(first)
       {
-         //Update the total number of nodes
-         if((oid[i] & OID_MORE_FLAG) == 0)
+         //Each sub-identifier shall be encoded in the fewest possible octets,
+         //that is, the leading octet of a sub-identifier shall not have the
+         //value 0x80
+         if(oid[i] == OID_MORE_FLAG)
          {
-            n++;
+            return ERROR_INVALID_SYNTAX;
          }
 
-         //SNMP limits object identifier values to a maximum of 128 nodes
-         if(n > 128)
-            return ERROR_INVALID_SYNTAX;
+         //Number of octets in the current sub-identifier
+         m = 0;
       }
 
-      //Ensure that the last sub-identifier is valid
-      if(oid[oidLen - 1] & OID_MORE_FLAG)
+      //Update the number of octets in the current sub-identifier
+      m++;
+
+      //Each sub-identifier has a maximum value of 2^32-1 (refer to RFC 2578,
+      //section 3.5). Such a value is encoded in at most 5 octets, and the
+      //leading octet of a 5-octet sub-identifier is at most 0x8F
+      if(m > 5 || (m == 5 && oid[i - 4] > 0x8F))
+      {
          return ERROR_INVALID_SYNTAX;
+      }
+
+      //Bit 8 of the last octet of a sub-identifier is zero
+      if((oid[i] & OID_MORE_FLAG) == 0)
+      {
+         //Update the total number of arcs
+         n++;
+
+         //There are at most 128 sub-identifiers in a value (refer to RFC 2578,
+         //section 3.5)
+         if(n > 128)
+         {
+            return ERROR_INVALID_SYNTAX;
+         }
+
+         //The next octet is the leading octet of a sub-identifier
+         first = TRUE;
+      }
+      else
+      {
+         first = FALSE;
+      }
    }
 
    //The specified OID is valid
@@ -90,9 +135,9 @@ error_t oidCheck(const uint8_t *oid, size_t oidLen)
 
 /**
  * @brief Compare object identifiers
- * @param[in] oid1 Pointer the first OID
+ * @param[in] oid1 Pointer to the first OID
  * @param[in] oidLen1 Length of the first OID, in bytes
- * @param[in] oid2 Pointer the second OID
+ * @param[in] oid2 Pointer to the second OID
  * @param[in] oidLen2 Length of the second OID, in bytes
  * @return Comparison result
  * @retval 0 Objects identifiers are equal
@@ -130,16 +175,6 @@ int_t oidComp(const uint8_t *oid1, size_t oidLen1, const uint8_t *oid2,
          {
             more1 = FALSE;
          }
-         else if(pos1 == 0)
-         {
-            pos1++;
-            n1++;
-            more1 = FALSE;
-         }
-         else if(n1 == 0 && oid1[pos1] == OID_MORE_FLAG)
-         {
-            pos1++;
-         }
          else if((oid1[pos1] & OID_MORE_FLAG) != 0)
          {
             pos1++;
@@ -159,16 +194,6 @@ int_t oidComp(const uint8_t *oid1, size_t oidLen1, const uint8_t *oid2,
          if(pos2 >= oidLen2)
          {
             more2 = FALSE;
-         }
-         else if(pos2 == 0)
-         {
-            pos2++;
-            n2++;
-            more2 = FALSE;
-         }
-         else if(n2 == 0 && oid2[pos2] == OID_MORE_FLAG)
-         {
-            pos2++;
          }
          else if((oid2[pos2] & OID_MORE_FLAG) != 0)
          {
@@ -245,129 +270,92 @@ int_t oidComp(const uint8_t *oid1, size_t oidLen1, const uint8_t *oid2,
 bool_t oidMatch(const uint8_t *oid, size_t oidLen, const uint8_t *subtree,
    size_t subtreeLen, const uint8_t *mask, size_t maskLen)
 {
-   size_t i;
-   uint8_t flag;
+   error_t error;
+   uint_t i;
+   bool_t flag;
    size_t oidPos;
    size_t subtreePos;
+   uint32_t oidValue;
+   uint32_t subtreeValue;
+   uint32_t oidArc;
+   uint32_t subtreeArc;
 
    //Initialize variables
    oidPos = 0;
    subtreePos = 0;
+   oidValue = 0;
+   subtreeValue = 0;
 
-   //Check whether the OID matches the specified subtree
-   for(i = 0; subtreePos < subtreeLen; i++)
+   //Loop through the arcs of the subtree (the first sub-identifier encodes
+   //the first two arcs)
+   for(i = 0; i == 1 || subtreePos < subtreeLen; i++)
    {
-      //Check the length of the OID
-      if(oidPos >= oidLen)
-         return FALSE;
+      //First arc?
+      if(i == 0)
+      {
+         //Decode the first sub-identifier of the OID
+         error = oidDecodeSubIdentifier(oid, oidLen, &oidPos, &oidValue);
+         //Any error to report?
+         if(error)
+         {
+            return FALSE;
+         }
+
+         //Decode the first sub-identifier of the subtree
+         error = oidDecodeSubIdentifier(subtree, subtreeLen, &subtreePos,
+            &subtreeValue);
+         //Any error to report?
+         if(error)
+         {
+            return FALSE;
+         }
+
+         //The first sub-identifier encodes the first two arcs as (X * 40) + Y,
+         //where X is 0, 1 or 2 (refer to X.690, section 8.19.4)
+         oidArc = MIN(oidValue / 40, 2);
+         subtreeArc = MIN(subtreeValue / 40, 2);
+      }
+      else if(i == 1)
+      {
+         //Retrieve the value of the second arc
+         oidArc = oidValue - (MIN(oidValue / 40, 2) * 40);
+         subtreeArc = subtreeValue - (MIN(subtreeValue / 40, 2) * 40);
+      }
+      else
+      {
+         //Decode the next sub-identifier of the OID (the OID must have at
+         //least as many arcs as the subtree)
+         error = oidDecodeSubIdentifier(oid, oidLen, &oidPos, &oidArc);
+         //Any error to report?
+         if(error)
+         {
+            return FALSE;
+         }
+
+         //Decode the next sub-identifier of the subtree
+         error = oidDecodeSubIdentifier(subtree, subtreeLen, &subtreePos,
+            &subtreeArc);
+         //Any error to report?
+         if(error)
+         {
+            return FALSE;
+         }
+      }
 
       //The bit mask is extended with 1's to be the required length
       if((i / 8) < maskLen)
       {
-         flag = mask[i / 8] & (1U << (7 - (i % 8)));
+         flag = (mask[i / 8] & (1U << (7 - (i % 8)))) ? TRUE : FALSE;
       }
       else
       {
-         flag = 1;
+         flag = TRUE;
       }
 
-      //First node?
-      if(i == 0)
+      //A 0 bit in the mask allows any value for the corresponding arc
+      if(flag && oidArc != subtreeArc)
       {
-         //The mask allows for a simple form of wildcarding
-         if(flag)
-         {
-            //Compare the first sub-identifier
-            if((oid[0] / 40) != (subtree[0] / 40))
-               return FALSE;
-         }
-      }
-      //Second node?
-      else if(i == 1)
-      {
-         //The mask allows for a simple form of wildcarding
-         if(flag)
-         {
-            //Compare the second sub-identifier
-            if((oid[0] % 40) != (subtree[0] % 40))
-               return FALSE;
-         }
-
-         //Jump to the next node
-         oidPos = 1;
-         subtreePos = 1;
-      }
-      //Remaining nodes?
-      else
-      {
-         //The mask allows for a simple form of wildcarding
-         if(flag)
-         {
-            //Compare sub-identifiers
-            while(1)
-            {
-               //Compare the current byte
-               if(oid[oidPos] != subtree[subtreePos])
-                  return FALSE;
-
-               //Bit b8 is set to zero to indicate the last byte
-               flag = oid[oidPos] & OID_MORE_FLAG;
-
-               //Next byte
-               oidPos++;
-               subtreePos++;
-
-               //Last byte of the sub-identifier?
-               if(!flag)
-                  break;
-
-               //Check the length of the OID
-               if(oidPos >= oidLen)
-                  return FALSE;
-
-               //Check the length of the subtree
-               if(subtreePos > subtreeLen)
-                  return FALSE;
-            }
-         }
-         else
-         {
-            //Read the OID until the last byte of the sub-identifier is found
-            while(1)
-            {
-               //Bit b8 is set to zero to indicate the last byte
-               flag = oid[oidPos] & OID_MORE_FLAG;
-
-               //Next byte
-               oidPos++;
-
-               //Last byte of the sub-identifier?
-               if(!flag)
-                  break;
-
-               //Check the length of the OID
-               if(oidPos >= oidLen)
-                  return FALSE;
-            }
-
-            //Read the subtree until the last byte of the sub-identifier is found
-            while(1)
-            {
-               //Bit b8 is set to zero to indicate the last byte
-               flag = subtree[subtreePos] & OID_MORE_FLAG;
-
-               //Next byte
-               subtreePos++;
-
-               //Last byte of the sub-identifier?
-               if(!flag)
-                  break;
-
-               //Check the length of the subtree
-               if(subtreePos >= subtreeLen)
-                  return FALSE;
-            }
-         }
+         return FALSE;
       }
    }
 
@@ -377,13 +365,13 @@ bool_t oidMatch(const uint8_t *oid, size_t oidLen, const uint8_t *subtree,
 
 
 /**
- * @brief Calculate the number of sub-identifiers
+ * @brief Calculate the number of arcs
  * @param[in] oid Pointer to the object identifier
  * @param[in] oidLen Length of the OID, in bytes
- * @return Number of sub-identifiers
+ * @return Number of arcs
  **/
 
-uint_t oidCountSubIdentifiers(const uint8_t *oid, size_t oidLen)
+uint_t oidCountArcs(const uint8_t *oid, size_t oidLen)
 {
    size_t i;
    uint_t n;
@@ -396,11 +384,11 @@ uint_t oidCountSubIdentifiers(const uint8_t *oid, size_t oidLen)
    }
    else
    {
-      //The first byte encodes two sub-identifiers
-      n = 2;
+      //The first sub-identifier encodes two arcs
+      n = 1;
 
       //Parse the object identifier
-      for(i = 1; i < oidLen; i++)
+      for(i = 0; i < oidLen; i++)
       {
          //Update the total number of sub-identifiers
          if((oid[i] & OID_MORE_FLAG) == 0)
@@ -447,7 +435,9 @@ error_t oidEncodeSubIdentifier(uint8_t *oid, size_t maxOidLen,
 
    //Sanity check
    if((*pos + n) > maxOidLen)
+   {
       return ERROR_BUFFER_OVERFLOW;
+   }
 
    //Write the current sub-identifier
    for(i = 0; i < n; i++)
@@ -482,11 +472,27 @@ error_t oidDecodeSubIdentifier(const uint8_t *oid, size_t oidLen,
 
    //Sanity check
    if(*pos >= oidLen)
+   {
       return ERROR_INSTANCE_NOT_FOUND;
+   }
+
+   //Each sub-identifier shall be encoded in the fewest possible octets, that
+   //is, the leading octet of a sub-identifier shall not have the value 0x80
+   //(refer to X.690, section 8.19.2)
+   if(oid[*pos] == OID_MORE_FLAG)
+   {
+      return ERROR_INVALID_SYNTAX;
+   }
 
    //Read the OID until the last byte of the sub-identifier is found
    for(i = *pos; i < oidLen; i++)
    {
+      //The value of the sub-identifier must fit in 32 bits
+      if(*value > (UINT32_MAX >> 7))
+      {
+         return ERROR_INVALID_SYNTAX;
+      }
+
       //Shift the value to the left
       *value <<= 7;
       //Update value of the sub-identifier
@@ -520,127 +526,127 @@ error_t oidFromString(const char_t *str, uint8_t *oid, size_t maxOidLen,
    size_t *oidLen)
 {
    error_t error;
-   size_t i;
-   size_t j;
-   size_t n;
+   uint_t n;
+   uint_t digits;
+   uint32_t d;
    uint32_t value;
-   uint8_t temp[5];
+   uint32_t firstArc;
 
    //Reset the length of the OID
    *oidLen = 0;
 
-   //Number of nodes
-   i = 0;
-   //Initialize the value of the sub-identifier
+   //Initialize status code
+   error = NO_ERROR;
+
+   //Number of arcs
+   n = 0;
+   //Number of digits in the current arc
+   digits = 0;
+   //Value of the current arc
    value = 0;
+   //Value of the first arc
+   firstArc = 0;
 
    //Parse input string
-   while(1)
+   do
    {
-      //Digit found?
+      //Check current character
       if(osIsdigit(*str))
       {
-         //Update the value of the sub-identifier
-         value = (value * 10) + (*str - '0');
-      }
-      //Separator or end of string found?
-      else if(*str == '.' || *str == '\0')
-      {
-         //First node?
-         if(i == 0)
-         {
-            //Check value
-            if(value > 6)
-            {
-               //The conversion failed
-               error = ERROR_INVALID_SYNTAX;
-               break;
-            }
+         //Get the value of the digit
+         d = *str - '0';
 
-            //Encode the first sub-identifier
-            temp[0] = value * 40;
-            //Prepare to decode the next node
-            value = 0;
-            //Do not write current sub-identifier yet
-            n = 0;
-         }
-         //Second node?
-         else if(i == 1)
+         //The value of each arc must fit in 32 bits
+         if(value > ((UINT32_MAX - d) / 10))
          {
-            //Check value
-            if(value > 39)
-            {
-               //The conversion failed
-               error = ERROR_INVALID_SYNTAX;
-               break;
-            }
-
-            //Encode the second sub-identifier
-            temp[0] += value;
-            //Prepare to decode the next node
-            value = 0;
-            //Write the first two sub-identifiers
-            n = 1;
+            //The conversion failed
+            error = ERROR_INVALID_SYNTAX;
          }
-         //Remaining nodes?
          else
          {
-            //Encode the first byte of the sub-identifier
-            temp[0] = value & OID_VALUE_MASK;
-            //Shift the value to the right
-            value >>= 7;
-
-            //Encode the remaining bytes
-            for(n = 1; value != 0; n++)
-            {
-               //Encode current byte
-               temp[n] = OID_MORE_FLAG | (value & OID_VALUE_MASK);
-               //Shift the value to the right
-               value >>= 7;
-            }
-         }
-
-         //Sanity check
-         if(n > maxOidLen)
-         {
-            //Report an error
-            error = ERROR_BUFFER_OVERFLOW;
-            break;
-         }
-
-         //Write the current sub-identifier
-         for(j = 0; j < n; j++)
-         {
-            oid[j] = temp[n - j - 1];
-         }
-
-         //Advance write pointer
-         oid += n;
-         *oidLen += n;
-         maxOidLen -= n;
-
-         //Number of sub-identifiers
-         i++;
-
-         //End of string detected?
-         if(*str == '\0')
-         {
-            //The conversion succeeded
-            error = NO_ERROR;
-            break;
+            //Update the value of the current arc
+            value = (value * 10) + d;
+            digits++;
          }
       }
-      //Invalid character...
+      else if(*str == '.' || *str == '\0')
+      {
+         //Each arc must contain at least one digit
+         if(digits == 0)
+         {
+            //The conversion failed
+            error = ERROR_INVALID_SYNTAX;
+         }
+         else
+         {
+            //First arc?
+            if(n == 0)
+            {
+               //An OID consists of at least two arcs
+               if(*str == '\0')
+               {
+                  //The conversion failed
+                  error = ERROR_INVALID_SYNTAX;
+               }
+               else
+               {
+                  //Check the value of the first arc
+                  if(value > 2)
+                  {
+                     //The value of the first arc shall be 0, 1 or 2
+                     error = ERROR_INVALID_SYNTAX;
+                  }
+                  else
+                  {
+                     //The first arc is combined with the second one
+                     firstArc = value;
+                  }
+               }
+            }
+            else if(n == 1)
+            {
+               //Check the value of the second arc
+               if(firstArc < 2 && value > 39)
+               {
+                  //The value of the second arc shall be in range 0 to 39 when
+                  //the first arc is 0 or 1
+                  error = ERROR_INVALID_SYNTAX;
+               }
+               else if(value > (UINT32_MAX - (firstArc * 40)))
+               {
+                  //The combined value must fit in 32 bits
+                  error = ERROR_INVALID_SYNTAX;
+               }
+               else
+               {
+                  //The first two arcs are encoded as a single sub-identifier
+                  //whose value is (X * 40) + Y (refer to X.690, section 8.19.4)
+                  error = oidEncodeSubIdentifier(oid, maxOidLen, oidLen,
+                     (firstArc * 40) + value);
+               }
+            }
+            else
+            {
+               //Encode the current sub-identifier
+               error = oidEncodeSubIdentifier(oid, maxOidLen, oidLen, value);
+            }
+
+            //Number of arcs
+            n++;
+
+            //Prepare to decode the next arc
+            value = 0;
+            digits = 0;
+         }
+      }
       else
       {
-         //The conversion failed
+         //Invalid character
          error = ERROR_INVALID_SYNTAX;
-         break;
       }
 
-      //Point to the next character
-      str++;
-   }
+      //Loop until the end of the string is reached or an error occurs
+   } while(*(str++) != '\0' && !error);
 
    //Return status code
    return error;
@@ -660,11 +666,13 @@ char_t *oidToString(const uint8_t *oid, size_t oidLen, char_t *str,
    size_t maxStrLen)
 {
    static char_t buffer[128];
-   size_t i;
+   error_t error;
+   uint_t i;
    size_t n;
+   size_t pos;
    uint32_t value;
    char_t *p;
-   char_t temp[12];
+   char_t temp[16];
 
    //The str parameter is optional
    if(str == NULL)
@@ -680,54 +688,50 @@ char_t *oidToString(const uint8_t *oid, size_t oidLen, char_t *str,
    //Properly terminate the string
    *p = '\0';
 
-   //Check the length of the OID
-   if(oidLen > 0)
+   //Convert the sub-identifiers one by one
+   for(i = 0, pos = 0; pos < oidLen; i++)
    {
-      //Convert the first 2 bytes
-      n = osSprintf(temp, "%" PRIu8 ".%" PRIu8 "", (uint8_t) (oid[0] / 40),
-         (uint8_t) (oid[0] % 40));
-
-      //Sanity check
-      if(n <= maxStrLen)
+      //Decode the current sub-identifier
+      error = oidDecodeSubIdentifier(oid, oidLen, &pos, &value);
+      //Invalid sub-identifier?
+      if(error)
       {
-         //Copy the resulting string
-         osStrcpy(p, temp);
-         //Advance write pointer
-         p += n;
-         maxStrLen -= n;
+         break;
       }
 
-      //Initialize the value of the sub-identifier
-      value = 0;
-
-      //Convert the rest of the OID
-      for(i = 1; i < oidLen; i++)
+      //First sub-identifier?
+      if(i == 0)
       {
-         //Shift the value to the left
-         value <<= 7;
-         //Update the current value
-         value |= oid[i] & OID_VALUE_MASK;
-
-         //Bit b8 is set to zero to indicate the last byte
-         if((oid[i] & OID_MORE_FLAG) == 0)
+         //The first sub-identifier encodes the first two arcs as (X * 40) + Y,
+         //where X is 0, 1 or 2 (refer to X.690, section 8.19.4)
+         if(value < 80)
          {
-            //Dump current value
-            n = osSprintf(temp, ".%" PRIu32, value);
-
-            //Sanity check
-            if(n <= maxStrLen)
-            {
-               //Copy the resulting string
-               osStrcpy(p, temp);
-               //Advance write pointer
-               p += n;
-               maxStrLen -= n;
-            }
-
-            //Prepare to decode the next value
-            value = 0;
+            n = osSprintf(temp, "%" PRIu32 ".%" PRIu32, value / 40,
+               value % 40);
+         }
+         else
+         {
+            n = osSprintf(temp, "2.%" PRIu32, value - 80);
          }
       }
+      else
+      {
+         //Format the current arc
+         n = osSprintf(temp, ".%" PRIu32, value);
+      }
+
+      //Stop at the first arc that does not fit
+      if(n > maxStrLen)
+      {
+         break;
+      }
+
+      //Copy the resulting string
+      osStrcpy(p, temp);
+
+      //Advance write pointer
+      p += n;
+      maxStrLen -= n;
    }
 
    //Return a pointer to the formatted string

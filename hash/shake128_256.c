@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -53,7 +53,8 @@ const HashAlgo shake128_256HashAlgo =
    (HashAlgoInit) shake128_256Init,
    (HashAlgoUpdate) shake128_256Update,
    (HashAlgoFinal) shake128_256Final,
-   NULL
+   NULL,
+   (HashAlgoDeinit) shake128_256Deinit
 };
 
 
@@ -75,17 +76,23 @@ __weak_func error_t shake128_256Compute(const void *data, size_t length, uint8_t
 
    //Check parameters
    if(data == NULL && length != 0)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    if(digest == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
 #if (CRYPTO_STATIC_MEM_SUPPORT == DISABLED)
    //Allocate a memory buffer to hold the SHAKE128/256 context
    context = cryptoAllocMem(sizeof(Shake128_256Context));
    //Failed to allocate memory?
    if(context == NULL)
+   {
       return ERROR_OUT_OF_MEMORY;
+   }
 #endif
 
    //Initialize the SHAKE128/256 context
@@ -143,6 +150,18 @@ __weak_func void shake128_256Final(Shake128_256Context *context, uint8_t *digest
    shakeFinal(context);
    //Extract data from the squeezing phase
    shakeSqueeze(context, digest, SHAKE128_256_DIGEST_SIZE);
+}
+
+
+/**
+ * @brief Release SHAKE128/256 context
+ * @param[in] context Pointer to the SHAKE128/256 context
+ **/
+
+void shake128_256Deinit(Shake128_256Context *context)
+{
+   //Release SHAKE context
+   shakeDeinit(context);
 }
 
 #endif

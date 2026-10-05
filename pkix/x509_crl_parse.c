@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -65,7 +65,9 @@ error_t x509ParseCrl(const uint8_t *data, size_t length,
 
    //Check parameters
    if(data == NULL || crlInfo == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Clear the CRL information structure
    osMemset(crlInfo, 0, sizeof(X509CrlInfo));
@@ -74,7 +76,9 @@ error_t x509ParseCrl(const uint8_t *data, size_t length,
    error = asn1ReadTag(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Point to the very first field
    data = tag.value;
@@ -84,7 +88,9 @@ error_t x509ParseCrl(const uint8_t *data, size_t length,
    error = x509ParseTbsCertList(data, length, &n, &crlInfo->tbsCertList);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Point to the next field
    data += n;
@@ -94,7 +100,9 @@ error_t x509ParseCrl(const uint8_t *data, size_t length,
    error = x509ParseSignatureAlgo(data, length, &n, &crlInfo->signatureAlgo);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //This field must contain the same algorithm identifier as the signature
    //field in the TBSCertList sequence (refer to RFC 5280, section 5.1.1.2)
@@ -103,7 +111,6 @@ error_t x509ParseCrl(const uint8_t *data, size_t length,
       crlInfo->tbsCertList.signatureAlgo.oid.value,
       crlInfo->tbsCertList.signatureAlgo.oid.length))
    {
-      //Report an error
       return ERROR_WRONG_IDENTIFIER;
    }
 
@@ -115,7 +122,9 @@ error_t x509ParseCrl(const uint8_t *data, size_t length,
    error = x509ParseSignatureValue(data, length, &n, &crlInfo->signatureValue);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //CRL successfully parsed
    return NO_ERROR;
@@ -145,7 +154,9 @@ error_t x509ParseTbsCertList(const uint8_t *data, size_t length,
    error = asn1ReadTag(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Save the total length of the field
    *totalLength = tag.totalLength;
@@ -163,7 +174,9 @@ error_t x509ParseTbsCertList(const uint8_t *data, size_t length,
    error = x509ParseCrlVersion(data, length, &n, &tbsCertList->version);
    //Any parsing error?
    if(error)
+   {
       return error;
+   }
 
    //Point to the next field
    data += n;
@@ -174,7 +187,9 @@ error_t x509ParseTbsCertList(const uint8_t *data, size_t length,
       &tbsCertList->signatureAlgo);
    //Any parsing error?
    if(error)
+   {
       return error;
+   }
 
    //Point to the next field
    data += n;
@@ -184,7 +199,9 @@ error_t x509ParseTbsCertList(const uint8_t *data, size_t length,
    error = x509ParseName(data, length, &n, &tbsCertList->issuer);
    //Any parsing error?
    if(error)
+   {
       return error;
+   }
 
    //Point to the next field
    data += n;
@@ -194,44 +211,111 @@ error_t x509ParseTbsCertList(const uint8_t *data, size_t length,
    error = x509ParseTime(data, length, &n, &tbsCertList->thisUpdate);
    //Any parsing error?
    if(error)
+   {
       return error;
+   }
 
    //Point to the next field
    data += n;
    length -= n;
 
-   //Parse NextUpdate field
-   error = x509ParseTime(data, length, &n, &tbsCertList->nextUpdate);
-   //Any parsing error?
-   if(error)
-      return error;
+   //The NextUpdate field is optional
+   if(length > 0)
+   {
+      //Read the next field
+      error = asn1ReadTag(data, length, &tag);
+      //Failed to decode ASN.1 tag?
+      if(error)
+      {
+         return error;
+      }
 
-   //Point to the next field
-   data += n;
-   length -= n;
+      //Check whether the NextUpdate field is present
+      if(!asn1CheckTag(&tag, FALSE, ASN1_CLASS_UNIVERSAL, ASN1_TYPE_UTC_TIME) ||
+         !asn1CheckTag(&tag, FALSE, ASN1_CLASS_UNIVERSAL,
+         ASN1_TYPE_GENERALIZED_TIME))
+      {
+         //Parse NextUpdate field
+         error = x509ParseTime(data, length, &n, &tbsCertList->nextUpdate);
+         //Any parsing error?
+         if(error)
+         {
+            return error;
+         }
 
-   //Parse RevokedCertificates field
-   error = x509ParseRevokedCertificates(data, length, &n, tbsCertList);
-   //Any parsing error?
-   if(error)
-      return error;
+         //Point to the next field
+         data += n;
+         length -= n;
+      }
+   }
 
-   //Point to the next field
-   data += n;
-   length -= n;
+   //The RevokedCertificates field is optional
+   if(length > 0)
+   {
+      //Read the next field
+      error = asn1ReadTag(data, length, &tag);
+      //Failed to decode ASN.1 tag?
+      if(error)
+      {
+         return error;
+      }
 
-   //Parse CrlExtensions field
-   error = x509ParseCrlExtensions(data, length, &n, &tbsCertList->crlExtensions);
-   //Any parsing error?
-   if(error)
-      return error;
+      //Check whether the RevokedCertificates field is present
+      if(!asn1CheckTag(&tag, TRUE, ASN1_CLASS_UNIVERSAL, ASN1_TYPE_SEQUENCE))
+      {
+         //Parse RevokedCertificates field
+         error = x509ParseRevokedCertificates(data, length, &n, tbsCertList);
+         //Any parsing error?
+         if(error)
+         {
+            return error;
+         }
+
+         //Point to the next field
+         data += n;
+         length -= n;
+      }
+   }
 
    //The CrlExtensions field is optional
-   if(n > 0)
+   if(length > 0)
    {
-      //This field must only appear if the version is 2
-      if(tbsCertList->version < X509_VERSION_2)
-         return ERROR_INVALID_VERSION;
+      //Read the next field
+      error = asn1ReadTag(data, length, &tag);
+      //Failed to decode ASN.1 tag?
+      if(error)
+      {
+         return error;
+      }
+
+      //Check whether the CrlExtensions field is present
+      if(!asn1CheckTag(&tag, TRUE, ASN1_CLASS_CONTEXT_SPECIFIC, 0))
+      {
+         //Parse CrlExtensions field
+         error = x509ParseCrlExtensions(data, length, &n,
+            &tbsCertList->crlExtensions);
+         //Any parsing error?
+         if(error)
+         {
+            return error;
+         }
+
+         //This field must only appear if the version is 2
+         if(tbsCertList->version < X509_VERSION_2)
+         {
+            return ERROR_INVALID_VERSION;
+         }
+
+         //Point to the next field
+         data += n;
+         length -= n;
+      }
+   }
+
+   //Unexpected data after the last field?
+   if(length > 0)
+   {
+      return ERROR_INVALID_SYNTAX;
    }
 
    //No error to report
@@ -262,7 +346,9 @@ error_t x509ParseCrlVersion(const uint8_t *data, size_t length,
    error = asn1ReadTag(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Check encoding, class and type
    error = asn1CheckTag(&tag, FALSE, ASN1_CLASS_UNIVERSAL, ASN1_TYPE_INTEGER);
@@ -283,9 +369,17 @@ error_t x509ParseCrlVersion(const uint8_t *data, size_t length,
    error = asn1ReadInt32(data, length, &tag, &value);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
-   //Save the version
+   //Check version
+   if(value < X509_VERSION_1)
+   {
+      return ERROR_INVALID_VERSION;
+   }
+
+   //Save version number
    *version = (X509Version) value;
    //Save the total length of the field
    *totalLength = tag.totalLength;
@@ -315,20 +409,13 @@ error_t x509ParseRevokedCertificates(const uint8_t *data, size_t length,
    //Debug message
    TRACE_DEBUG("    Parsing RevokedCertificates...\r\n");
 
-   //No more data to process?
-   if(length == 0)
-   {
-      //The RevokedCertificates field is optional
-      *totalLength = 0;
-      //Exit immediately
-      return NO_ERROR;
-   }
-
    //The RevokedCertificates field is encapsulated within a sequence
    error = asn1ReadTag(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Check encoding, class and type
    error = asn1CheckTag(&tag, TRUE, ASN1_CLASS_UNIVERSAL, ASN1_TYPE_SEQUENCE);
@@ -360,7 +447,9 @@ error_t x509ParseRevokedCertificates(const uint8_t *data, size_t length,
       error = x509ParseRevokedCertificate(data, length, &n, &revokedCertificate);
       //Any error to report?
       if(error)
+      {
          return error;
+      }
 
       //Next item
       data += n;
@@ -398,7 +487,9 @@ error_t x509ParseRevokedCertificate(const uint8_t *data, size_t length,
    error = asn1ReadSequence(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Save the total length of the field
    *totalLength = tag.totalLength;
@@ -412,7 +503,9 @@ error_t x509ParseRevokedCertificate(const uint8_t *data, size_t length,
       &revokedCertificate->userCert);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Point to the next field
    data += n;
@@ -423,7 +516,9 @@ error_t x509ParseRevokedCertificate(const uint8_t *data, size_t length,
       &revokedCertificate->revocationDate);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Point to the next field
    data += n;
@@ -434,7 +529,9 @@ error_t x509ParseRevokedCertificate(const uint8_t *data, size_t length,
       &revokedCertificate->crlEntryExtensions);
    //Any parsing error?
    if(error)
+   {
       return error;
+   }
 
    //Successful processing
    return NO_ERROR;

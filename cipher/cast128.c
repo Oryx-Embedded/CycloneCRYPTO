@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -33,6 +33,7 @@
 
 //Dependencies
 #include "core/crypto.h"
+#include "core/crypto_mem.h"
 #include "cipher/cast128.h"
 
 //Check crypto library configuration
@@ -405,13 +406,17 @@ error_t cast128Init(Cast128Context *context, const uint8_t *key, size_t keyLen)
 
    //Check parameters
    if(context == NULL || key == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //The CAST-128 encryption algorithm has been designed to allow a key size
    //that can vary from 40 bits to 128 bits, in 8-bit increments (refer to
    //RFC 2144, section 2.5)
    if(keyLen < 5 || keyLen > 16)
+   {
       return ERROR_INVALID_KEY_LENGTH;
+   }
 
    //For key sizes up to and including 80 bits, the algorithm uses 12 rounds
    //instead of 16
@@ -601,8 +606,8 @@ void cast128DecryptBlock(Cast128Context *context, const uint8_t *input,
 
 void cast128Deinit(Cast128Context *context)
 {
-   //Clear CAST-128 context
-   osMemset(context, 0, sizeof(Cast128Context));
+   //Erase CAST-128 context
+   cryptoZeroizeMem(context, sizeof(Cast128Context));
 }
 
 #endif

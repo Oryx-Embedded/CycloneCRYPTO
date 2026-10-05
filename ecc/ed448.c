@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -33,6 +33,7 @@
 
 //Dependencies
 #include "core/crypto.h"
+#include "core/crypto_mem.h"
 #include "ecc/ec.h"
 #include "ecc/curve448.h"
 #include "ecc/ed448.h"
@@ -135,7 +136,9 @@ error_t ed448GeneratePrivateKey(const PrngAlgo *prngAlgo, void *prngContext,
 
    //Check parameters
    if(prngAlgo == NULL || prngContext == NULL || privateKey == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //The private key is 57 octets of cryptographically secure random data
    error = prngAlgo->generate(prngContext, privateKey, ED448_PRIVATE_KEY_LEN);
@@ -163,14 +166,18 @@ error_t ed448GeneratePublicKey(const uint8_t *privateKey, uint8_t *publicKey)
 
    //Check parameters
    if(privateKey == NULL || publicKey == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
 #if (CRYPTO_STATIC_MEM_SUPPORT == DISABLED)
    //Allocate working state
    state = cryptoAllocMem(sizeof(Ed448GeneratePublicKeyState));
    //Failed to allocate memory?
    if(state == NULL)
+   {
       return ERROR_OUT_OF_MEMORY;
+   }
 #endif
 
    //Hash the 57-byte private key using SHAKE256(x, 57)
@@ -195,7 +202,7 @@ error_t ed448GeneratePublicKey(const uint8_t *privateKey, uint8_t *publicKey)
    ed448Encode(&state->a, publicKey);
 
    //Erase working state
-   osMemset(state, 0, sizeof(Ed448GeneratePublicKeyState));
+   cryptoZeroizeMem(state, sizeof(Ed448GeneratePublicKeyState));
 
 #if (CRYPTO_STATIC_MEM_SUPPORT == DISABLED)
    //Release working state
@@ -289,19 +296,25 @@ error_t ed448GenerateSignatureEx(const uint8_t *privateKey,
 
    //Check parameters
    if(privateKey == NULL || messageFrags == NULL || signature == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //The context is an optional constant string specified by the protocol using
    //it (refer to RFC 8032, section 8.3)
    if(context == NULL && contextLen != 0)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
 #if (CRYPTO_STATIC_MEM_SUPPORT == DISABLED)
    //Allocate working state
    state = cryptoAllocMem(sizeof(Ed448GenerateSignatureState));
    //Failed to allocate memory?
    if(state == NULL)
+   {
       return ERROR_OUT_OF_MEMORY;
+   }
 #endif
 
    //Hash the private key, 57 octets, using SHAKE256(x, 114). Let h denote
@@ -398,7 +411,7 @@ error_t ed448GenerateSignatureEx(const uint8_t *privateKey,
    ed448SelectInt(signature + 57, state->p, state->s, c, 57);
 
    //Erase working state
-   osMemset(state, 0, sizeof(Ed448GenerateSignatureState));
+   cryptoZeroizeMem(state, sizeof(Ed448GenerateSignatureState));
 
 #if (CRYPTO_STATIC_MEM_SUPPORT == DISABLED)
    //Release working state
@@ -469,19 +482,25 @@ error_t ed448VerifySignatureEx(const uint8_t *publicKey,
 
    //Check parameters
    if(publicKey == NULL || messageFrags == NULL || signature == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //The context is an optional constant string specified by the protocol using
    //it (refer to RFC 8032, section 8.3)
    if(context == NULL && contextLen != 0)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
 #if (CRYPTO_STATIC_MEM_SUPPORT == DISABLED)
    //Allocate working state
    state = cryptoAllocMem(sizeof(Ed448VerifySignatureState));
    //Failed to allocate memory?
    if(state == NULL)
+   {
       return ERROR_OUT_OF_MEMORY;
+   }
 #endif
 
    //First split the signature into two 32-octet halves. Decode the first
@@ -541,7 +560,7 @@ error_t ed448VerifySignatureEx(const uint8_t *publicKey,
    ret |= ed448CompInt(state->p, signature, ED448_SIGNATURE_LEN / 2);
 
    //Erase working state
-   osMemset(state, 0, sizeof(Ed448VerifySignatureState));
+   cryptoZeroizeMem(state, sizeof(Ed448VerifySignatureState));
 
 #if (CRYPTO_STATIC_MEM_SUPPORT == DISABLED)
    //Release working state

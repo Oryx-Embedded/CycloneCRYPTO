@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -161,11 +161,15 @@ error_t desInit(DesContext *context, const uint8_t *key, size_t keyLen)
 {
    //Check parameters
    if(context == NULL || key == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Invalid key length?
    if(keyLen != 8)
+   {
       return ERROR_INVALID_KEY_LENGTH;
+   }
 
    //Copy the 64-bit key
    context->ks[0] = LOAD32BE(key + 0);
@@ -311,7 +315,9 @@ error_t des3Init(Des3Context *context, const uint8_t *key, size_t keyLen)
 {
    //Check parameters
    if(context == NULL || key == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Check key length
    if(keyLen == 8)
@@ -615,7 +621,9 @@ error_t aesInit(AesContext *context, const uint8_t *key, size_t keyLen)
 
    //Check parameters
    if(context == NULL || key == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Check the length of the key
    if(keyLen == 16)
@@ -1576,7 +1584,9 @@ error_t gcmInit(GcmContext *context, const CipherAlgo *cipherAlgo,
 {
    //The CAU module only supports AES cipher algorithm
    if(cipherAlgo != AES_CIPHER_ALGO)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Save cipher algorithm context
    context->cipherAlgo = cipherAlgo;
@@ -1610,15 +1620,21 @@ error_t gcmEncrypt(GcmContext *context, const uint8_t *iv,
 
    //Make sure the GCM context is valid
    if(context == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Check whether the length of the IV is 96 bits
    if(ivLen != 12)
+   {
       return ERROR_INVALID_LENGTH;
+   }
 
    //Check the length of the authentication tag
    if(tLen < 4 || tLen > 16)
+   {
       return ERROR_INVALID_LENGTH;
+   }
 
    //Perform AES-GCM encryption
    gcmProcessData(context->cipherContext, iv, a, aLen, p, c, length,
@@ -1657,15 +1673,21 @@ error_t gcmDecrypt(GcmContext *context, const uint8_t *iv,
 
    //Make sure the GCM context is valid
    if(context == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Check whether the length of the IV is 96 bits
    if(ivLen != 12)
+   {
       return ERROR_INVALID_LENGTH;
+   }
 
    //Check the length of the authentication tag
    if(tLen < 4 || tLen > 16)
+   {
       return ERROR_INVALID_LENGTH;
+   }
 
    //Perform AES-GCM decryption
    gcmProcessData(context->cipherContext, iv, a, aLen, c, p, length,
@@ -2081,17 +2103,23 @@ error_t ccmEncrypt(const CipherAlgo *cipher, void *context, const uint8_t *n,
 
    //Check parameters
    if(cipher == NULL || context == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //The CAU module only supports AES cipher algorithm
    if(cipher != AES_CIPHER_ALGO)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Format first block B(0)
    error = ccmFormatBlock0(length, n, nLen, aLen, tLen, b0);
    //Invalid parameters?
    if(error)
+   {
       return error;
+   }
 
    //Perform AES-CCM encryption
    ccmProcessData(context, b0, a, aLen, p, c, length, authTag, 0);
@@ -2132,17 +2160,23 @@ error_t ccmDecrypt(const CipherAlgo *cipher, void *context, const uint8_t *n,
 
    //Check parameters
    if(cipher == NULL || context == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //The CAU module only supports AES cipher algorithm
    if(cipher != AES_CIPHER_ALGO)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Format first block B(0)
    error = ccmFormatBlock0(length, n, nLen, aLen, tLen, b0);
    //Invalid parameters?
    if(error)
+   {
       return error;
+   }
 
    //Perform AES-CCM decryption
    ccmProcessData(context, b0, a, aLen, c, p, length, authTag, CAU_DECRYPT);

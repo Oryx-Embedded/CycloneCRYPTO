@@ -32,7 +32,7 @@
  * for more details
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -40,6 +40,7 @@
 
 //Dependencies
 #include "core/crypto.h"
+#include "core/crypto_mem.h"
 #include "cipher/rc2.h"
 #include "debug.h"
 
@@ -117,15 +118,21 @@ error_t rc2InitEx(Rc2Context *context, const uint8_t *key, size_t keyLen,
 
    //Check parameters
    if(context == NULL || key == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Make sure the key length is acceptable
    if(keyLen < 1 || keyLen > 128)
+   {
       return ERROR_INVALID_KEY_LENGTH;
+   }
 
    //Make sure the maximum effective key length is acceptable
    if(effectiveKeyLen < 1 || effectiveKeyLen > 1024)
+   {
       return ERROR_INVALID_KEY_LENGTH;
+   }
 
    //The key expansion algorithm begins by placing the supplied T-byte key
    //into bytes L[0], ..., L[T-1] of the key buffer
@@ -282,8 +289,8 @@ void rc2DecryptBlock(Rc2Context *context, const uint8_t *input,
 
 void rc2Deinit(Rc2Context *context)
 {
-   //Clear RC2 context
-   osMemset(context, 0, sizeof(Rc2Context));
+   //Erase RC2 context
+   cryptoZeroizeMem(context, sizeof(Rc2Context));
 }
 
 #endif

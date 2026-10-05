@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 #ifndef _MD5_H
@@ -82,6 +82,8 @@ void md5Init(Md5Context *context);
 void md5Update(Md5Context *context, const void *data, size_t length);
 void md5Final(Md5Context *context, uint8_t *digest);
 void md5FinalRaw(Md5Context *context, uint8_t *digest);
+void md5Deinit(Md5Context *context);
+
 void md5ProcessBlock(Md5Context *context);
 
 //C++ guard

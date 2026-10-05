@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -84,7 +84,9 @@ error_t x509CreateCsr(const PrngAlgo *prngAlgo, void *prngContext,
    error = x509FormatCertRequestInfo(certReqInfo, subjectPublicKey, p, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //The ASN.1 DER-encoded CertificationRequestInfo is used as the input to
    //the signature function
@@ -99,7 +101,9 @@ error_t x509CreateCsr(const PrngAlgo *prngAlgo, void *prngContext,
    error = x509FormatSignatureAlgo(signatureAlgo, p, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Advance data pointer
    ASN1_INC_POINTER(p, n);
@@ -111,7 +115,9 @@ error_t x509CreateCsr(const PrngAlgo *prngAlgo, void *prngContext,
       p, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Advance data pointer
    ASN1_INC_POINTER(p, n);
@@ -127,7 +133,9 @@ error_t x509CreateCsr(const PrngAlgo *prngAlgo, void *prngContext,
    error = asn1InsertHeader(&tag, output, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Total number of bytes that have been written
    *written = tag.totalLength;

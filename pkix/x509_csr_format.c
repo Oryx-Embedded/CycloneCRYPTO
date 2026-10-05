@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -71,7 +71,9 @@ error_t x509FormatCertRequestInfo(const X509CertRequestInfo *certReqInfo,
    error = asn1WriteInt32(certReqInfo->version, FALSE, p, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Advance data pointer
    ASN1_INC_POINTER(p, n);
@@ -81,7 +83,9 @@ error_t x509FormatCertRequestInfo(const X509CertRequestInfo *certReqInfo,
    error = x509FormatName(&certReqInfo->subject, p, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Advance data pointer
    ASN1_INC_POINTER(p, n);
@@ -92,7 +96,9 @@ error_t x509FormatCertRequestInfo(const X509CertRequestInfo *certReqInfo,
       publicKey, NULL, p, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Advance data pointer
    ASN1_INC_POINTER(p, n);
@@ -102,7 +108,9 @@ error_t x509FormatCertRequestInfo(const X509CertRequestInfo *certReqInfo,
    error = x509FormatAttributes(&certReqInfo->attributes, p, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Advance data pointer
    ASN1_INC_POINTER(p, n);
@@ -118,7 +126,9 @@ error_t x509FormatCertRequestInfo(const X509CertRequestInfo *certReqInfo,
    error = asn1InsertHeader(&tag, output, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Total number of bytes that have been written
    *written = tag.totalLength;
@@ -154,7 +164,9 @@ error_t x509FormatAttributes(const X509Attributes *attributes,
    error = x509FormatChallengePassword(&attributes->challengePwd, p, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Advance data pointer
    ASN1_INC_POINTER(p, n);
@@ -164,7 +176,9 @@ error_t x509FormatAttributes(const X509Attributes *attributes,
    error = x509FormatExtensionRequest(&attributes->extensionReq, p, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Advance data pointer
    ASN1_INC_POINTER(p, n);
@@ -180,7 +194,9 @@ error_t x509FormatAttributes(const X509Attributes *attributes,
    error = asn1InsertHeader(&tag, output, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Total number of bytes that have been written
    *written = tag.totalLength;
@@ -226,7 +242,9 @@ error_t x509FormatChallengePassword(const X509ChallengePassword *challengePwd,
       error = asn1WriteTag(&tag, FALSE, p, &n);
       //Any error to report?
       if(error)
+      {
          return error;
+      }
 
       //Advance data pointer
       ASN1_INC_POINTER(p, n);
@@ -244,7 +262,9 @@ error_t x509FormatChallengePassword(const X509ChallengePassword *challengePwd,
       error = asn1WriteTag(&tag, FALSE, p, &n);
       //Any error to report?
       if(error)
+      {
          return error;
+      }
 
       //Attribute value is encapsulated within a set
       tag.constructed = TRUE;
@@ -256,7 +276,9 @@ error_t x509FormatChallengePassword(const X509ChallengePassword *challengePwd,
       error = asn1InsertHeader(&tag, p, &n);
       //Any error to report?
       if(error)
+      {
          return error;
+      }
 
       //Get the length of the resulting tag
       n = tag.totalLength;
@@ -271,7 +293,9 @@ error_t x509FormatChallengePassword(const X509ChallengePassword *challengePwd,
       error = asn1InsertHeader(&tag, output, &n);
       //Any error to report?
       if(error)
+      {
          return error;
+      }
 
       //Get the length of the resulting sequence
       length = tag.totalLength;
@@ -319,7 +343,9 @@ error_t x509FormatExtensionRequest(const X509Extensions *extensionReq,
    error = asn1WriteTag(&tag, FALSE, p, &m);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Advance data pointer
    ASN1_INC_POINTER(p, m);
@@ -328,7 +354,9 @@ error_t x509FormatExtensionRequest(const X509Extensions *extensionReq,
    error = x509FormatNsCertType(&extensionReq->nsCertType, p, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Advance data pointer
    ASN1_INC_POINTER(p, n);
@@ -339,7 +367,9 @@ error_t x509FormatExtensionRequest(const X509Extensions *extensionReq,
       p, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Advance data pointer
    ASN1_INC_POINTER(p, n);
@@ -349,7 +379,9 @@ error_t x509FormatExtensionRequest(const X509Extensions *extensionReq,
    error = x509FormatKeyUsage(&extensionReq->keyUsage, p, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Advance data pointer
    ASN1_INC_POINTER(p, n);
@@ -359,7 +391,9 @@ error_t x509FormatExtensionRequest(const X509Extensions *extensionReq,
    error = x509FormatExtendedKeyUsage(&extensionReq->extKeyUsage, p, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Advance data pointer
    ASN1_INC_POINTER(p, n);
@@ -369,7 +403,9 @@ error_t x509FormatExtensionRequest(const X509Extensions *extensionReq,
    error = x509FormatSubjectAltName(&extensionReq->subjectAltName, p, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Advance data pointer
    ASN1_INC_POINTER(p, n);
@@ -379,7 +415,9 @@ error_t x509FormatExtensionRequest(const X509Extensions *extensionReq,
    error = x509FormatSubjectKeyId(&extensionReq->subjectKeyId, p, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Advance data pointer
    ASN1_INC_POINTER(p, n);
@@ -389,7 +427,9 @@ error_t x509FormatExtensionRequest(const X509Extensions *extensionReq,
    error = x509FormatAuthorityKeyId(&extensionReq->authKeyId, p, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Advance data pointer
    ASN1_INC_POINTER(p, n);
@@ -418,7 +458,9 @@ error_t x509FormatExtensionRequest(const X509Extensions *extensionReq,
       error = asn1InsertHeader(&tag, p, &n);
       //Any error to report?
       if(error)
+      {
          return error;
+      }
 
       //Get the length of the resulting sequence
       length = tag.totalLength;
@@ -433,7 +475,9 @@ error_t x509FormatExtensionRequest(const X509Extensions *extensionReq,
       error = asn1InsertHeader(&tag, p, &n);
       //Any error to report?
       if(error)
+      {
          return error;
+      }
 
       //Get the length of the resulting tag
       length = tag.totalLength;
@@ -448,7 +492,9 @@ error_t x509FormatExtensionRequest(const X509Extensions *extensionReq,
       error = asn1InsertHeader(&tag, output, &n);
       //Any error to report?
       if(error)
+      {
          return error;
+      }
 
       //Get the length of the resulting sequence
       length = tag.totalLength;

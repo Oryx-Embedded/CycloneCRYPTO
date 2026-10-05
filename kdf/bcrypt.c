@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -99,42 +99,58 @@ error_t bcryptVerifyPassword(const char_t *password, const char_t *hash)
 
    //Check parameters
    if(password == NULL || hash == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Check the length of the hash string
    if(osStrlen(hash) != BCRYPT_HASH_STRING_LEN)
+   {
       return ERROR_INVALID_PASSWORD;
+   }
 
-   //bcrypt uses the $2a$ prefix in the hash string
-   if(osMemcmp(hash, "$2a$", 4))
+   //The $2a$, $2b$ and $2y$ prefixes designate the same algorithm
+   if(osMemcmp(hash, "$2a$", 4) != 0 &&
+      osMemcmp(hash, "$2b$", 4) != 0 &&
+      osMemcmp(hash, "$2y$", 4) != 0)
+   {
       return ERROR_INVALID_PASSWORD;
+   }
 
    //Parse cost parameter
    cost = osStrtoul(hash + 4, &p, 10);
 
    //Malformed hash string?
    if(p != (hash + 6) || *p != '$')
+   {
       return ERROR_INVALID_PASSWORD;
+   }
 
    //Check the value of the cost parameter
    if(cost < BCRYPT_MIN_COST || cost > BCRYPT_MAX_COST)
+   {
       return ERROR_INVALID_PASSWORD;
+   }
 
    //Parse salt parameter
    error = radix64Decode(hash + 7, 22, salt, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Hash the password using bcrypt algorithm
    error = bcrypt(cost, salt, password, temp, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
-   //The calculated string is bitwise compared to the hash string. The
-   //password is correct if and only if the strings match
-   for(mask = 0, i = 0; i < BCRYPT_HASH_STRING_LEN; i++)
+   //The calculated string is bitwise compared to the hash string. The password
+   //is correct if and only if the strings match
+   for(mask = 0, i = 4; i < BCRYPT_HASH_STRING_LEN; i++)
    {
       mask |= temp[i] ^ hash[i];
    }
@@ -170,14 +186,18 @@ error_t bcrypt(uint_t cost, const uint8_t *salt, const char_t *password,
 
    //Check parameters
    if(salt == NULL || password == NULL || hash == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
 #if (CRYPTO_STATIC_MEM_SUPPORT == DISABLED)
    //Allocate a memory buffer to hold the Blowfish context
    context = cryptoAllocMem(sizeof(BlowfishContext));
    //Failed to allocate memory?
    if(context == NULL)
+   {
       return ERROR_OUT_OF_MEMORY;
+   }
 #endif
 
    //Calculate the length of the password (including the NULL-terminator byte)
@@ -206,8 +226,8 @@ error_t bcrypt(uint_t cost, const uint8_t *salt, const char_t *password,
    //Check status code
    if(!error)
    {
-      //bcrypt uses the $2a$ prefix in the hash string
-      length = osSprintf(hash, "$2a$%02u$", cost);
+      //The $2b$ prefix is used in the hash string
+      length = osSprintf(hash, "$2b$%02u$", cost);
 
       //Concatenate the salt and the ciphertext
       radix64Encode(salt, 16, hash + length, &n);
@@ -253,7 +273,9 @@ error_t eksBlowfishSetup(BlowfishContext *context, uint_t cost,
 
    //Check the value of the cost parameter
    if(cost < BCRYPT_MIN_COST || cost > BCRYPT_MAX_COST)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //The cost parameter specifies a key expansion iteration count as a power
    //of two
@@ -281,13 +303,17 @@ error_t eksBlowfishSetup(BlowfishContext *context, uint_t cost,
             passwordLen);
          //Any error to report?
          if(error)
+         {
             break;
+         }
 
          //Perform key expansion with salt
          error = blowfishExpandKey(context, NULL, 0, salt, saltLen);
          //Any error to report?
          if(error)
+         {
             break;
+         }
       }
    }
 

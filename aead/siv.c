@@ -31,7 +31,7 @@
  * for more details
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -39,6 +39,7 @@
 
 //Dependencies
 #include "core/crypto.h"
+#include "core/crypto_mem.h"
 #include "aead/siv.h"
 #include "mac/cmac.h"
 #include "cipher_modes/ctr.h"
@@ -66,27 +67,46 @@ error_t sivEncrypt(const CipherAlgo *cipher, const uint8_t *k, size_t kLen,
    const DataFrag *adFrags, uint_t adNumFrags, const uint8_t *p, uint8_t *c,
    size_t length, uint8_t *v)
 {
+   error_t error;
    const uint8_t *k1;
    const uint8_t *k2;
    uint8_t q[16];
    CipherContext cipherContext;
 
    //Check parameters
-   if(cipher == NULL || k == NULL)
+   if(cipher == NULL || k == NULL || v == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
+
+   if(adFrags == NULL && adNumFrags != 0)
+   {
+      return ERROR_INVALID_PARAMETER;
+   }
+
+   if((p == NULL || c == NULL) && length != 0)
+   {
+      return ERROR_INVALID_PARAMETER;
+   }
 
    //SIV supports only symmetric block ciphers whose block size is 128 bits
    if(cipher->type != CIPHER_ALGO_TYPE_BLOCK || cipher->blockSize != 16)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //SIV takes as input a key K of length 256, 384, or 512 bits
    if(kLen != 32 && kLen != 48 && kLen != 64)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //The number of components in the vector is not greater than 126 (refer to
    //RFC 5297, section 2.6)
    if(adNumFrags > 126)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //The key is split into equal halves. K1 is used for S2V and K2 is used
    //for CTR
@@ -94,25 +114,38 @@ error_t sivEncrypt(const CipherAlgo *cipher, const uint8_t *k, size_t kLen,
    k1 = k;
    k2 = k + kLen;
 
-   //Compute V = S2V(K1, AD, P)
-   s2v(cipher, k1, kLen, adFrags, adNumFrags, p, length, v);
-
-   //The output of S2V is a synthetic IV that represents the initial counter
-   //to CTR
-   osMemcpy(q, v, 16);
-
-   //The 31st and 63rd bit (where the rightmost bit is the 0th) of the counter
-   //are zeroed out just prior to being used by CTR for optimization purposes
-   q[8] &= 0x7F;
-   q[12] &= 0x7F;
-
    //K2 is used for CTR
-   cipher->init(&cipherContext, k2, kLen);
-   //Encrypt plaintext
-   ctrEncrypt(cipher, &cipherContext, 128, q, p, c, length);
+   error = cipher->init(&cipherContext, k2, kLen);
 
-   //Successful processing
-   return NO_ERROR;
+   //Check status code
+   if(!error)
+   {
+      //Compute V = S2V(K1, AD, P)
+      error = s2v(cipher, k1, kLen, adFrags, adNumFrags, p, length, v);
+
+      //Check status code
+      if(!error)
+      {
+         //The output of S2V is a synthetic IV that represents the initial
+         //counter to CTR
+         osMemcpy(q, v, 16);
+
+         //The 31st and 63rd bit (where the rightmost bit is the 0th) of the
+         //counter are zeroed out just prior to being used by CTR for
+         //optimization purposes
+         q[8] &= 0x7F;
+         q[12] &= 0x7F;
+
+         //Encrypt plaintext
+         error = ctrEncrypt(cipher, &cipherContext, 128, q, p, c, length);
+      }
+
+      //Release cipher context
+      cipher->deinit(&cipherContext);
+   }
+
+   //Return status code
+   return error;
 }
 
 
@@ -134,8 +167,7 @@ error_t sivDecrypt(const CipherAlgo *cipher, const uint8_t *k, size_t kLen,
    const DataFrag *adFrags, uint_t adNumFrags, const uint8_t *c, uint8_t *p,
    size_t length, const uint8_t *v)
 {
-   size_t i;
-   uint8_t mask;
+   error_t error;
    const uint8_t *k1;
    const uint8_t *k2;
    uint8_t q[16];
@@ -143,21 +175,39 @@ error_t sivDecrypt(const CipherAlgo *cipher, const uint8_t *k, size_t kLen,
    CipherContext cipherContext;
 
    //Check parameters
-   if(cipher == NULL || k == NULL)
+   if(cipher == NULL || k == NULL || v == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
+
+   if(adFrags == NULL && adNumFrags != 0)
+   {
+      return ERROR_INVALID_PARAMETER;
+   }
+
+   if((c == NULL || p == NULL) && length != 0)
+   {
+      return ERROR_INVALID_PARAMETER;
+   }
 
    //SIV supports only symmetric block ciphers whose block size is 128 bits
    if(cipher->type != CIPHER_ALGO_TYPE_BLOCK || cipher->blockSize != 16)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //SIV takes as input a key K of length 256, 384, or 512 bits
    if(kLen != 32 && kLen != 48 && kLen != 64)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //The number of components in the vector is not greater than 126 (refer to
    //RFC 5297, section 2.7)
    if(adNumFrags > 126)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //The key is split into equal halves. K1 is used for S2V and K2 is used
    //for CTR
@@ -165,31 +215,56 @@ error_t sivDecrypt(const CipherAlgo *cipher, const uint8_t *k, size_t kLen,
    k1 = k;
    k2 = k + kLen;
 
-   //the synthetic IV that represents the initial counter to CTR
-   osMemcpy(q, v, 16);
-
-   //The 31st and 63rd bit (where the rightmost bit is the 0th) of the counter
-   //are zeroed out just prior to being used by CTR for optimization purposes
-   q[8] &= 0x7F;
-   q[12] &= 0x7F;
-
    //K2 is used for CTR
-   cipher->init(&cipherContext, k2, kLen);
-   //Decrypt ciphertext
-   ctrDecrypt(cipher, &cipherContext, 128, q, c, p, length);
+   error = cipher->init(&cipherContext, k2, kLen);
 
-   //T = S2V(K1, AD1, ..., ADn, P)
-   s2v(cipher, k1, kLen, adFrags, adNumFrags, p, length, t);
-
-   //The calculated synthetic IV is bitwise compared to the received IV. The
-   //message is authenticated if and only if the IVs match
-   for(mask = 0, i = 0; i < 16; i++)
+   //Check status code
+   if(!error)
    {
-      mask |= t[i] ^ v[i];
+      //The synthetic IV represents the initial counter to CTR
+      osMemcpy(q, v, 16);
+
+      //The 31st and 63rd bit (where the rightmost bit is the 0th) of the
+      //counter are zeroed out just prior to being used by CTR for
+      //optimization purposes
+      q[8] &= 0x7F;
+      q[12] &= 0x7F;
+
+      //Decrypt ciphertext
+      error = ctrDecrypt(cipher, &cipherContext, 128, q, c, p, length);
+
+      //Check status code
+      if(!error)
+      {
+         //T = S2V(K1, AD1, ..., ADn, P)
+         error = s2v(cipher, k1, kLen, adFrags, adNumFrags, p, length, t);
+      }
+
+      //Check status code
+      if(!error)
+      {
+         //The calculated synthetic IV is bitwise compared to the received IV.
+         //The message is authenticated if and only if the IVs match
+         if(cryptoCompMem(t, v, 16) != 0)
+         {
+            error = ERROR_INVALID_TAG;
+         }
+      }
+
+      //Release cipher context
+      cipher->deinit(&cipherContext);
+
+      //If decryption or tag verification fails, the decrypted message must
+      //not be given as output. The output buffer is overwritten with zeros
+      //before the function returns
+      if(error)
+      {
+         cryptoZeroizeMem(p, length);
+      }
    }
 
    //Return status code
-   return (mask == 0) ? NO_ERROR : ERROR_INVALID_TAG;
+   return error;
 }
 
 
@@ -203,68 +278,86 @@ error_t sivDecrypt(const CipherAlgo *cipher, const uint8_t *k, size_t kLen,
  * @param[in] p Payload data
  * @param[in] pLen Length of the payload data
  * @param[out] v synthetic IV
+ * @return Error code
  **/
 
-void s2v(const CipherAlgo *cipher, const uint8_t *k, size_t kLen,
+error_t s2v(const CipherAlgo *cipher, const uint8_t *k, size_t kLen,
    const DataFrag *adFrags, uint_t adNumFrags, const uint8_t *p, size_t pLen,
    uint8_t *v)
 {
+   error_t error;
    uint_t i;
    uint8_t d[16];
    uint8_t t[16];
    CmacContext cmacContext;
 
-   //The S2V operation is bootstrapped by performing CMAC on a 128-bit
-   //string of zeros
+   //The S2V operation is bootstrapped by performing CMAC on a 128-bit string
+   //of zeros
    osMemset(t, 0, 16);
 
-   //Compute D = AES-CMAC(K, <zero>)
-   cmacInit(&cmacContext, cipher, k, kLen);
-   cmacUpdate(&cmacContext, t, 16);
-   cmacFinal(&cmacContext, d, 16);
-
-   //Process the vector of associated data
-   for(i = 0; i < adNumFrags; i++)
-   {
-      //Perform doubling
-      cmacMul(d, d, 16, 0x87);
-
-      //Compute AES-CMAC(K, Si)
-      cmacReset(&cmacContext);
-      cmacUpdate(&cmacContext, adFrags[i].buffer, adFrags[i].length);
-      cmacFinal(&cmacContext, t, 16);
-
-      //Compute D = dbl(D) xor AES-CMAC(K, Si)
-      cmacXorBlock(d, d, t, 16);
-   }
-
    //Initialize CMAC computation
-   cmacReset(&cmacContext);
+   error = cmacInit(&cmacContext, cipher, k, kLen);
 
-   //If the length of the final string is less than 128 bits, the output of
-   //the double/xor chain is doubled once more and it is xored with the final
-   //string padded using the padding function pad(X)
-   if(pLen < 16)
+   //Check status code
+   if(!error)
    {
-      //Perform doubling
-      cmacMul(t, d, 16, 0x87);
+      //Compute D = AES-CMAC(K, <zero>)
+      cmacUpdate(&cmacContext, t, 16);
+      cmacFinal(&cmacContext, d, 16);
 
-      //Calcuate T = dbl(D) xor pad(Sn)
-      cmacXorBlock(t, t, p, pLen);
-      t[pLen] ^= 0x80;
+      //Process the vector of associated data
+      for(i = 0; i < adNumFrags; i++)
+      {
+         //Perform doubling
+         cmacMul(d, d, 16, 0x87);
+
+         //Compute AES-CMAC(K, Si)
+         cmacReset(&cmacContext);
+         cmacUpdate(&cmacContext, adFrags[i].buffer, adFrags[i].length);
+         cmacFinal(&cmacContext, t, 16);
+
+         //Compute D = dbl(D) xor AES-CMAC(K, Si)
+         cmacXorBlock(d, d, t, 16);
+      }
+
+      //Initialize CMAC computation
+      cmacReset(&cmacContext);
+
+      //If the length of the final string is less than 128 bits, the output of
+      //the double/xor chain is doubled once more and it is xored with the final
+      //string padded using the padding function pad(X)
+      if(pLen < 16)
+      {
+         //Perform doubling
+         cmacMul(t, d, 16, 0x87);
+
+         //Calcuate T = dbl(D) xor pad(Sn)
+         cmacXorBlock(t, t, p, pLen);
+         t[pLen] ^= 0x80;
+      }
+      else
+      {
+         //Update CMAC computation
+         cmacUpdate(&cmacContext, p, pLen - 16);
+
+         //Calculate T = Sn xorend D
+         cmacXorBlock(t, p + pLen - 16, d, 16);
+      }
+
+      //That result is input to a final CMAC operation to produce the output V
+      cmacUpdate(&cmacContext, t, 16);
+      cmacFinal(&cmacContext, v, 16);
+
+      //Release CMAC context
+      cmacDeinit(&cmacContext);
    }
-   else
-   {
-      //Update CMAC computation
-      cmacUpdate(&cmacContext, p, pLen - 16);
 
-      //Calculate T = Sn xorend D
-      cmacXorBlock(t, p + pLen - 16, d, 16);
-   }
+   //Erase working state
+   cryptoZeroizeMem(d, sizeof(d));
+   cryptoZeroizeMem(t, sizeof(t));
 
-   //That result is input to a final CMAC operation to produce the output V
-   cmacUpdate(&cmacContext, t, 16);
-   cmacFinal(&cmacContext, v, 16);
+   //Return status code
+   return error;
 }
 
 #endif

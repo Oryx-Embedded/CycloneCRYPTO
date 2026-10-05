@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -803,7 +803,8 @@ void curve25519Export(int32_t *a, uint8_t *data)
    //Unpack the 9 words of 29 bits
    for(i = 0; i < 8; i++)
    {
-      temp = (a[i + 1] << (29 - i * 3)) | (a[i] >> (i * 3));
+      temp = (uint32_t) a[i] >> (i * 3);
+      temp |= (uint32_t) a[i + 1] << (29 - i * 3);
       STORE32LE(temp, data + i * 4);
    }
 }

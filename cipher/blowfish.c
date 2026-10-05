@@ -30,7 +30,7 @@
  * blocks of 128 bits under control of a 128/192/256-bit secret key
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -38,6 +38,7 @@
 
 //Dependencies
 #include "core/crypto.h"
+#include "core/crypto_mem.h"
 #include "cipher/blowfish.h"
 #include "debug.h"
 
@@ -231,7 +232,9 @@ error_t blowfishInit(BlowfishContext *context, const uint8_t *key,
 
    //Check parameters
    if(context == NULL || key == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Initialize Blowfish state
    error = blowfishInitState(context);
@@ -300,11 +303,15 @@ error_t blowfishExpandKey(BlowfishContext *context, const uint8_t *salt,
 
    //Check the length of the salt
    if(saltLen != 0 && saltLen < BLOWFISH_BLOCK_SIZE)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Check the length of the key
    if(keyLen == 0)
+   {
       return ERROR_INVALID_KEY_LENGTH;
+   }
 
    //Initialize variables
    keyIndex = 0;
@@ -547,8 +554,8 @@ void blowfishXorBlock(uint8_t *data, const uint8_t *salt, size_t saltLen,
 
 void blowfishDeinit(BlowfishContext *context)
 {
-   //Clear Blowfish context
-   osMemset(context, 0, sizeof(BlowfishContext));
+   //Erase Blowfish context
+   cryptoZeroizeMem(context, sizeof(BlowfishContext));
 }
 
 #endif

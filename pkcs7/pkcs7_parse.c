@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -61,7 +61,9 @@ error_t pkcs7ParseContentInfo(const uint8_t *data, size_t length,
 
    //Check parameters
    if(data == NULL || contentInfo == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Clear the contentInfo structure
    osMemset(contentInfo, 0, sizeof(Pkcs7ContentInfo));
@@ -70,7 +72,9 @@ error_t pkcs7ParseContentInfo(const uint8_t *data, size_t length,
    error = asn1ReadSequence(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Save the total length of the sequence
    *totalLength = tag.totalLength;
@@ -83,7 +87,9 @@ error_t pkcs7ParseContentInfo(const uint8_t *data, size_t length,
    error = asn1ReadOid(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Save the object identifier
    contentInfo->contentType.value = tag.value;
@@ -102,13 +108,17 @@ error_t pkcs7ParseContentInfo(const uint8_t *data, size_t length,
       error = asn1ReadTag(data, length, &tag);
       //Failed to decode ASN.1 tag?
       if(error)
+      {
          return error;
+      }
 
       //Enforce encoding, class and type
       error = asn1CheckTag(&tag, TRUE, ASN1_CLASS_CONTEXT_SPECIFIC, 0);
       //Invalid tag?
       if(error)
+      {
          return error;
+      }
 
       //Save the inner content
       contentInfo->content.value = tag.value;
@@ -137,7 +147,9 @@ error_t pkcs7ParseSignedData(const uint8_t *data, size_t length,
 
    //Check parameters
    if(data == NULL || signedData == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Clear the SignedData structure
    osMemset(signedData, 0, sizeof(Pkcs7SignedData));
@@ -146,7 +158,9 @@ error_t pkcs7ParseSignedData(const uint8_t *data, size_t length,
    error = asn1ReadSequence(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Point to the very first field
    data = tag.value;
@@ -156,7 +170,9 @@ error_t pkcs7ParseSignedData(const uint8_t *data, size_t length,
    error = asn1ReadInt32(data, length, &tag, &signedData->version);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Next item
    data += tag.totalLength;
@@ -166,7 +182,9 @@ error_t pkcs7ParseSignedData(const uint8_t *data, size_t length,
    error = pkcs7ParseDigestAlgos(data, length, &n, &signedData->digestAlgos);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Next item
    data += n;
@@ -176,7 +194,9 @@ error_t pkcs7ParseSignedData(const uint8_t *data, size_t length,
    error = pkcs7ParseContentInfo(data, length, &n, &signedData->contentInfo);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Next item
    data += n;
@@ -186,7 +206,9 @@ error_t pkcs7ParseSignedData(const uint8_t *data, size_t length,
    error = pkcs7ParseCertificates(data, length, &n, &signedData->certificates);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Next item
    data += n;
@@ -196,7 +218,9 @@ error_t pkcs7ParseSignedData(const uint8_t *data, size_t length,
    error = pkcs7ParseCrls(data, length, &n, &signedData->crls);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Next item
    data += n;
@@ -206,7 +230,9 @@ error_t pkcs7ParseSignedData(const uint8_t *data, size_t length,
    error = pkcs7ParseSignerInfos(data, length, &n, &signedData->signerInfos);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //No error to report
    return NO_ERROR;
@@ -230,7 +256,9 @@ error_t pkcs7ParseEnvelopedData(const uint8_t *data, size_t length,
 
    //Check parameters
    if(data == NULL || envelopedData == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Clear the EnvelopedData structure
    osMemset(envelopedData, 0, sizeof(Pkcs7EnvelopedData));
@@ -239,7 +267,9 @@ error_t pkcs7ParseEnvelopedData(const uint8_t *data, size_t length,
    error = asn1ReadSequence(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Point to the very first field
    data = tag.value;
@@ -249,7 +279,9 @@ error_t pkcs7ParseEnvelopedData(const uint8_t *data, size_t length,
    error = asn1ReadInt32(data, length, &tag, &envelopedData->version);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Next item
    data += tag.totalLength;
@@ -259,7 +291,9 @@ error_t pkcs7ParseEnvelopedData(const uint8_t *data, size_t length,
    error = pkcs7ParseRecipientInfos(data, length, &n, &envelopedData->recipientInfos);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Next item
    data += n;
@@ -270,7 +304,9 @@ error_t pkcs7ParseEnvelopedData(const uint8_t *data, size_t length,
       &envelopedData->encryptedContentInfo);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //No error to report
    return NO_ERROR;
@@ -299,13 +335,17 @@ error_t pkcs7ParseDigestAlgos(const uint8_t *data, size_t length,
    error = asn1ReadTag(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Enforce encoding, class and type
    error = asn1CheckTag(&tag, TRUE, ASN1_CLASS_UNIVERSAL, ASN1_TYPE_SET);
    //Invalid tag?
    if(error)
+   {
       return error;
+   }
 
    //Save the total length of the set
    *totalLength = tag.totalLength;
@@ -323,7 +363,9 @@ error_t pkcs7ParseDigestAlgos(const uint8_t *data, size_t length,
       error = pkcs7ParseAlgoId(data, length, &n, &identifier);
       //Any error to report?
       if(error)
+      {
          return error;
+      }
 
       //Save digest algorithm identifier
       if(i < PKCS7_MAX_DIGEST_ALGO_IDENTIFIERS)
@@ -364,7 +406,9 @@ error_t pkcs7ParseCertificates(const uint8_t *data, size_t length,
    error = asn1ReadTag(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Enforce encoding, class and type
    error = asn1CheckTag(&tag, TRUE, ASN1_CLASS_CONTEXT_SPECIFIC, 0);
@@ -397,7 +441,9 @@ error_t pkcs7ParseCertificates(const uint8_t *data, size_t length,
       error = asn1ReadSequence(data, length, &tag);
       //Failed to decode ASN.1 tag?
       if(error)
+      {
          return error;
+      }
 
       //Save certificate
       if(i < PKCS7_MAX_CERTIFICATES)
@@ -439,7 +485,9 @@ error_t pkcs7ParseCrls(const uint8_t *data, size_t length,
    error = asn1ReadTag(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Enforce encoding, class and type
    error = asn1CheckTag(&tag, TRUE, ASN1_CLASS_CONTEXT_SPECIFIC, 1);
@@ -472,7 +520,9 @@ error_t pkcs7ParseCrls(const uint8_t *data, size_t length,
       error = asn1ReadSequence(data, length, &tag);
       //Failed to decode ASN.1 tag?
       if(error)
+      {
          return error;
+      }
 
       //Save CRL
       if(i < PKCS7_MAX_CRLS)
@@ -516,13 +566,17 @@ error_t pkcs7ParseSignerInfos(const uint8_t *data, size_t length,
    error = asn1ReadTag(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Enforce encoding, class and type
    error = asn1CheckTag(&tag, TRUE, ASN1_CLASS_UNIVERSAL, ASN1_TYPE_SET);
    //Invalid tag?
    if(error)
+   {
       return error;
+   }
 
    //Save the total length of the set
    *totalLength = tag.totalLength;
@@ -544,7 +598,9 @@ error_t pkcs7ParseSignerInfos(const uint8_t *data, size_t length,
       error = pkcs7ParseSignerInfo(data, length, &n, &signerInfo);
       //Failed to decode ASN.1 tag?
       if(error)
+      {
          return error;
+      }
 
       //Save signer info
       if(i < PKCS7_MAX_SIGNER_INFOS)
@@ -581,11 +637,16 @@ error_t pkcs7ParseSignerInfo(const uint8_t *data, size_t length,
    size_t n;
    Asn1Tag tag;
 
+   //Clear the SignerInfo structure
+   osMemset(signerInfo, 0, sizeof(Pkcs7SignerInfo));
+
    //The SignerInfo structure is encapsulated within a sequence
    error = asn1ReadSequence(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Save the total length of the sequence
    *totalLength = tag.totalLength;
@@ -598,7 +659,9 @@ error_t pkcs7ParseSignerInfo(const uint8_t *data, size_t length,
    error = asn1ReadInt32(data, length, &tag, &signerInfo->version);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Next item
    data += tag.totalLength;
@@ -609,7 +672,9 @@ error_t pkcs7ParseSignerInfo(const uint8_t *data, size_t length,
       &signerInfo->issuerAndSerialNumber);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Next item
    data += n;
@@ -619,7 +684,9 @@ error_t pkcs7ParseSignerInfo(const uint8_t *data, size_t length,
    error = pkcs7ParseAlgoId(data, length, &n, &signerInfo->digestAlgo);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Next item
    data += n;
@@ -630,7 +697,9 @@ error_t pkcs7ParseSignerInfo(const uint8_t *data, size_t length,
       &signerInfo->authenticatedAttributes);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Next item
    data += n;
@@ -641,7 +710,9 @@ error_t pkcs7ParseSignerInfo(const uint8_t *data, size_t length,
       &signerInfo->digestEncryptionAlgo);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Next item
    data += n;
@@ -652,7 +723,9 @@ error_t pkcs7ParseSignerInfo(const uint8_t *data, size_t length,
       &signerInfo->encryptedDigest);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Next item
    data += n;
@@ -666,7 +739,9 @@ error_t pkcs7ParseSignerInfo(const uint8_t *data, size_t length,
          &signerInfo->unauthenticatedAttributes);
       //Failed to decode ASN.1 tag?
       if(error)
+      {
          return error;
+      }
    }
 
    //No error to report
@@ -694,7 +769,9 @@ error_t pkcs7ParseIssuerAndSerialNumber(const uint8_t *data, size_t length,
    error = asn1ReadSequence(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Save the total length of the sequence
    *totalLength = tag.totalLength;
@@ -707,7 +784,9 @@ error_t pkcs7ParseIssuerAndSerialNumber(const uint8_t *data, size_t length,
    error = x509ParseName(data, length, &n, &issuerAndSerialNumber->name);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Next item
    data += n;
@@ -718,7 +797,9 @@ error_t pkcs7ParseIssuerAndSerialNumber(const uint8_t *data, size_t length,
       &issuerAndSerialNumber->serialNumber);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //No error to report
    return NO_ERROR;
@@ -746,7 +827,9 @@ error_t pkcs7ParseAuthenticatedAttributes(const uint8_t *data, size_t length,
    error = asn1ReadTag(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Enforce encoding, class and type
    error = asn1CheckTag(&tag, TRUE, ASN1_CLASS_CONTEXT_SPECIFIC, 0);
@@ -778,7 +861,9 @@ error_t pkcs7ParseAuthenticatedAttributes(const uint8_t *data, size_t length,
       error = pkcs7ParseAttribute(data, length, &n, &attribute);
       //Any error to report?
       if(error)
+      {
          return error;
+      }
 
       //PKCS #9 Content Type attribute found?
       if(OID_COMP(attribute.oid.value, attribute.oid.length,
@@ -857,7 +942,9 @@ error_t pkcs7ParseDigestEncryptionAlgo(const uint8_t *data, size_t length,
    error = asn1ReadSequence(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Save the total length of the field
    *totalLength = tag.totalLength;
@@ -870,7 +957,9 @@ error_t pkcs7ParseDigestEncryptionAlgo(const uint8_t *data, size_t length,
    error = asn1ReadOid(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Save the signature algorithm identifier
    digestEncryptionAlgo->oid.value = tag.value;
@@ -920,7 +1009,9 @@ error_t pkcs7ParseEncryptedDigest(const uint8_t *data, size_t length,
    error = asn1ReadOctetString(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Save the total length of the sequence
    *totalLength = tag.totalLength;
@@ -955,7 +1046,9 @@ error_t pkcs7ParseUnauthenticatedAttributes(const uint8_t *data, size_t length,
    error = asn1ReadTag(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Enforce encoding, class and type
    error = asn1CheckTag(&tag, TRUE, ASN1_CLASS_CONTEXT_SPECIFIC, 1);
@@ -987,7 +1080,9 @@ error_t pkcs7ParseUnauthenticatedAttributes(const uint8_t *data, size_t length,
       error = pkcs7ParseAttribute(data, length, &n, &attribute);
       //Any error to report?
       if(error)
+      {
          return error;
+      }
 
       //Next attribute
       data += n;
@@ -1018,7 +1113,9 @@ error_t pkcs7ParseAttribute(const uint8_t *data, size_t length,
    error = asn1ReadSequence(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Save the total length of the attribute
    *totalLength = tag.totalLength;
@@ -1031,7 +1128,9 @@ error_t pkcs7ParseAttribute(const uint8_t *data, size_t length,
    error = asn1ReadOid(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Save attribute type
    attribute->oid.value = tag.value;
@@ -1045,13 +1144,17 @@ error_t pkcs7ParseAttribute(const uint8_t *data, size_t length,
    error = asn1ReadTag(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Enforce encoding, class and type
    error = asn1CheckTag(&tag, TRUE, ASN1_CLASS_UNIVERSAL, ASN1_TYPE_SET);
    //Invalid tag?
    if(error)
+   {
       return error;
+   }
 
    //Point to the first field of the set
    data = tag.value;
@@ -1061,7 +1164,9 @@ error_t pkcs7ParseAttribute(const uint8_t *data, size_t length,
    error = asn1ReadTag(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Save ASN.1 string type
    attribute->type = tag.objType;
@@ -1098,7 +1203,9 @@ error_t pkcs7FindAttribute(const uint8_t *data, size_t length,
       error = pkcs7ParseAttribute(data, length, &n, attribute);
       //Any error to report?
       if(error)
+      {
          return error;
+      }
 
       //Check attribute type
       if(oidComp(attribute->oid.value, attribute->oid.length, oid, oidLen) == 0)
@@ -1139,13 +1246,17 @@ error_t pkcs7ParseRecipientInfos(const uint8_t *data, size_t length,
    error = asn1ReadTag(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Enforce encoding, class and type
    error = asn1CheckTag(&tag, TRUE, ASN1_CLASS_UNIVERSAL, ASN1_TYPE_SET);
    //Invalid tag?
    if(error)
+   {
       return error;
+   }
 
    //Save the total length of the set
    *totalLength = tag.totalLength;
@@ -1161,7 +1272,9 @@ error_t pkcs7ParseRecipientInfos(const uint8_t *data, size_t length,
    //recipientInfos is a collection of per-recipient information. There must be
    //at least one element in the collection (refer to RFC 2315, section 10.1)
    if(length == 0)
+   {
       return ERROR_INVALID_SYNTAX;
+   }
 
    //Loop through the collection
    for(i = 0; length > 0; i++)
@@ -1170,7 +1283,9 @@ error_t pkcs7ParseRecipientInfos(const uint8_t *data, size_t length,
       error = pkcs7ParseRecipientInfo(data, length, &n, &recipientInfo);
       //Failed to decode ASN.1 tag?
       if(error)
+      {
          return error;
+      }
 
       //Save signer info
       if(i < PKCS7_MAX_RECIPIENT_INFOS)
@@ -1211,7 +1326,9 @@ error_t pkcs7ParseRecipientInfo(const uint8_t *data, size_t length,
    error = asn1ReadSequence(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Save the total length of the sequence
    *totalLength = tag.totalLength;
@@ -1224,7 +1341,9 @@ error_t pkcs7ParseRecipientInfo(const uint8_t *data, size_t length,
    error = asn1ReadInt32(data, length, &tag, &recipientInfo->version);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Next item
    data += tag.totalLength;
@@ -1235,7 +1354,9 @@ error_t pkcs7ParseRecipientInfo(const uint8_t *data, size_t length,
       &recipientInfo->issuerAndSerialNumber);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Next item
    data += n;
@@ -1246,7 +1367,9 @@ error_t pkcs7ParseRecipientInfo(const uint8_t *data, size_t length,
       &recipientInfo->keyEncryptionAlgo);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Next item
    data += n;
@@ -1257,7 +1380,9 @@ error_t pkcs7ParseRecipientInfo(const uint8_t *data, size_t length,
       &recipientInfo->encryptedKey);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //No error to report
    return NO_ERROR;
@@ -1283,7 +1408,9 @@ error_t pkcs7ParseEncryptedKey(const uint8_t *data, size_t length,
    error = asn1ReadOctetString(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Save the total length of the sequence
    *totalLength = tag.totalLength;
@@ -1317,7 +1444,9 @@ error_t pkcs7ParseEncryptedContentInfo(const uint8_t *data, size_t length,
    error = asn1ReadSequence(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Save the total length of the sequence
    *totalLength = tag.totalLength;
@@ -1330,7 +1459,9 @@ error_t pkcs7ParseEncryptedContentInfo(const uint8_t *data, size_t length,
    error = asn1ReadOid(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Save the object identifier
    encryptedContentInfo->contentType.value = tag.value;
@@ -1345,7 +1476,9 @@ error_t pkcs7ParseEncryptedContentInfo(const uint8_t *data, size_t length,
       &encryptedContentInfo->contentEncrAlgo);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Next item
    data += n;
@@ -1360,13 +1493,17 @@ error_t pkcs7ParseEncryptedContentInfo(const uint8_t *data, size_t length,
       error = asn1ReadTag(data, length, &tag);
       //Failed to decode ASN.1 tag?
       if(error)
+      {
          return error;
+      }
 
       //Enforce encoding, class and type
       error = asn1CheckTag(&tag, FALSE, ASN1_CLASS_CONTEXT_SPECIFIC, 0);
       //Invalid tag?
       if(error)
+      {
          return error;
+      }
 
       //Save the inner content
       encryptedContentInfo->encryptedContent.value = tag.value;
@@ -1397,7 +1534,9 @@ error_t pkcs7ParseContentEncrAlgo(const uint8_t *data, size_t length,
    error = asn1ReadSequence(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Save the total length of the sequence
    *totalLength = tag.totalLength;
@@ -1410,7 +1549,9 @@ error_t pkcs7ParseContentEncrAlgo(const uint8_t *data, size_t length,
    error = asn1ReadOid(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Save the algorithm identifier
    contentEncrAlgo->oid.value = tag.value;
@@ -1424,7 +1565,9 @@ error_t pkcs7ParseContentEncrAlgo(const uint8_t *data, size_t length,
    error = asn1ReadOctetString(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Save initialization vector
    contentEncrAlgo->iv.value = tag.value;
@@ -1454,7 +1597,9 @@ error_t pkcs7ParseAlgoId(const uint8_t *data, size_t length,
    error = asn1ReadSequence(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Save the total length of the sequence
    *totalLength = tag.totalLength;
@@ -1467,7 +1612,9 @@ error_t pkcs7ParseAlgoId(const uint8_t *data, size_t length,
    error = asn1ReadOid(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Save the algorithm identifier
    algoId->oid.value = tag.value;

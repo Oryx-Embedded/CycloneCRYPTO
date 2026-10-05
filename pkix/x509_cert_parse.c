@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -82,7 +82,9 @@ error_t x509ParseCertificateEx(const uint8_t *data, size_t length,
 
    //Check parameters
    if(data == NULL || certInfo == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Clear the certificate information structure
    osMemset(certInfo, 0, sizeof(X509CertInfo));
@@ -94,7 +96,9 @@ error_t x509ParseCertificateEx(const uint8_t *data, size_t length,
    error = asn1ReadSequence(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return ERROR_BAD_CERTIFICATE;
+   }
 
    //Raw contents of the ASN.1 sequence
    certInfo->raw.value = data;
@@ -109,7 +113,9 @@ error_t x509ParseCertificateEx(const uint8_t *data, size_t length,
       options);
    //Any error to report?
    if(error)
+   {
       return ERROR_BAD_CERTIFICATE;
+   }
 
    //Point to the next field
    data += n;
@@ -119,7 +125,9 @@ error_t x509ParseCertificateEx(const uint8_t *data, size_t length,
    error = x509ParseSignatureAlgo(data, length, &n, &certInfo->signatureAlgo);
    //Any error to report?
    if(error)
+   {
       return ERROR_BAD_CERTIFICATE;
+   }
 
    //This field must contain the same algorithm identifier as the signature
    //field in the TBSCertificate sequence (refer to RFC 5280, section 4.1.1.2)
@@ -128,7 +136,6 @@ error_t x509ParseCertificateEx(const uint8_t *data, size_t length,
       certInfo->tbsCert.signatureAlgo.oid.value,
       certInfo->tbsCert.signatureAlgo.oid.length))
    {
-      //Report an error
       return ERROR_WRONG_IDENTIFIER;
    }
 
@@ -140,7 +147,9 @@ error_t x509ParseCertificateEx(const uint8_t *data, size_t length,
    error = x509ParseSignatureValue(data, length, &n, &certInfo->signatureValue);
    //Any error to report?
    if(error)
+   {
       return ERROR_BAD_CERTIFICATE;
+   }
 
    //Certificate successfully parsed
    return NO_ERROR;
@@ -172,7 +181,9 @@ error_t x509ParseTbsCertificate(const uint8_t *data, size_t length,
    error = asn1ReadSequence(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Save the total length of the field
    *totalLength = tag.totalLength;
@@ -190,7 +201,9 @@ error_t x509ParseTbsCertificate(const uint8_t *data, size_t length,
    error = x509ParseVersion(data, length, &n, &tbsCert->version);
    //Any parsing error?
    if(error)
+   {
       return error;
+   }
 
    //Point to the next field
    data += n;
@@ -200,7 +213,9 @@ error_t x509ParseTbsCertificate(const uint8_t *data, size_t length,
    error = x509ParseSerialNumber(data, length, &n, &tbsCert->serialNumber);
    //Any parsing error?
    if(error)
+   {
       return error;
+   }
 
    //Point to the next field
    data += n;
@@ -210,7 +225,9 @@ error_t x509ParseTbsCertificate(const uint8_t *data, size_t length,
    error = x509ParseSignatureAlgo(data, length, &n, &tbsCert->signatureAlgo);
    //Any parsing error?
    if(error)
+   {
       return error;
+   }
 
    //Point to the next field
    data += n;
@@ -220,7 +237,9 @@ error_t x509ParseTbsCertificate(const uint8_t *data, size_t length,
    error = x509ParseName(data, length, &n, &tbsCert->issuer);
    //Any parsing error?
    if(error)
+   {
       return error;
+   }
 
    //Point to the next field
    data += n;
@@ -230,7 +249,9 @@ error_t x509ParseTbsCertificate(const uint8_t *data, size_t length,
    error = x509ParseValidity(data, length, &n, &tbsCert->validity);
    //Any parsing error?
    if(error)
+   {
       return error;
+   }
 
    //Point to the next field
    data += n;
@@ -240,7 +261,9 @@ error_t x509ParseTbsCertificate(const uint8_t *data, size_t length,
    error = x509ParseName(data, length, &n, &tbsCert->subject);
    //Any parsing error?
    if(error)
+   {
       return error;
+   }
 
    //Point to the next field
    data += n;
@@ -251,7 +274,9 @@ error_t x509ParseTbsCertificate(const uint8_t *data, size_t length,
       &tbsCert->subjectPublicKeyInfo);
    //Any parsing error?
    if(error)
+   {
       return error;
+   }
 
    //Point to the next field
    data += n;
@@ -261,14 +286,18 @@ error_t x509ParseTbsCertificate(const uint8_t *data, size_t length,
    error = x509ParseIssuerUniqueId(data, length, &n);
    //Any parsing error?
    if(error)
+   {
       return error;
+   }
 
    //The IssuerUniqueID field is optional
    if(n > 0)
    {
       //This field must only appear if the version is 2 or 3
       if(tbsCert->version < X509_VERSION_2)
+      {
          return ERROR_INVALID_VERSION;
+      }
    }
 
    //Point to the next field
@@ -279,14 +308,18 @@ error_t x509ParseTbsCertificate(const uint8_t *data, size_t length,
    error = x509ParseSubjectUniqueId(data, length, &n);
    //Any parsing error?
    if(error)
+   {
       return error;
+   }
 
    //The SubjectUniqueID field is optional
    if(n > 0)
    {
       //This field must only appear if the version is 2 or 3
       if(tbsCert->version < X509_VERSION_2)
+      {
          return ERROR_INVALID_VERSION;
+      }
    }
 
    //Point to the next field
@@ -298,14 +331,18 @@ error_t x509ParseTbsCertificate(const uint8_t *data, size_t length,
       options);
    //Any parsing error?
    if(error)
+   {
       return error;
+   }
 
    //The Extensions field is optional
    if(n > 0)
    {
       //This field must only appear if the version is 3
       if(tbsCert->version < X509_VERSION_3)
+      {
          return ERROR_INVALID_VERSION;
+      }
    }
 
    //Self-signed certificate?
@@ -326,7 +363,9 @@ error_t x509ParseTbsCertificate(const uint8_t *data, size_t length,
          //constraints extension must also be asserted (refer to RFC 5280,
          //section 4.2.1.3)
          if(!tbsCert->extensions.basicConstraints.cA)
+         {
             return ERROR_INVALID_SYNTAX;
+         }
       }
    }
 
@@ -358,7 +397,9 @@ error_t x509ParseVersion(const uint8_t *data, size_t length,
    error = asn1ReadTag(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Enforce encoding, class and type
    error = asn1CheckTag(&tag, TRUE, ASN1_CLASS_CONTEXT_SPECIFIC, 0);
@@ -382,13 +423,17 @@ error_t x509ParseVersion(const uint8_t *data, size_t length,
    error = asn1ReadInt32(tag.value, tag.length, &tag, &value);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Check version
-   if(value > X509_VERSION_3)
+   if(value < X509_VERSION_1 || value > X509_VERSION_3)
+   {
       return ERROR_INVALID_VERSION;
+   }
 
-   //Save certificate version
+   //Save version number
    *version = (X509Version) value;
 
    //Successful processing
@@ -418,7 +463,9 @@ error_t x509ParseSerialNumber(const uint8_t *data, size_t length,
    error = asn1ReadTag(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Save the total length of the field
    *totalLength = tag.totalLength;
@@ -427,11 +474,15 @@ error_t x509ParseSerialNumber(const uint8_t *data, size_t length,
    error = asn1CheckTag(&tag, FALSE, ASN1_CLASS_UNIVERSAL, ASN1_TYPE_INTEGER);
    //Invalid tag?
    if(error)
+   {
       return error;
+   }
 
    //Check the length of the serial number
    if(tag.length < 1)
+   {
       return ERROR_INVALID_SYNTAX;
+   }
 
    //Non-conforming CAs may issue certificates with serial numbers that are
    //negative or zero. Certificate users should be prepared to gracefully
@@ -471,7 +522,9 @@ error_t x509ParseIssuerUniqueId(const uint8_t *data, size_t length,
    error = asn1ReadTag(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Enforce encoding, class and type
    error = asn1CheckTag(&tag, TRUE, ASN1_CLASS_CONTEXT_SPECIFIC, 1);
@@ -524,7 +577,9 @@ error_t x509ParseSubjectUniqueId(const uint8_t *data, size_t length,
    error = asn1ReadTag(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Enforce encoding, class and type
    error = asn1CheckTag(&tag, TRUE, ASN1_CLASS_CONTEXT_SPECIFIC, 2);
@@ -578,7 +633,9 @@ error_t x509ParseName(const uint8_t *data, size_t length,
    error = asn1ReadSequence(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Save the total length of the field
    *totalLength = tag.totalLength;
@@ -601,7 +658,9 @@ error_t x509ParseName(const uint8_t *data, size_t length,
       error = x509ParseNameAttribute(data, length, &n, &nameAttribute);
       //Any error to report?
       if(error)
+      {
          return error;
+      }
 
       //Check attribute type
       if(OID_COMP(nameAttribute.oid.value, nameAttribute.oid.length,
@@ -766,13 +825,17 @@ error_t x509ParseNameAttribute(const uint8_t *data, size_t length,
    error = asn1ReadTag(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Enforce encoding, class and type
    error = asn1CheckTag(&tag, TRUE, ASN1_CLASS_UNIVERSAL, ASN1_TYPE_SET);
    //Invalid tag?
    if(error)
+   {
       return error;
+   }
 
    //Save the total length of the attribute
    *totalLength = tag.totalLength;
@@ -781,7 +844,9 @@ error_t x509ParseNameAttribute(const uint8_t *data, size_t length,
    error = asn1ReadSequence(tag.value, tag.length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Point to the first field of the sequence
    data = tag.value;
@@ -791,7 +856,9 @@ error_t x509ParseNameAttribute(const uint8_t *data, size_t length,
    error = asn1ReadOid(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Save attribute type
    nameAttribute->oid.value = tag.value;
@@ -805,10 +872,18 @@ error_t x509ParseNameAttribute(const uint8_t *data, size_t length,
    error = asn1ReadTag(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Save ASN.1 string type
    nameAttribute->type = tag.objType;
+
+   //Reject attributes with an empty string value
+   if(tag.length == 0)
+   {
+      return ERROR_INVALID_SYNTAX;
+   }
 
    //Save attribute value
    nameAttribute->data.value = (char_t *) tag.value;
@@ -845,7 +920,9 @@ error_t x509ParseGeneralNames(const uint8_t *data, size_t length,
       error = x509ParseGeneralName(data, length, &n, &generalName);
       //Any error to report?
       if(error)
+      {
          return error;
+      }
 
       //Save GeneralName field
       if(i < maxGeneralNames)
@@ -860,7 +937,9 @@ error_t x509ParseGeneralNames(const uint8_t *data, size_t length,
 
    //The sequence must contain at least one entry
    if(i == 0)
+   {
       return ERROR_INVALID_SYNTAX;
+   }
 
    //Save the number of GeneralName entries
    *numGeneralNames = MIN(i, maxGeneralNames);
@@ -895,15 +974,21 @@ error_t x509ParseGeneralName(const uint8_t *data, size_t length,
    error = asn1ReadTag(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Implicit tagging shall be used to encode the GeneralName field
    if(tag.objClass != ASN1_CLASS_CONTEXT_SPECIFIC)
+   {
       return ERROR_INVALID_CLASS;
+   }
 
    //Empty field?
    if(tag.length == 0)
+   {
       return ERROR_INVALID_SYNTAX;
+   }
 
    //Save GeneralName field
    generalName->type = (X509GeneralNameType) tag.objType;
@@ -938,7 +1023,9 @@ error_t x509ParseGeneralSubtrees(const uint8_t *data, size_t length)
       error = x509ParseGeneralSubtree(data, length, &n, &generalName);
       //Any error to report?
       if(error)
+      {
          return error;
+      }
 
       //Next item
       data += n;
@@ -970,7 +1057,9 @@ error_t x509ParseGeneralSubtree(const uint8_t *data, size_t length,
    error = asn1ReadSequence(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Save the total length of the field
    *totalLength = tag.totalLength;
@@ -1006,7 +1095,9 @@ error_t x509ParseValidity(const uint8_t *data, size_t length,
    error = asn1ReadSequence(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Save the total length of the field
    *totalLength = tag.totalLength;
@@ -1019,7 +1110,9 @@ error_t x509ParseValidity(const uint8_t *data, size_t length,
    error = x509ParseTime(data, length, &n, &validity->notBefore);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Point to the next field
    data += n;
@@ -1029,7 +1122,9 @@ error_t x509ParseValidity(const uint8_t *data, size_t length,
    error = x509ParseTime(data, length, &n, &validity->notAfter);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Validity field successfully parsed
    return NO_ERROR;
@@ -1100,19 +1195,24 @@ error_t x509ParseTimeString(const uint8_t *data, size_t length, uint_t type,
 {
    error_t error;
    uint_t value;
+   uint_t days;
 
    //The date may be encoded as UTCTime or GeneralizedTime
    if(type == ASN1_TYPE_UTC_TIME)
    {
       //Check the length of the UTCTime field
       if(length != 13)
+      {
          return ERROR_INVALID_SYNTAX;
+      }
 
       //The UTCTime uses a 2-digit representation of the year
       error = x509ParseInt(data, 2, &value);
       //Any error to report?
       if(error)
+      {
          return error;
+      }
 
       //If YY is greater than or equal to 50, the year shall be interpreted
       //as 19YY. If YY is less than 50, the year shall be interpreted as 20YY
@@ -1132,13 +1232,17 @@ error_t x509ParseTimeString(const uint8_t *data, size_t length, uint_t type,
    {
       //Check the length of the GeneralizedTime field
       if(length != 15)
+      {
          return ERROR_INVALID_SYNTAX;
+      }
 
       //The GeneralizedTime uses a 4-digit representation of the year
       error = x509ParseInt(data, 4, &value);
       //Any error to report?
       if(error)
+      {
          return error;
+      }
 
       //Save the resulting value
       dateTime->year = value;
@@ -1156,7 +1260,9 @@ error_t x509ParseTimeString(const uint8_t *data, size_t length, uint_t type,
    error = x509ParseInt(data, 2, &value);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Save the resulting value
    dateTime->month = value;
@@ -1165,7 +1271,9 @@ error_t x509ParseTimeString(const uint8_t *data, size_t length, uint_t type,
    error = x509ParseInt(data + 2, 2, &value);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Save the resulting value
    dateTime->day = value;
@@ -1174,7 +1282,9 @@ error_t x509ParseTimeString(const uint8_t *data, size_t length, uint_t type,
    error = x509ParseInt(data + 4, 2, &value);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Save the resulting value
    dateTime->hours = value;
@@ -1183,7 +1293,9 @@ error_t x509ParseTimeString(const uint8_t *data, size_t length, uint_t type,
    error = x509ParseInt(data + 6, 2, &value);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Save the resulting value
    dateTime->minutes = value;
@@ -1192,17 +1304,63 @@ error_t x509ParseTimeString(const uint8_t *data, size_t length, uint_t type,
    error = x509ParseInt(data + 8, 2, &value);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //The encoding shall terminate with a "Z"
    if(data[10] != 'Z')
+   {
       return ERROR_INVALID_SYNTAX;
+   }
 
    //Save the resulting value
    dateTime->seconds = value;
 
    //Milliseconds
    dateTime->milliseconds = 0;
+
+   //Check the month
+   if(dateTime->month < 1 || dateTime->month > 12)
+   {
+      return ERROR_INVALID_SYNTAX;
+   }
+
+   //Determine the number of days in the month
+   if(dateTime->month == 2)
+   {
+      //Leap year?
+      if((dateTime->year % 4) == 0 && ((dateTime->year % 100) != 0 ||
+         (dateTime->year % 400) == 0))
+      {
+         days = 29;
+      }
+      else
+      {
+         days = 28;
+      }
+   }
+   else if(dateTime->month == 4 || dateTime->month == 6 ||
+      dateTime->month == 9 || dateTime->month == 11)
+   {
+      days = 30;
+   }
+   else
+   {
+      days = 31;
+   }
+
+   //Check the day
+   if(dateTime->day < 1 || dateTime->day > days)
+   {
+      return ERROR_INVALID_SYNTAX;
+   }
+
+   //Check hours, minutes and seconds
+   if(dateTime->hours > 23 || dateTime->minutes > 59 || dateTime->seconds > 59)
+   {
+      return ERROR_INVALID_SYNTAX;
+   }
 
    //Successful processing
    return NO_ERROR;

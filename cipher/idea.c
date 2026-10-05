@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -33,6 +33,7 @@
 
 //Dependencies
 #include "core/crypto.h"
+#include "core/crypto_mem.h"
 #include "cipher/idea.h"
 #include "debug.h"
 
@@ -67,7 +68,7 @@ static uint16_t ideaMul(uint16_t a, uint16_t b)
    uint32_t c;
 
    //Perform multiplication modulo 2^16 - 1
-   c = a * b;
+   c = (uint32_t) a * b;
 
    if(c != 0)
    {
@@ -142,11 +143,15 @@ error_t ideaInit(IdeaContext *context, const uint8_t *key, size_t keyLen)
 
    //Check parameters
    if(context == NULL || key == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Invalid key length?
    if(keyLen != 16)
+   {
       return ERROR_INVALID_KEY_LENGTH;
+   }
 
    //Point to the encryption and decryption subkeys
    ek = context->ek;
@@ -349,8 +354,8 @@ void ideaDecryptBlock(IdeaContext *context, const uint8_t *input,
 
 void ideaDeinit(IdeaContext *context)
 {
-   //Clear IDEA context
-   osMemset(context, 0, sizeof(IdeaContext));
+   //Erase IDEA context
+   cryptoZeroizeMem(context, sizeof(IdeaContext));
 }
 
 #endif

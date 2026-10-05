@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 #ifndef _X509_SIGN_PARSE_H
@@ -61,6 +61,8 @@ error_t x509ParseRsaPssMaskGenHashAlgo(const uint8_t *data, size_t length,
 
 error_t x509ParseRsaPssSaltLength(const uint8_t *data, size_t length,
    X509RsaPssParameters *rsaPssParams);
+
+error_t x509ParseRsaPssTrailerField(const uint8_t *data, size_t length);
 
 //C++ guard
 #ifdef __cplusplus

@@ -32,7 +32,7 @@
  * hardware. Refer to RFC 7914 for more details
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -40,6 +40,7 @@
 
 //Dependencies
 #include "core/crypto.h"
+#include "core/crypto_mem.h"
 #include "kdf/scrypt.h"
 #include "kdf/pbkdf.h"
 #include "hash/sha256.h"
@@ -67,6 +68,8 @@ error_t scrypt(const char_t *password, const uint8_t *salt, size_t saltLen,
 {
    error_t error;
    uint_t i;
+   size_t bLen;
+   size_t vLen;
    size_t blockSize;
    size_t passwordLen;
    uint8_t *b;
@@ -75,52 +78,71 @@ error_t scrypt(const char_t *password, const uint8_t *salt, size_t saltLen,
 
    //Check parameters
    if(password == NULL || salt == NULL || dk == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
+
+   //The CPU/Memory cost parameter must be larger than 1, a power of 2, and
+   //less than 2^(128 * r / 8)
+   if(n <= 1 || (n & (n - 1)) != 0 || (r == 1 && n > SCRYPT_MAX_N_FOR_R1))
+   {
+      return ERROR_INVALID_PARAMETER;
+   }
+
+   //The block size parameter must be a positive integer
+   if(r == 0)
+   {
+      return ERROR_INVALID_PARAMETER;
+   }
+
+   //The parallelization parameter must be a positive integer, and r * p must
+   //be less than 2^30
+   if(p == 0 || r > (SCRYPT_MAX_R_P_PRODUCT / p))
+   {
+      return ERROR_INVALID_PARAMETER;
+   }
+
+   //Check the size of a block
+   if(r > (SIZE_MAX / 128))
+   {
+      return ERROR_INVALID_PARAMETER;
+   }
+
+   //Each block consists of 128 * r octets
+   blockSize = (size_t) r * 128;
+
+   //Check the sizes of the arrays B and V
+   if(p > (SIZE_MAX / blockSize) || (n > SIZE_MAX / blockSize))
+   {
+      return ERROR_INVALID_PARAMETER;
+   }
 
    //Initialize variables
    b = NULL;
    v = NULL;
    y = NULL;
 
-   //The CPU/Memory cost parameter must be larger than 1, a power of 2, and
-   //less than 2^(128 * r / 8)
-   if(n <= 1 || (n & (n - 1)) != 0)
-      return ERROR_INVALID_PARAMETER;
-
-   //The block size parameter must be a positive integer
-   if(r == 0)
-      return ERROR_INVALID_PARAMETER;
-
-   //The parallelization parameter must be a positive integer less than or equal
-   //to ((2^32-1) * hLen) / MFLen where hLen is 32 and MFlen is 128 * r
-   if(p == 0)
-      return ERROR_INVALID_PARAMETER;
-
-   //Retrieve the length of the passphrase
-   passwordLen = osStrlen(password);
-
-   //Each block consists of 128 * r octets
-   blockSize = 128 * r;
+   //Size of the arrays B and V, in bytes
+   bLen = p * blockSize;
+   vLen = n * blockSize;
 
    //Start of exception handling block
    do
    {
       //Initialize an array B consisting of p blocks
-      b = cryptoAllocMem(p * blockSize);
+      b = cryptoAllocMem(bLen);
       //Failed to allocate memory?
       if(b == NULL)
       {
-         //Report an error
          error = ERROR_OUT_OF_MEMORY;
          break;
       }
 
       //Initialize a working array V consisting of N blocks
-      v = cryptoAllocMem(n * blockSize);
+      v = cryptoAllocMem(vLen);
       //Failed to allocate memory?
       if(v == NULL)
       {
-         //Report an error
          error = ERROR_OUT_OF_MEMORY;
          break;
       }
@@ -130,18 +152,21 @@ error_t scrypt(const char_t *password, const uint8_t *salt, size_t saltLen,
       //Failed to allocate memory?
       if(y == NULL)
       {
-         //Report an error
          error = ERROR_OUT_OF_MEMORY;
          break;
       }
 
+      //Retrieve the length of the passphrase
+      passwordLen = osStrlen(password);
+
       //Compute B = PBKDF2-HMAC-SHA256(P, S, 1, p * 128 * r)
       error = pbkdf2(PBKDF2_TYPE_HMAC, SHA256_HASH_ALGO,
-         (const uint8_t *) password, passwordLen, salt, saltLen, 1, b,
-         p * blockSize);
+         (const uint8_t *) password, passwordLen, salt, saltLen, 1, b, bLen);
       //Any error to report?
       if(error)
+      {
          break;
+      }
 
       //Iterate as many times as desired
       for(i = 0; i < p; i++)
@@ -152,11 +177,12 @@ error_t scrypt(const char_t *password, const uint8_t *salt, size_t saltLen,
 
       //Compute DK = PBKDF2-HMAC-SHA256(P, B, 1, dkLen)
       error = pbkdf2(PBKDF2_TYPE_HMAC, SHA256_HASH_ALGO,
-         (const uint8_t *) password, passwordLen, b, p * blockSize, 1, dk,
-         dkLen);
+         (const uint8_t *) password, passwordLen, b, bLen, 1, dk, dkLen);
       //Any error to report?
       if(error)
+      {
          break;
+      }
 
       //End of exception handling block
    } while(0);
@@ -164,18 +190,21 @@ error_t scrypt(const char_t *password, const uint8_t *salt, size_t saltLen,
    //Release array B
    if(b != NULL)
    {
+      cryptoZeroizeMem(b, bLen);
       cryptoFreeMem(b);
    }
 
    //Release working array V
    if(v != NULL)
    {
+      cryptoZeroizeMem(v, vLen);
       cryptoFreeMem(v);
    }
 
    //Release working array Y
    if(y != NULL)
    {
+      cryptoZeroizeMem(y, blockSize);
       cryptoFreeMem(y);
    }
 
@@ -193,10 +222,10 @@ error_t scrypt(const char_t *password, const uint8_t *salt, size_t saltLen,
  * @param[in,out] y Working array
  **/
 
-void scryptRoMix(uint_t r, uint8_t *b, uint_t n, uint8_t *v, uint8_t *y)
+void scryptRoMix(size_t r, uint8_t *b, size_t n, uint8_t *v, uint8_t *y)
 {
-   uint_t i;
-   uint32_t j;
+   size_t i;
+   size_t j;
    uint8_t *x;
    size_t blockSize;
 
@@ -238,9 +267,9 @@ void scryptRoMix(uint_t r, uint8_t *b, uint_t n, uint8_t *v, uint8_t *y)
  * @param[in,out] y Working array
  **/
 
-void scryptBlockMix(uint_t r, uint8_t *b, uint8_t *y)
+void scryptBlockMix(size_t r, uint8_t *b, uint8_t *y)
 {
-   uint_t i;
+   size_t i;
    uint8_t x[64];
 
    //Let X = B[2 * r - 1]

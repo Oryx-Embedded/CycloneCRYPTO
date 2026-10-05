@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 #ifndef _XDRBG_H
@@ -44,7 +44,7 @@
 #define XDRBG_PRNG_ALGO (&xdrbgPrngAlgo)
 
 //Encode function
-#define XDRBG_ENCODE(alphaLen, n) ((n * 85) + alphaLen)
+#define XDRBG_ENCODE(alphaLen, n) (((n * 85) + alphaLen) & 0xFF)
 
 //C++ guard
 #ifdef __cplusplus

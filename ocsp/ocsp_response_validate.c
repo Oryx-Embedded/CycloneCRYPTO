@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -51,12 +51,14 @@
  * @param[in] issuerCertInfo Issuer's certificate
  * @param[in] nonce Pointer to the random nonce (optional parameter)
  * @param[in] nonceLen Length of the nonce, in bytes (optional parameter)
+ * @param[in] validityCheck Specifies whether the validity period of the OCSP
+ *   response and of the responder's certificate is checked
  * @return Error code
  **/
 
 error_t ocspValidateResponse(const OcspResponse *response,
    const X509CertInfo *certInfo, const X509CertInfo *issuerCertInfo,
-   const uint8_t *nonce, size_t nonceLen)
+   const uint8_t *nonce, size_t nonceLen, bool_t validityCheck)
 {
    error_t error;
    const OcspBasicResponse *basicResponse;
@@ -64,12 +66,16 @@ error_t ocspValidateResponse(const OcspResponse *response,
 
    //Check parameters
    if(response == NULL || certInfo == NULL || issuerCertInfo == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //In case of errors, the OCSP responder may return an error message. These
    //messages are not signed (refer to RFC 6960, section 2.3)
    if(response->responseStatus != OCSP_RESP_STATUS_SUCCESSFUL)
+   {
       return ERROR_UNEXPECTED_RESPONSE;
+   }
 
    //OCSP responders shall be capable of producing responses of the
    //id-pkix-ocsp-basic response type
@@ -85,7 +91,9 @@ error_t ocspValidateResponse(const OcspResponse *response,
    //The response must include a SingleResponse for each certificate in
    //the request
    if(basicResponse->tbsResponseData.numResponses < 1)
+   {
       return ERROR_INVALID_RESPONSE;
+   }
 
    //Point to the response
    singleResponse = &basicResponse->tbsResponseData.responses[0];
@@ -96,19 +104,26 @@ error_t ocspValidateResponse(const OcspResponse *response,
    error = ocspCheckCertId(&singleResponse->certId, certInfo, issuerCertInfo);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //The OCSP client must confirm that the signature on the response is valid
-   error = ocspCheckResponseSignature(basicResponse, issuerCertInfo);
+   error = ocspCheckResponseSignature(basicResponse, issuerCertInfo,
+      validityCheck);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Check the validity interval of the OCSP response
-   error = ocspCheckValidity(singleResponse);
+   error = ocspCheckValidity(singleResponse, validityCheck);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //The Nonce extension is used to cryptographically binds a request and a
    //response to prevent replay attacks (refer to RFC 8954, section 2.1)
@@ -124,11 +139,13 @@ error_t ocspValidateResponse(const OcspResponse *response,
  * @brief Verify response signature
  * @param[in] basicResponse Pointer to the basic response
  * @param[in] issuerCertInfo Issuer's certificate
+ * @param[in] validityCheck Specifies whether the validity period of the
+ *   responder's certificate is checked
  * @return Error code
  **/
 
 error_t ocspCheckResponseSignature(const OcspBasicResponse *basicResponse,
-   const X509CertInfo *issuerCertInfo)
+   const X509CertInfo *issuerCertInfo, bool_t validityCheck)
 {
    error_t error;
    const OcspResponderId *responderId;
@@ -189,7 +206,7 @@ error_t ocspCheckResponseSignature(const OcspBasicResponse *basicResponse,
                   //This certificate must be issued directly to the responder by
                   //the cognizant CA (refer to RFC 6960, section 2.6)
                   error = ocspCheckResponderCert(responderId, responderCertInfo,
-                     issuerCertInfo);
+                     issuerCertInfo, validityCheck);
                }
 
                //Check status code
@@ -242,14 +259,18 @@ error_t ocspCheckResponseSignature(const OcspBasicResponse *basicResponse,
  * @param[in] responderId Pointer to the responder identifier
  * @param[in] responderCertInfo Responder's certificate
  * @param[in] issuerCertInfo Issuer's certificate
+ * @param[in] validityCheck Specifies whether the validity period of the
+ *   responder's certificate is checked
  * @return Error code
  **/
 
 error_t ocspCheckResponderCert(const OcspResponderId *responderId,
-   const X509CertInfo *responderCertInfo, const X509CertInfo *issuerCertInfo)
+   const X509CertInfo *responderCertInfo, const X509CertInfo *issuerCertInfo,
+   bool_t validityCheck)
 {
    error_t error;
    const X509Extensions *extensions;
+   X509Options options;
 
    //Point to the list of extensions
    extensions = &responderCertInfo->tbsCert.extensions;
@@ -259,22 +280,33 @@ error_t ocspCheckResponderCert(const OcspResponderId *responderId,
    error = ocspCheckResponderId(responderId, responderCertInfo);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //The OCSP signing certificate must contain an extension of type
    //id-pkix-ocsp-nocheck (refer to BR, section 4.9.9)
    if(!extensions->pkixOcspNoCheck.present)
+   {
       return ERROR_BAD_CERTIFICATE;
+   }
 
    //OCSP signing delegation shall be designated by the inclusion of
    //id-kp-OCSPSigning in an extended key usage certificate extension included
    //in the OCSP response signer's certificate
    if((extensions->extKeyUsage.bitmap & X509_EXT_KEY_USAGE_OCSP_SIGNING) == 0)
+   {
       return ERROR_BAD_CERTIFICATE;
+   }
+
+   //Certificate validation options
+   options = X509_DEFAULT_OPTIONS;
+   options.disableValidityCheck = !validityCheck;
 
    //The certificate must be issued directly by the CA that is identified in
    //the request (refer to RFC 6960, section 4.2.2.2)
-   error = x509ValidateCertificate(responderCertInfo, issuerCertInfo, 0);
+   error = x509ValidateCertificateEx(responderCertInfo, issuerCertInfo, 0,
+      &options);
 
    //Return status code
    return error;
@@ -367,7 +399,9 @@ error_t ocspCheckCertId(const OcspCertId *certId, const X509CertInfo *certInfo,
    hashAlgo = ocspGetHashAlgo(certId->hashAlgo.value, certId->hashAlgo.length);
    //Invalid hash algorithm?
    if(hashAlgo == NULL)
+   {
       return ERROR_UNSUPPORTED_HASH_ALGO;
+   }
 
    //Compute the hash of the issuer's distinguished name (DN). The hash shall
    //be calculated over the DER encoding of the issuer's name field in the
@@ -376,7 +410,9 @@ error_t ocspCheckCertId(const OcspCertId *certId, const X509CertInfo *certInfo,
       certInfo->tbsCert.issuer.raw.length, digest);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Check IssuerNameHash value
    if(certId->issuerNameHash.length != hashAlgo->digestSize ||
@@ -395,7 +431,9 @@ error_t ocspCheckCertId(const OcspCertId *certId, const X509CertInfo *certInfo,
       issuerPublicKeyInfo->rawSubjectPublicKey.length, digest);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Check IssuerKeyHash value
    if(certId->issuerKeyHash.length != hashAlgo->digestSize ||
@@ -421,49 +459,75 @@ error_t ocspCheckCertId(const OcspCertId *certId, const X509CertInfo *certInfo,
 /**
  * @brief Check the validity interval of the OCSP response
  * @param[in] singleResponse Pointer to the OCSP response
+ * @param[in] validityCheck Specifies whether the validity interval of the
+ *   OCSP response is checked
  * @return Error code
  **/
 
-error_t ocspCheckValidity(const OcspSingleResponse *singleResponse)
+error_t ocspCheckValidity(const OcspSingleResponse *singleResponse,
+   bool_t validityCheck)
 {
    error_t error;
    time_t currentTime;
-   DateTime currentDate;
+   DateTime date;
 
    //Initialize status
    error = NO_ERROR;
 
-   //Retrieve current time
-   currentTime = getCurrentUnixTime();
-
-   //Any real-time clock implemented?
-   if(currentTime != 0)
+   //Check whether the validity interval of the OCSP response should be
+   //verified
+   if(validityCheck)
    {
-      //Convert Unix timestamp to date
-      convertUnixTimeToDate(currentTime, &currentDate);
+      //Retrieve current time
+      currentTime = getCurrentUnixTime();
 
-      //The time at which the status being indicated is known to be correct
-      //must be sufficiently recent
-      if(compareDateTime(&currentDate, &singleResponse->thisUpdate) < 0)
+      //Any real-time clock implemented?
+      if(currentTime != 0)
       {
-         error = ERROR_RESPONSE_EXPIRED;
-      }
+         //Tolerate a small clock skew between the client and the responder
+         convertUnixTimeToDate(currentTime + OCSP_MAX_CLOCK_SKEW, &date);
 
-      //The NextUpdate field is optional
-      if(singleResponse->nextUpdate.year != 0)
-      {
-         //When available, the time at or before which newer information will
-         //be available about the status of the certificate must be greater
-         //than the current time
-         if(compareDateTime(&currentDate, &singleResponse->nextUpdate) > 0)
+         //Responses whose thisUpdate time is later than the local system time
+         //should be considered unreliable (refer to RFC 6960, section 4.2.2.1)
+         if(compareDateTime(&date, &singleResponse->thisUpdate) < 0)
          {
             error = ERROR_RESPONSE_EXPIRED;
+         }
+
+         //The NextUpdate field is optional
+         if(singleResponse->nextUpdate.year != 0)
+         {
+            //Tolerate a small clock skew between the client and the responder
+            convertUnixTimeToDate(currentTime - OCSP_MAX_CLOCK_SKEW, &date);
+
+            //Responses whose nextUpdate value is earlier than the local system
+            //time value should be considered unreliable
+            if(compareDateTime(&date, &singleResponse->nextUpdate) > 0)
+            {
+               error = ERROR_RESPONSE_EXPIRED;
+            }
+         }
+         else
+         {
+            //If nextUpdate is not set, the responder is indicating that newer
+            //revocation information is available all the time
+            convertUnixTimeToDate(currentTime - OCSP_MAX_CLOCK_SKEW -
+               OCSP_MAX_RESPONSE_AGE, &date);
+
+            //The time at which the status being indicated is known to be
+            //correct (thisUpdate) must be sufficiently recent (refer to
+            //RFC 6960, section 3.2)
+            if(compareDateTime(&date, &singleResponse->thisUpdate) > 0)
+            {
+               error = ERROR_RESPONSE_EXPIRED;
+            }
          }
       }
       else
       {
-         //If NextUpdate is not set, the responder is indicating that newer
-         //revocation information is available all the time
+         //The validity interval of the OCSP response cannot be verified
+         //without a real-time clock
+         error = ERROR_RESPONSE_EXPIRED;
       }
    }
 
@@ -498,7 +562,7 @@ error_t ocspCheckNonce(const OcspExtensions *extensions, const uint8_t *nonce,
          if(extensions->nonce.length != nonceLen ||
             osMemcmp(extensions->nonce.value, nonce, nonceLen) != 0)
          {
-            return ERROR_WRONG_NONCE;
+            error = ERROR_WRONG_NONCE;
          }
       }
       else
@@ -506,7 +570,6 @@ error_t ocspCheckNonce(const OcspExtensions *extensions, const uint8_t *nonce,
          //The OCSP responder may choose not to send the Nonce extension in the
          //OCSP response even if the client has sent the Nonce extension in the
          //request (refer to RFC 8954, section 3.1)
-         error = ERROR_WRONG_NONCE;
       }
    }
    else

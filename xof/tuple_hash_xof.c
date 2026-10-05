@@ -21,7 +21,7 @@
  * GNU General Public License for more details.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -64,17 +64,23 @@ error_t tupleHashXofCompute(uint_t strength, const DataFrag *inputFrags,
 
    //Check parameters
    if(inputFrags == NULL && inputNumFrags != 0)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    if(output == NULL && outputLen != 0)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
 #if (CRYPTO_STATIC_MEM_SUPPORT == DISABLED)
    //Allocate a memory buffer to hold the TupleHashXOF context
    context = cryptoAllocMem(sizeof(TupleHashXofContext));
    //Failed to allocate memory?
    if(context == NULL)
+   {
       return ERROR_OUT_OF_MEMORY;
+   }
 #endif
 
    //Initialize the TupleHashXOF context
@@ -119,11 +125,11 @@ error_t tupleHashXofCompute(uint_t strength, const DataFrag *inputFrags,
 error_t tupleHashXofInit(TupleHashXofContext *context, uint_t strength,
    const char_t *custom, size_t customLen)
 {
-   error_t error;
-
    //Make sure the TupleHashXOF context is valid
    if(context == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Initialize cSHAKE context
    return cshakeInit(&context->cshakeContext, strength, "TupleHash", 9, custom,
@@ -183,6 +189,18 @@ void tupleHashXofSqueeze(TupleHashXofContext *context, uint8_t *output,
 {
    //Extract data from the squeezing phase
    cshakeSqueeze(&context->cshakeContext, output, length);
+}
+
+
+/**
+ * @brief Release TupleHashXOF context
+ * @param[in] context Pointer to the TupleHashXOF context
+ **/
+
+void tupleHashXofDeinit(TupleHashXofContext *context)
+{
+   //Release cSHAKE context
+   cshakeDeinit(&context->cshakeContext);
 }
 
 #endif

@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 #ifndef _SHA256_H
@@ -86,6 +86,8 @@ void sha256Init(Sha256Context *context);
 void sha256Update(Sha256Context *context, const void *data, size_t length);
 void sha256Final(Sha256Context *context, uint8_t *digest);
 void sha256FinalRaw(Sha256Context *context, uint8_t *digest);
+void sha256Deinit(Sha256Context *context);
+
 void sha256ProcessBlock(Sha256Context *context);
 
 //C++ guard

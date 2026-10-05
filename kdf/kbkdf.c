@@ -30,7 +30,7 @@
  * section 4
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -64,6 +64,7 @@ error_t kbkdfCounterHmac(const HashAlgo *hashAlgo, uint_t r, const uint8_t *ki,
 
 {
 #if (HMAC_SUPPORT == ENABLED)
+   error_t error;
    size_t n;
    uint32_t i;
    uint8_t counter[4];
@@ -76,22 +77,30 @@ error_t kbkdfCounterHmac(const HashAlgo *hashAlgo, uint_t r, const uint8_t *ki,
 
    //Check parameters
    if(hashAlgo == NULL || ki == NULL || ko == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //The fixed input data is optional
    if(fixedData == NULL && fixedDataLen != 0)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //The implementation only supports 8, 16, 24, and 32-bit counters
    if(r != 8 && r != 16 && r != 24 && r != 32)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Determine how many blocks of keying material are needed
    n = (koLen + hashAlgo->digestSize - 1) / hashAlgo->digestSize;
 
    //The number of blocks must not exceed the range of the counter
    if(r < 32 && n >= (1U << r))
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Determine the length, in bytes, of the binary encoding of the counter
    r /= 8;
@@ -101,26 +110,37 @@ error_t kbkdfCounterHmac(const HashAlgo *hashAlgo, uint_t r, const uint8_t *ki,
    hmacContext = cryptoAllocMem(sizeof(HmacContext));
    //Failed to allocate memory?
    if(hmacContext == NULL)
+   {
       return ERROR_OUT_OF_MEMORY;
+   }
 #endif
 
+   //Initialize status code
+   error = NO_ERROR;
+
    //Derive the keying material
-   for(i = 1; koLen > 0; i++)
+   for(i = 1; koLen > 0 && !error; i++)
    {
       //Number of octets in the current block
       n = MIN(koLen, hashAlgo->digestSize);
 
-      //Encode the counter as a 32-bit big-endian string
-      STORE32BE(i, counter);
+      //Initialize HMAC calculation
+      error = hmacInit(hmacContext, hashAlgo, ki, kiLen);
 
-      //Compute K(i) = PRF(KI, [i] || FixedInput)
-      hmacInit(hmacContext, hashAlgo, ki, kiLen);
-      hmacUpdate(hmacContext, counter + 4 - r, r);
-      hmacUpdate(hmacContext, fixedData, fixedDataLen);
-      hmacFinal(hmacContext, digest);
+      //Check status code
+      if(!error)
+      {
+         //Encode the counter as a 32-bit big-endian string
+         STORE32BE(i, counter);
 
-      //Save the resulting block
-      osMemcpy(ko, digest, n);
+         //Compute K(i) = PRF(KI, [i] || FixedInput)
+         hmacUpdate(hmacContext, counter + 4 - r, r);
+         hmacUpdate(hmacContext, fixedData, fixedDataLen);
+         hmacFinal(hmacContext, digest);
+
+         //Save the resulting block
+         osMemcpy(ko, digest, n);
+      }
 
       //Point to the next block
       ko += n;
@@ -132,8 +152,8 @@ error_t kbkdfCounterHmac(const HashAlgo *hashAlgo, uint_t r, const uint8_t *ki,
    cryptoFreeMem(hmacContext);
 #endif
 
-   //Successful processing
-   return NO_ERROR;
+   //Return status code
+   return error;
 #else
    //HMAC PRF is not implemented
    return ERROR_NOT_IMPLEMENTED;
@@ -171,22 +191,30 @@ error_t kbkdfCounterCmac(const CipherAlgo *cipherAlgo, uint_t r,
 
    //Check parameters
    if(cipherAlgo == NULL || ki == NULL || ko == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //The fixed input data is optional
    if(fixedData == NULL && fixedDataLen != 0)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //The implementation only supports 8, 16, 24, and 32-bit counters
    if(r != 8 && r != 16 && r != 24 && r != 32)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Determine how many blocks of keying material are needed
    n = (koLen + cipherAlgo->blockSize - 1) / cipherAlgo->blockSize;
 
    //The number of blocks must not exceed the range of the counter
    if(r < 32 && n >= (1U << r))
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Determine the length, in bytes, of the binary encoding of the counter
    r /= 8;
@@ -196,7 +224,9 @@ error_t kbkdfCounterCmac(const CipherAlgo *cipherAlgo, uint_t r,
    cmacContext = cryptoAllocMem(sizeof(CmacContext));
    //Failed to allocate memory?
    if(cmacContext == NULL)
+   {
       return ERROR_OUT_OF_MEMORY;
+   }
 #endif
 
    //Initialize status code
@@ -264,6 +294,7 @@ error_t kbkdfFeedbackHmac(const HashAlgo *hashAlgo, uint_t r, const uint8_t *ki,
    size_t fixedDataLen, uint8_t *ko, size_t koLen)
 {
 #if (HMAC_SUPPORT == ENABLED)
+   error_t error;
    size_t n;
    uint32_t i;
    size_t prevLen;
@@ -278,19 +309,27 @@ error_t kbkdfFeedbackHmac(const HashAlgo *hashAlgo, uint_t r, const uint8_t *ki,
 
    //Check parameters
    if(hashAlgo == NULL || ki == NULL || ko == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //The initialization vector is optional
    if(iv == NULL && ivLen != 0)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //The fixed input data is optional
    if(fixedData == NULL && fixedDataLen != 0)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //The implementation only supports 8, 16, 24, and 32-bit counters
    if(r != 0 && r != 8 && r != 16 && r != 24 && r != 32)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Determine the length, in bytes, of the binary encoding of the counter
    r /= 8;
@@ -300,31 +339,42 @@ error_t kbkdfFeedbackHmac(const HashAlgo *hashAlgo, uint_t r, const uint8_t *ki,
    hmacContext = cryptoAllocMem(sizeof(HmacContext));
    //Failed to allocate memory?
    if(hmacContext == NULL)
+   {
       return ERROR_OUT_OF_MEMORY;
+   }
 #endif
+
+   //Initialize status code
+   error = NO_ERROR;
 
    //K(0) is the initialization vector
    prev = iv;
    prevLen = ivLen;
 
    //Derive the keying material
-   for(i = 1; koLen > 0; i++)
+   for(i = 1; koLen > 0 && !error; i++)
    {
       //Number of octets in the current block
       n = MIN(koLen, hashAlgo->digestSize);
 
-      //Encode the counter as a 32-bit big-endian string
-      STORE32BE(i, counter);
+      //Initialize HMAC calculation
+      error = hmacInit(hmacContext, hashAlgo, ki, kiLen);
 
-      //Compute K(i) = PRF(KI, K(i-1) || [i] || FixedInput)
-      hmacInit(hmacContext, hashAlgo, ki, kiLen);
-      hmacUpdate(hmacContext, prev, prevLen);
-      hmacUpdate(hmacContext, counter + 4 - r, r);
-      hmacUpdate(hmacContext, fixedData, fixedDataLen);
-      hmacFinal(hmacContext, digest);
+      //Check status code
+      if(!error)
+      {
+         //Encode the counter as a 32-bit big-endian string
+         STORE32BE(i, counter);
 
-      //Save the resulting block
-      osMemcpy(ko, digest, n);
+         //Compute K(i) = PRF(KI, K(i-1) || [i] || FixedInput)
+         hmacUpdate(hmacContext, prev, prevLen);
+         hmacUpdate(hmacContext, counter + 4 - r, r);
+         hmacUpdate(hmacContext, fixedData, fixedDataLen);
+         hmacFinal(hmacContext, digest);
+
+         //Save the resulting block
+         osMemcpy(ko, digest, n);
+      }
 
       //K(i) becomes the feedback value for the next iteration
       prev = digest;
@@ -340,8 +390,8 @@ error_t kbkdfFeedbackHmac(const HashAlgo *hashAlgo, uint_t r, const uint8_t *ki,
    cryptoFreeMem(hmacContext);
 #endif
 
-   //Successful processing
-   return NO_ERROR;
+   //Return status code
+   return error;
 #else
    //HMAC PRF is not implemented
    return ERROR_NOT_IMPLEMENTED;
@@ -383,19 +433,27 @@ error_t kbkdfFeedbackCmac(const CipherAlgo *cipherAlgo, uint_t r,
 
    //Check parameters
    if(cipherAlgo == NULL || ki == NULL || ko == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //The initialization vector is optional
    if(iv == NULL && ivLen != 0)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //The fixed input data is optional
    if(fixedData == NULL && fixedDataLen != 0)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //The implementation only supports 8, 16, 24, and 32-bit counters
    if(r != 0 && r != 8 && r != 16 && r != 24 && r != 32)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Determine the length, in bytes, of the binary encoding of the counter
    r /= 8;
@@ -405,7 +463,9 @@ error_t kbkdfFeedbackCmac(const CipherAlgo *cipherAlgo, uint_t r,
    cmacContext = cryptoAllocMem(sizeof(CmacContext));
    //Failed to allocate memory?
    if(cmacContext == NULL)
+   {
       return ERROR_OUT_OF_MEMORY;
+   }
 #endif
 
    //Initialize status code
@@ -481,6 +541,7 @@ error_t kbkdfDoublePipelineHmac(const HashAlgo *hashAlgo, uint_t r,
 
 {
 #if (HMAC_SUPPORT == ENABLED)
+   error_t error;
    size_t n;
    uint32_t i;
    size_t prevLen;
@@ -496,15 +557,21 @@ error_t kbkdfDoublePipelineHmac(const HashAlgo *hashAlgo, uint_t r,
 
    //Check parameters
    if(hashAlgo == NULL || ki == NULL || ko == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //The fixed input data is optional
    if(fixedData == NULL && fixedDataLen != 0)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //The implementation only supports 8, 16, 24, and 32-bit counters
    if(r != 0 && r != 8 && r != 16 && r != 24 && r != 32)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Determine the length, in bytes, of the binary encoding of the counter
    r /= 8;
@@ -514,36 +581,53 @@ error_t kbkdfDoublePipelineHmac(const HashAlgo *hashAlgo, uint_t r,
    hmacContext = cryptoAllocMem(sizeof(HmacContext));
    //Failed to allocate memory?
    if(hmacContext == NULL)
+   {
       return ERROR_OUT_OF_MEMORY;
+   }
 #endif
+
+   //Initialize status code
+   error = NO_ERROR;
 
    //A(0) is the fixed input data
    prev = fixedData;
    prevLen = fixedDataLen;
 
    //Derive the keying material
-   for(i = 1; koLen > 0; i++)
+   for(i = 1; koLen > 0 && !error; i++)
    {
       //Number of octets in the current block
       n = MIN(koLen, hashAlgo->digestSize);
 
-      //Encode the counter as a 32-bit big-endian string
-      STORE32BE(i, counter);
+      //Initialize HMAC calculation (first iteration pipeline)
+      error = hmacInit(hmacContext, hashAlgo, ki, kiLen);
 
-      //Compute A(i) = PRF(KI, A(i-1))
-      hmacInit(hmacContext, hashAlgo, ki, kiLen);
-      hmacUpdate(hmacContext, prev, prevLen);
-      hmacFinal(hmacContext, a);
+      //Check status code
+      if(!error)
+      {
+         //Compute A(i) = PRF(KI, A(i-1))
+         hmacUpdate(hmacContext, prev, prevLen);
+         hmacFinal(hmacContext, a);
 
-      //Compute K(i) = PRF(KI, A(i) || [i] || FixedInput)
-      hmacInit(hmacContext, hashAlgo, ki, kiLen);
-      hmacUpdate(hmacContext, a, hashAlgo->digestSize);
-      hmacUpdate(hmacContext, counter + 4 - r, r);
-      hmacUpdate(hmacContext, fixedData, fixedDataLen);
-      hmacFinal(hmacContext, digest);
+         //Initialize HMAC calculation (second iteration pipeline)
+         error = hmacInit(hmacContext, hashAlgo, ki, kiLen);
+      }
 
-      //Save the resulting block
-      osMemcpy(ko, digest, n);
+      //Check status code
+      if(!error)
+      {
+         //Encode the counter as a 32-bit big-endian string
+         STORE32BE(i, counter);
+
+         //Compute K(i) = PRF(KI, A(i) || [i] || FixedInput)
+         hmacUpdate(hmacContext, a, hashAlgo->digestSize);
+         hmacUpdate(hmacContext, counter + 4 - r, r);
+         hmacUpdate(hmacContext, fixedData, fixedDataLen);
+         hmacFinal(hmacContext, digest);
+
+         //Save the resulting block
+         osMemcpy(ko, digest, n);
+      }
 
       //A(i) is used in the next iteration
       prev = a;
@@ -559,8 +643,8 @@ error_t kbkdfDoublePipelineHmac(const HashAlgo *hashAlgo, uint_t r,
    cryptoFreeMem(hmacContext);
 #endif
 
-   //Successful processing
-   return NO_ERROR;
+   //Return status code
+   return error;
 #else
    //HMAC PRF is not implemented
    return ERROR_NOT_IMPLEMENTED;
@@ -601,15 +685,21 @@ error_t kbkdfDoublePipelineCmac(const CipherAlgo *cipherAlgo, uint_t r,
 
    //Check parameters
    if(cipherAlgo == NULL || ki == NULL || ko == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //The fixed input data is optional
    if(fixedData == NULL && fixedDataLen != 0)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //The implementation only supports 8, 16, 24, and 32-bit counters
    if(r != 0 && r != 8 && r != 16 && r != 24 && r != 32)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Determine the length, in bytes, of the binary encoding of the counter
    r /= 8;
@@ -619,7 +709,9 @@ error_t kbkdfDoublePipelineCmac(const CipherAlgo *cipherAlgo, uint_t r,
    cmacContext = cryptoAllocMem(sizeof(CmacContext));
    //Failed to allocate memory?
    if(cmacContext == NULL)
+   {
       return ERROR_OUT_OF_MEMORY;
+   }
 #endif
 
    //Initialize status code

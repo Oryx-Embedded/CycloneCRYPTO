@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -68,7 +68,9 @@ error_t pkcs8ParsePrivateKeyInfo(const uint8_t *data, size_t length,
    error = asn1ReadSequence(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Point to the first field of the sequence
    data = tag.value;
@@ -78,7 +80,9 @@ error_t pkcs8ParsePrivateKeyInfo(const uint8_t *data, size_t length,
    error = asn1ReadInt32(data, length, &tag, &privateKeyInfo->version);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Check version
    if(privateKeyInfo->version != PKCS8_VERSION_1 &&
@@ -95,7 +99,9 @@ error_t pkcs8ParsePrivateKeyInfo(const uint8_t *data, size_t length,
    error = pkcs8ParsePrivateKeyAlgo(data, length, &n, privateKeyInfo);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Point to the next field
    data += n;
@@ -105,7 +111,9 @@ error_t pkcs8ParsePrivateKeyInfo(const uint8_t *data, size_t length,
    error = asn1ReadOctetString(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Get the private key algorithm identifier
    oid = privateKeyInfo->oid.value;
@@ -203,7 +211,9 @@ error_t pkcs8ParsePrivateKeyInfo(const uint8_t *data, size_t length,
 
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Point to the next field
    data += tag.totalLength;
@@ -221,11 +231,15 @@ error_t pkcs8ParsePrivateKeyInfo(const uint8_t *data, size_t length,
          error = asn1ReadTag(data, length, &tag);
          //Failed to decode ASN.1 tag?
          if(error)
+         {
             return error;
+         }
 
-         //Explicit tagging shall be used to encode each optional attribute
+         //Implicit tagging shall be used to encode each optional attribute
          if(tag.objClass != ASN1_CLASS_CONTEXT_SPECIFIC)
+         {
             return ERROR_INVALID_CLASS;
+         }
 
          //Check attribute type
          if(tag.objType == 1)
@@ -241,7 +255,9 @@ error_t pkcs8ParsePrivateKeyInfo(const uint8_t *data, size_t length,
                   &privateKeyInfo->eddsaPublicKey);
                //Any error to report?
                if(error)
+               {
                   return error;
+               }
             }
             else
 #endif
@@ -256,7 +272,9 @@ error_t pkcs8ParsePrivateKeyInfo(const uint8_t *data, size_t length,
                   &privateKeyInfo->eddsaPublicKey);
                //Any error to report?
                if(error)
+               {
                   return error;
+               }
             }
             else
 #endif
@@ -296,7 +314,9 @@ error_t pkcs8ParsePrivateKeyAlgo(const uint8_t *data, size_t length,
    error = asn1ReadSequence(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Save the total length of the sequence
    *totalLength = tag.totalLength;
@@ -309,7 +329,9 @@ error_t pkcs8ParsePrivateKeyAlgo(const uint8_t *data, size_t length,
    error = asn1ReadOid(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Save the private key algorithm identifier
    privateKeyInfo->oid.value = tag.value;
@@ -435,7 +457,9 @@ error_t pkcs8ParseRsaPrivateKey(const uint8_t *data, size_t length,
    error = asn1ReadSequence(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Point to the first field
    data = tag.value;
@@ -445,7 +469,16 @@ error_t pkcs8ParseRsaPrivateKey(const uint8_t *data, size_t length,
    error = asn1ReadInt32(data, length, &tag, &rsaPrivateKey->version);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
+
+   //The version shall be 0 for two-prime RSA keys (refer to RFC 8017,
+   //appendix A.1.2)
+   if(rsaPrivateKey->version != PKCS1_VERSION_1)
+   {
+      return ERROR_INVALID_VERSION;
+   }
 
    //Point to the next field
    data += tag.totalLength;
@@ -455,13 +488,17 @@ error_t pkcs8ParseRsaPrivateKey(const uint8_t *data, size_t length,
    error = asn1ReadTag(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Enforce encoding, class and type
    error = asn1CheckTag(&tag, FALSE, ASN1_CLASS_UNIVERSAL, ASN1_TYPE_INTEGER);
    //Invalid tag?
    if(error)
+   {
       return error;
+   }
 
    //Save the modulus
    rsaPrivateKey->n.value = tag.value;
@@ -475,13 +512,17 @@ error_t pkcs8ParseRsaPrivateKey(const uint8_t *data, size_t length,
    error = asn1ReadTag(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Enforce encoding, class and type
    error = asn1CheckTag(&tag, FALSE, ASN1_CLASS_UNIVERSAL, ASN1_TYPE_INTEGER);
    //Invalid tag?
    if(error)
+   {
       return error;
+   }
 
    //Save the public exponent
    rsaPrivateKey->e.value = tag.value;
@@ -495,13 +536,17 @@ error_t pkcs8ParseRsaPrivateKey(const uint8_t *data, size_t length,
    error = asn1ReadTag(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Enforce encoding, class and type
    error = asn1CheckTag(&tag, FALSE, ASN1_CLASS_UNIVERSAL, ASN1_TYPE_INTEGER);
    //Invalid tag?
    if(error)
+   {
       return error;
+   }
 
    //Save the private exponent
    rsaPrivateKey->d.value = tag.value;
@@ -515,13 +560,17 @@ error_t pkcs8ParseRsaPrivateKey(const uint8_t *data, size_t length,
    error = asn1ReadTag(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Enforce encoding, class and type
    error = asn1CheckTag(&tag, FALSE, ASN1_CLASS_UNIVERSAL, ASN1_TYPE_INTEGER);
    //Invalid tag?
    if(error)
+   {
       return error;
+   }
 
    //Save the first factor
    rsaPrivateKey->p.value = tag.value;
@@ -535,13 +584,17 @@ error_t pkcs8ParseRsaPrivateKey(const uint8_t *data, size_t length,
    error = asn1ReadTag(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Enforce encoding, class and type
    error = asn1CheckTag(&tag, FALSE, ASN1_CLASS_UNIVERSAL, ASN1_TYPE_INTEGER);
    //Invalid tag?
    if(error)
+   {
       return error;
+   }
 
    //Save the second factor
    rsaPrivateKey->q.value = tag.value;
@@ -555,13 +608,17 @@ error_t pkcs8ParseRsaPrivateKey(const uint8_t *data, size_t length,
    error = asn1ReadTag(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Enforce encoding, class and type
    error = asn1CheckTag(&tag, FALSE, ASN1_CLASS_UNIVERSAL, ASN1_TYPE_INTEGER);
    //Invalid tag?
    if(error)
+   {
       return error;
+   }
 
    //Save the first exponent
    rsaPrivateKey->dp.value = tag.value;
@@ -575,13 +632,17 @@ error_t pkcs8ParseRsaPrivateKey(const uint8_t *data, size_t length,
    error = asn1ReadTag(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Enforce encoding, class and type
    error = asn1CheckTag(&tag, FALSE, ASN1_CLASS_UNIVERSAL, ASN1_TYPE_INTEGER);
    //Invalid tag?
    if(error)
+   {
       return error;
+   }
 
    //Save the second exponent
    rsaPrivateKey->dq.value = tag.value;
@@ -595,13 +656,17 @@ error_t pkcs8ParseRsaPrivateKey(const uint8_t *data, size_t length,
    error = asn1ReadTag(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Enforce encoding, class and type
    error = asn1CheckTag(&tag, FALSE, ASN1_CLASS_UNIVERSAL, ASN1_TYPE_INTEGER);
    //Invalid tag?
    if(error)
+   {
       return error;
+   }
 
    //Save the coefficient
    rsaPrivateKey->qinv.value = tag.value;
@@ -637,7 +702,9 @@ error_t pkcs8ParseDsaPrivateKey(const uint8_t *data, size_t length,
       error = asn1ReadSequence(data, length, &tag);
       //Failed to decode ASN.1 tag?
       if(error)
+      {
          return error;
+      }
 
       //Point to the first field of the sequence
       data = tag.value;
@@ -647,7 +714,9 @@ error_t pkcs8ParseDsaPrivateKey(const uint8_t *data, size_t length,
       error = asn1ReadInt32(data, length, &tag, &version);
       //Failed to decode ASN.1 tag?
       if(error)
+      {
          return error;
+      }
 
       //Point to the next field
       data += tag.totalLength;
@@ -657,14 +726,18 @@ error_t pkcs8ParseDsaPrivateKey(const uint8_t *data, size_t length,
       error = asn1ReadTag(data, length, &tag);
       //Failed to decode ASN.1 tag?
       if(error)
+      {
          return error;
+      }
 
       //Enforce encoding, class and type
       error = asn1CheckTag(&tag, FALSE, ASN1_CLASS_UNIVERSAL,
          ASN1_TYPE_INTEGER);
       //Invalid tag?
       if(error)
+      {
          return error;
+      }
 
       //Save the parameter p
       dsaParams->p.value = tag.value;
@@ -678,14 +751,18 @@ error_t pkcs8ParseDsaPrivateKey(const uint8_t *data, size_t length,
       error = asn1ReadTag(data, length, &tag);
       //Failed to decode ASN.1 tag?
       if(error)
+      {
          return error;
+      }
 
       //Enforce encoding, class and type
       error = asn1CheckTag(&tag, FALSE, ASN1_CLASS_UNIVERSAL,
          ASN1_TYPE_INTEGER);
       //Invalid tag?
       if(error)
+      {
          return error;
+      }
 
       //Save the parameter q
       dsaParams->q.value = tag.value;
@@ -699,14 +776,18 @@ error_t pkcs8ParseDsaPrivateKey(const uint8_t *data, size_t length,
       error = asn1ReadTag(data, length, &tag);
       //Failed to decode ASN.1 tag?
       if(error)
+      {
          return error;
+      }
 
       //Enforce encoding, class and type
       error = asn1CheckTag(&tag, FALSE, ASN1_CLASS_UNIVERSAL,
          ASN1_TYPE_INTEGER);
       //Invalid tag?
       if(error)
+      {
          return error;
+      }
 
       //Save the parameter g
       dsaParams->g.value = tag.value;
@@ -720,14 +801,18 @@ error_t pkcs8ParseDsaPrivateKey(const uint8_t *data, size_t length,
       error = asn1ReadTag(data, length, &tag);
       //Failed to decode ASN.1 tag?
       if(error)
+      {
          return error;
+      }
 
       //Enforce encoding, class and type
       error = asn1CheckTag(&tag, FALSE, ASN1_CLASS_UNIVERSAL,
          ASN1_TYPE_INTEGER);
       //Invalid tag?
       if(error)
+      {
          return error;
+      }
 
       //Save the public value y
       dsaPublicKey->y.value = tag.value;
@@ -742,13 +827,17 @@ error_t pkcs8ParseDsaPrivateKey(const uint8_t *data, size_t length,
    error = asn1ReadTag(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Enforce encoding, class and type
    error = asn1CheckTag(&tag, FALSE, ASN1_CLASS_UNIVERSAL, ASN1_TYPE_INTEGER);
    //Invalid tag?
    if(error)
+   {
       return error;
+   }
 
    //Save the private value x
    dsaPrivateKey->x.value = tag.value;
@@ -780,7 +869,9 @@ error_t pkcs8ParseEcPrivateKey(const uint8_t *data, size_t length,
    error = asn1ReadSequence(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Point to the first field
    data = tag.value;
@@ -790,7 +881,16 @@ error_t pkcs8ParseEcPrivateKey(const uint8_t *data, size_t length,
    error = asn1ReadInt32(data, length, &tag, &ecPrivateKey->version);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
+
+   //The Version field specifies the syntax version number of the elliptic curve
+   //private key structure (refer to RFC 5915, section 3)
+   if(ecPrivateKey->version != EC_PRIVATE_KEY_VERSION_1)
+   {
+      return ERROR_INVALID_VERSION;
+   }
 
    //Point to the next field
    data += tag.totalLength;
@@ -800,7 +900,9 @@ error_t pkcs8ParseEcPrivateKey(const uint8_t *data, size_t length,
    error = asn1ReadOctetString(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Save the EC private key
    ecPrivateKey->d.value = tag.value;
@@ -817,11 +919,15 @@ error_t pkcs8ParseEcPrivateKey(const uint8_t *data, size_t length,
       error = asn1ReadTag(data, length, &tag);
       //Failed to decode ASN.1 tag?
       if(error)
+      {
          return error;
+      }
 
       //Explicit tagging shall be used to encode each optional attribute
       if(tag.objClass != ASN1_CLASS_CONTEXT_SPECIFIC)
+      {
          return ERROR_INVALID_CLASS;
+      }
 
       //Check attribute type
       if(tag.objType == 0)
@@ -831,7 +937,9 @@ error_t pkcs8ParseEcPrivateKey(const uint8_t *data, size_t length,
          error = x509ParseEcParameters(tag.value, tag.length, ecParams);
          //Any error to report?
          if(error)
+         {
             return error;
+         }
       }
       else if(tag.objType == 1)
       {
@@ -840,7 +948,9 @@ error_t pkcs8ParseEcPrivateKey(const uint8_t *data, size_t length,
          error = pkcs8ParseEcPublicKey(tag.value, tag.length, ecPublicKey);
          //Any error to report?
          if(error)
+         {
             return error;
+         }
       }
       else
       {
@@ -875,19 +985,25 @@ error_t pkcs8ParseEcPublicKey(const uint8_t *data, size_t length,
    error = asn1ReadTag(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Enforce encoding, class and type
    error = asn1CheckTag(&tag, FALSE, ASN1_CLASS_UNIVERSAL,
       ASN1_TYPE_BIT_STRING);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //The bit string shall contain an initial octet which encodes the number
    //of unused bits in the final subsequent octet
    if(tag.length < 1 || tag.value[0] != 0)
+   {
       return ERROR_INVALID_SYNTAX;
+   }
 
    //Save the EC public key
    ecPublicKey->q.value = tag.value + 1;
@@ -916,7 +1032,9 @@ error_t pkcs8ParseEddsaPrivateKey(const uint8_t *data, size_t length,
    error = asn1ReadOctetString(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Save the EdDSA private key
    eddsaPrivateKey->d.value = tag.value;
@@ -941,7 +1059,9 @@ error_t pkcs8ParseEddsaPublicKey(const uint8_t *data, size_t length,
    //The bit string shall contain an initial octet which encodes the number
    //of unused bits in the final subsequent octet
    if(length < 1 || data[0] != 0)
+   {
       return ERROR_INVALID_SYNTAX;
+   }
 
    //Save the EdDSA public key
    eddsaPublicKey->q.value = data + 1;
@@ -971,7 +1091,9 @@ error_t pkcs8ParseMldsaPrivateKey(const uint8_t *data, size_t length,
    error = asn1ReadTag(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //The CHOICE allows three representations of the private key
    if(!tag.constructed && tag.objClass == ASN1_CLASS_CONTEXT_SPECIFIC &&
@@ -1001,7 +1123,9 @@ error_t pkcs8ParseMldsaPrivateKey(const uint8_t *data, size_t length,
       error = asn1ReadOctetString(data, length, &tag);
       //Failed to decode ASN.1 tag?
       if(error)
+      {
          return error;
+      }
 
       //Save the seed
       mldsaPrivateKey->seed.value = tag.value;
@@ -1015,7 +1139,9 @@ error_t pkcs8ParseMldsaPrivateKey(const uint8_t *data, size_t length,
       error = asn1ReadOctetString(data, length, &tag);
       //Failed to decode ASN.1 tag?
       if(error)
+      {
          return error;
+      }
 
       //Save the expanded private key
       mldsaPrivateKey->expandedKey.value = tag.value;
@@ -1051,7 +1177,9 @@ error_t pkcs8ParseEncryptedPrivateKeyInfo(const uint8_t *data, size_t length,
    error = asn1ReadSequence(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Point to the first field
    data = tag.value;
@@ -1062,7 +1190,9 @@ error_t pkcs8ParseEncryptedPrivateKeyInfo(const uint8_t *data, size_t length,
       &encryptedPrivateKeyInfo->encryptionAlgo);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Point to the next field
    data += n;
@@ -1072,7 +1202,9 @@ error_t pkcs8ParseEncryptedPrivateKeyInfo(const uint8_t *data, size_t length,
    error = asn1ReadOctetString(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //The EncryptedData is the result of encrypting the private-key information
    encryptedPrivateKeyInfo->encryptedData.value = tag.value;
@@ -1102,7 +1234,9 @@ error_t pkcs8ParseEncryptionAlgoId(const uint8_t *data, size_t length,
    error = asn1ReadSequence(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Save the total length of the sequence
    *totalLength = tag.totalLength;
@@ -1115,7 +1249,9 @@ error_t pkcs8ParseEncryptionAlgoId(const uint8_t *data, size_t length,
    error = asn1ReadOid(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Save the encryption algorithm identifier
    encryptionAlgoId->oid.value = tag.value;

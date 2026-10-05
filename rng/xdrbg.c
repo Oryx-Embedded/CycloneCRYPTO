@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -33,6 +33,7 @@
 
 //Dependencies
 #include "core/crypto.h"
+#include "core/crypto_mem.h"
 #include "rng/xdrbg.h"
 #include "debug.h"
 
@@ -63,7 +64,9 @@ error_t xdrbgInit(XdrbgContext *context, const XofAlgo *xofAlgo)
 {
    //Check parameters
    if(context == NULL || xofAlgo == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Clear the internal state
    osMemset(context, 0, sizeof(XdrbgContext));
@@ -153,23 +156,33 @@ error_t xdrbgSeedEx(XdrbgContext *context, const uint8_t *seed, size_t seedLen,
 
    //Check parameters
    if(context == NULL || seed == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //The alpha parameter is optional
    if(alpha == NULL && alphaLen != 0)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //XDRBG is a DRBG based on an underlying XOF
    if(context->xofAlgo == NULL)
+   {
       return ERROR_PRNG_NOT_READY;
+   }
 
    //Check the length of the seed
    if(seedLen < (3 * context->securityStrength / 2))
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //The additional input string must not be longer than 84 bytes
    if(alphaLen > XDRBG_MAX_ALPHA_LEN)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Acquire exclusive access to the PRNG state
    osAcquireMutex(&context->mutex);
@@ -189,6 +202,7 @@ error_t xdrbgSeedEx(XdrbgContext *context, const uint8_t *seed, size_t seedLen,
    xofAlgo->absorb(xofContext, &encode, sizeof(encode));
    xofAlgo->final(xofContext);
    xofAlgo->squeeze(xofContext, context->v, context->securityStrength * 2);
+   xofAlgo->deinit(xofContext);
 
    //Reset reseed_counter
    context->reseedCounter = 1;
@@ -235,27 +249,39 @@ error_t xdrbgReseedEx(XdrbgContext *context, const uint8_t *seed,
 
    //Check parameters
    if(context == NULL || seed == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //The alpha parameter is optional
    if(alpha == NULL && alphaLen != 0)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //XDRBG is a DRBG based on an underlying XOF
    if(context->xofAlgo == NULL)
+   {
       return ERROR_PRNG_NOT_READY;
+   }
 
    //Check whether the DRBG has been properly instantiated
    if(context->reseedCounter == 0)
+   {
       return ERROR_PRNG_NOT_READY;
+   }
 
    //Check the length of the seed
    if(seedLen < context->securityStrength)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //The additional input string must not be longer than 84 bytes
    if(alphaLen > XDRBG_MAX_ALPHA_LEN)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Acquire exclusive access to the PRNG state
    osAcquireMutex(&context->mutex);
@@ -276,6 +302,7 @@ error_t xdrbgReseedEx(XdrbgContext *context, const uint8_t *seed,
    xofAlgo->absorb(xofContext, &encode, sizeof(encode));
    xofAlgo->final(xofContext);
    xofAlgo->squeeze(xofContext, context->v, context->securityStrength * 2);
+   xofAlgo->deinit(xofContext);
 
    //Reset reseed_counter
    context->reseedCounter = 1;
@@ -323,23 +350,33 @@ error_t xdrbgGenerateEx(XdrbgContext *context, const uint8_t *alpha,
 
    //Check parameters
    if(context == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //The alpha parameter is optional
    if(alpha == NULL && alphaLen != 0)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //The additional input string must not be longer than 84 bytes
    if(alphaLen > XDRBG_MAX_ALPHA_LEN)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //XDRBG is a DRBG based on an underlying XOF
    if(context->xofAlgo == NULL)
+   {
       return ERROR_PRNG_NOT_READY;
+   }
 
    //A DRBG shall be instantiated prior to the generation of pseudorandom bits
    if(context->reseedCounter == 0)
+   {
       return ERROR_PRNG_NOT_READY;
+   }
 
    //Acquire exclusive access to the PRNG state
    osAcquireMutex(&context->mutex);
@@ -358,8 +395,10 @@ error_t xdrbgGenerateEx(XdrbgContext *context, const uint8_t *alpha,
       //Number of bytes to generate at a time
       n = MIN(outputLen, context->maxOutputLen);
 
-      //Update internal state
+      //Initialize XOF context
       xofAlgo->init(xofContext);
+
+      //Update internal state
       xofAlgo->absorb(xofContext, context->v, context->securityStrength * 2);
       xofAlgo->absorb(xofContext, alpha, alphaLen);
       xofAlgo->absorb(xofContext, &encode, sizeof(encode));
@@ -368,6 +407,9 @@ error_t xdrbgGenerateEx(XdrbgContext *context, const uint8_t *alpha,
 
       //Generate output string
       xofAlgo->squeeze(xofContext, output, n);
+
+      //Release XOF context
+      xofAlgo->deinit(xofContext);
 
       //Advance data pointer
       output += n;
@@ -399,7 +441,7 @@ void xdrbgDeinit(XdrbgContext *context)
       osDeleteMutex(&context->mutex);
 
       //Erase the contents of the internal state
-      osMemset(context, 0, sizeof(XdrbgContext));
+      cryptoZeroizeMem(context, sizeof(XdrbgContext));
    }
 }
 

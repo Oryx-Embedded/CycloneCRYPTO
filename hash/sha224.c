@@ -30,7 +30,7 @@
  * of an electronic message. Refer to FIPS 180-4 for more details
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -61,7 +61,8 @@ const HashAlgo sha224HashAlgo =
    (HashAlgoInit) sha224Init,
    (HashAlgoUpdate) sha224Update,
    (HashAlgoFinal) sha224Final,
-   NULL
+   NULL,
+   (HashAlgoDeinit) sha224Deinit
 };
 
 
@@ -83,17 +84,23 @@ __weak_func error_t sha224Compute(const void *data, size_t length, uint8_t *dige
 
    //Check parameters
    if(data == NULL && length != 0)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    if(digest == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
 #if (CRYPTO_STATIC_MEM_SUPPORT == DISABLED)
    //Allocate a memory buffer to hold the SHA-224 context
    context = cryptoAllocMem(sizeof(Sha224Context));
    //Failed to allocate memory?
    if(context == NULL)
+   {
       return ERROR_OUT_OF_MEMORY;
+   }
 #endif
 
    //Initialize the SHA-224 context
@@ -166,6 +173,18 @@ __weak_func void sha224Final(Sha224Context *context, uint8_t *digest)
 
    //Copy the resulting digest
    osMemcpy(digest, temp, SHA224_DIGEST_SIZE);
+}
+
+
+/**
+ * @brief Release SHA-224 context
+ * @param[in] context Pointer to the SHA-224 context
+ **/
+
+void sha224Deinit(Sha224Context *context)
+{
+   //Release SHA-256 context
+   sha256Deinit(context);
 }
 
 #endif

@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -250,7 +250,9 @@ error_t aesInit(AesContext *context, const uint8_t *key, size_t keyLen)
 
    //Check parameters
    if(context == NULL || key == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Check the length of the key
    if(keyLen == 16)
@@ -1041,15 +1043,21 @@ error_t gcmEncrypt(GcmContext *context, const uint8_t *iv, size_t ivLen,
 
    //Make sure the GCM context is valid
    if(context == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //The length of the IV shall meet SP 800-38D requirements
    if(ivLen < 1)
+   {
       return ERROR_INVALID_LENGTH;
+   }
 
    //Check the length of the authentication tag
    if(tLen < 4 || tLen > 16)
+   {
       return ERROR_INVALID_LENGTH;
+   }
 
    //Check whether the length of the IV is 96 bits
    if(ivLen == 12)
@@ -1207,15 +1215,21 @@ error_t gcmDecrypt(GcmContext *context, const uint8_t *iv, size_t ivLen,
 
    //Make sure the GCM context is valid
    if(context == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //The length of the IV shall meet SP 800-38D requirements
    if(ivLen < 1)
+   {
       return ERROR_INVALID_LENGTH;
+   }
 
    //Check the length of the authentication tag
    if(tLen < 4 || tLen > 16)
+   {
       return ERROR_INVALID_LENGTH;
+   }
 
    //Check whether the length of the IV is 96 bits
    if(ivLen == 12)

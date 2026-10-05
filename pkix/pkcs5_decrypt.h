@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 #ifndef _PKCS5_DECRYPT_H
@@ -68,6 +68,9 @@ error_t pkcs5ParsePbkdf2Params(const uint8_t *data, size_t length,
 
 error_t pkcs5ParseEncryptionScheme(const uint8_t *data, size_t length,
    size_t *totalLength, Pkcs5EncryptionScheme *encryptionScheme);
+
+error_t pkcs5VerifyPadding(const uint8_t *data, size_t dataLen,
+   size_t blockSize, size_t *paddingLen);
 
 //C++ guard
 #ifdef __cplusplus

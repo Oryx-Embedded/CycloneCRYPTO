@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 #ifndef _SCRYPT_H
@@ -33,6 +33,11 @@
 
 //Dependencies
 #include "core/crypto.h"
+
+//Maximum value of the CPU/Memory cost parameter N when r = 1
+#define SCRYPT_MAX_N_FOR_R1 0xFFFF
+//Maximum value of the product r * p
+#define SCRYPT_MAX_R_P_PRODUCT 0x3FFFFFFF
 
 //C++ guard
 #ifdef __cplusplus
@@ -43,8 +48,8 @@ extern "C" {
 error_t scrypt(const char_t *password, const uint8_t *salt, size_t saltLen,
    uint_t n, uint_t r, uint_t p, uint8_t *dk, size_t dkLen);
 
-void scryptRoMix(uint_t r, uint8_t *b, uint_t n, uint8_t *v, uint8_t *y);
-void scryptBlockMix(uint_t r, uint8_t *b, uint8_t *y);
+void scryptRoMix(size_t r, uint8_t *b, size_t n, uint8_t *v, uint8_t *y);
+void scryptBlockMix(size_t r, uint8_t *b, uint8_t *y);
 void scryptXorBlock(uint8_t *x, const uint8_t *a, const uint8_t *b, size_t n);
 
 //C++ guard

@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -63,7 +63,9 @@ error_t x509ParseSignatureAlgo(const uint8_t *data, size_t length,
    error = asn1ReadSequence(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Save the total length of the field
    *totalLength = tag.totalLength;
@@ -76,7 +78,9 @@ error_t x509ParseSignatureAlgo(const uint8_t *data, size_t length,
    error = asn1ReadOid(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Save the signature algorithm identifier
    signatureAlgo->oid.value = tag.value;
@@ -129,7 +133,9 @@ error_t x509ParseSignatureValue(const uint8_t *data, size_t length,
    error = asn1ReadTag(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Save the total length of the field
    *totalLength = tag.totalLength;
@@ -139,12 +145,16 @@ error_t x509ParseSignatureValue(const uint8_t *data, size_t length,
       ASN1_TYPE_BIT_STRING);
    //Invalid tag?
    if(error)
+   {
       return error;
+   }
 
    //The bit string shall contain an initial octet which encodes the number
    //of unused bits in the final subsequent octet
    if(tag.length < 1 || tag.value[0] != 0x00)
+   {
       return ERROR_FAILURE;
+   }
 
    //Get the signature value
    signature->value = tag.value + 1;
@@ -198,7 +208,9 @@ error_t x509ParseRsaPssParameters(const uint8_t *data, size_t length,
    error = asn1ReadSequence(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Point to the first field of the sequence
    data = tag.value;
@@ -211,7 +223,9 @@ error_t x509ParseRsaPssParameters(const uint8_t *data, size_t length,
       error = asn1ReadTag(data, length, &tag);
       //Failed to decode ASN.1 tag?
       if(error)
+      {
          return error;
+      }
 
       //The tags in this sequence are explicit
       if(!asn1CheckTag(&tag, TRUE, ASN1_CLASS_CONTEXT_SPECIFIC, 0))
@@ -232,6 +246,11 @@ error_t x509ParseRsaPssParameters(const uint8_t *data, size_t length,
          error = x509ParseRsaPssSaltLength(tag.value, tag.length,
             rsaPssParams);
       }
+      else if(!asn1CheckTag(&tag, TRUE, ASN1_CLASS_CONTEXT_SPECIFIC, 3))
+      {
+         //Parse trailerField parameter
+         error = x509ParseRsaPssTrailerField(tag.value, tag.length);
+      }
       else
       {
          //Discard current parameter
@@ -240,7 +259,9 @@ error_t x509ParseRsaPssParameters(const uint8_t *data, size_t length,
 
       //Any parsing error?
       if(error)
+      {
          return error;
+      }
 
       //Next parameter
       data += tag.totalLength;
@@ -270,7 +291,9 @@ error_t x509ParseRsaPssHashAlgo(const uint8_t *data, size_t length,
    error = asn1ReadSequence(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Point to the first field of the sequence
    data = tag.value;
@@ -280,7 +303,9 @@ error_t x509ParseRsaPssHashAlgo(const uint8_t *data, size_t length,
    error = asn1ReadOid(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Save the hash algorithm identifier
    rsaPssParams->hashAlgo.value = tag.value;
@@ -309,7 +334,9 @@ error_t x509ParseRsaPssMaskGenAlgo(const uint8_t *data, size_t length,
    error = asn1ReadSequence(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Point to the first field of the sequence
    data = tag.value;
@@ -319,7 +346,9 @@ error_t x509ParseRsaPssMaskGenAlgo(const uint8_t *data, size_t length,
    error = asn1ReadOid(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Save the mask generation algorithm identifier
    rsaPssParams->maskGenAlgo.value = tag.value;
@@ -334,7 +363,9 @@ error_t x509ParseRsaPssMaskGenAlgo(const uint8_t *data, size_t length,
    error = x509ParseRsaPssMaskGenHashAlgo(data, length, rsaPssParams);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Successful processing
    return NO_ERROR;
@@ -359,7 +390,9 @@ error_t x509ParseRsaPssMaskGenHashAlgo(const uint8_t *data, size_t length,
    error = asn1ReadSequence(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Point to the first field of the sequence
    data = tag.value;
@@ -370,7 +403,9 @@ error_t x509ParseRsaPssMaskGenHashAlgo(const uint8_t *data, size_t length,
    error = asn1ReadOid(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Save the hash algorithm identifier
    rsaPssParams->maskGenHashAlgo.value = tag.value;
@@ -400,14 +435,51 @@ error_t x509ParseRsaPssSaltLength(const uint8_t *data, size_t length,
    error = asn1ReadInt32(data, length, &tag, &saltLen);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
-   //Sanity check
+   //The saltLength field must be a positive integer
    if(saltLen < 0)
+   {
       return ERROR_INVALID_SYNTAX;
+   }
 
    //Save the length of the salt
    rsaPssParams->saltLen = (size_t) saltLen;
+
+   //Successful processing
+   return NO_ERROR;
+}
+
+
+/**
+ * @brief Parse RSASSA-PSS trailer field
+ * @param[in] data Pointer to the ASN.1 structure to parse
+ * @param[in] length Length of the ASN.1 structure
+ * @return Error code
+ **/
+
+error_t x509ParseRsaPssTrailerField(const uint8_t *data, size_t length)
+{
+   error_t error;
+   int32_t trailerField;
+   Asn1Tag tag;
+
+   //Read the trailerField field
+   error = asn1ReadInt32(data, length, &tag, &trailerField);
+   //Failed to decode ASN.1 tag?
+   if(error)
+   {
+      return error;
+   }
+
+   //The value must be 1, which represents the trailer field with hexadecimal
+   //value 0xBC (refer to RFC 4055, section 3.1)
+   if(trailerField != 1)
+   {
+      return ERROR_INVALID_SYNTAX;
+   }
 
    //Successful processing
    return NO_ERROR;

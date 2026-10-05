@@ -29,7 +29,7 @@
  * XCBC-MAC is a block cipher-based MAC algorithm specified in NIST SP 800-38B
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -37,6 +37,7 @@
 
 //Dependencies
 #include "core/crypto.h"
+#include "core/crypto_mem.h"
 #include "mac/xcbc_mac.h"
 
 //Check crypto library configuration
@@ -70,7 +71,9 @@ error_t xcbcMacCompute(const CipherAlgo *cipher, const void *key, size_t keyLen,
    context = cryptoAllocMem(sizeof(XcbcMacContext));
    //Failed to allocate memory?
    if(context == NULL)
+   {
       return ERROR_OUT_OF_MEMORY;
+   }
 #endif
 
    //Initialize the XCBC-MAC context
@@ -111,11 +114,15 @@ error_t xcbcMacInit(XcbcMacContext *context, const CipherAlgo *cipher,
 
    //Check parameters
    if(context == NULL || cipher == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //XCBC-MAC uses a block cipher for encryption
    if(cipher->type != CIPHER_ALGO_TYPE_BLOCK)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Cipher algorithm used to compute XCBC-MAC
    context->cipher = cipher;
@@ -124,7 +131,9 @@ error_t xcbcMacInit(XcbcMacContext *context, const CipherAlgo *cipher,
    error = cipher->init(&context->cipherContext, key, keyLen);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Derive three 128-bit keys (K1, K2 and K3) from the 128-bit secret key K
    osMemset(context->k1, 0x01, cipher->blockSize);
@@ -146,7 +155,9 @@ error_t xcbcMacInit(XcbcMacContext *context, const CipherAlgo *cipher,
       cipher->blockSize);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Reset XCBC-MAC context
    xcbcMacReset(context);
@@ -230,11 +241,15 @@ error_t xcbcMacFinal(XcbcMacContext *context, uint8_t *mac, size_t macLen)
 {
    //Make sure the XCBC-MAC context is valid
    if(context == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Check the length of the MAC
    if(macLen < 1 || macLen > context->cipher->blockSize)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Check whether the block size of M[n] is 128 bits
    if(context->bufferLength >= context->cipher->blockSize)
@@ -299,8 +314,8 @@ void xcbcMacDeinit(XcbcMacContext *context)
       //Release cipher context
       context->cipher->deinit(&context->cipherContext);
 
-      //Clear XCBC-MAC context
-      osMemset(context, 0, sizeof(XcbcMacContext));
+      //Erase XCBC-MAC context
+      cryptoZeroizeMem(context, sizeof(XcbcMacContext));
    }
 }
 

@@ -31,7 +31,7 @@
  * security strength is up to 128 bits
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -39,6 +39,7 @@
 
 //Dependencies
 #include "core/crypto.h"
+#include "core/crypto_mem.h"
 #include "lwc/ascon_xof128.h"
 
 //Check crypto library configuration
@@ -60,7 +61,8 @@ const XofAlgo asconXof128XofAlgo =
    (XofAlgoInitEx) NULL,
    (XofAlgoAbsorb) asconXof128Absorb,
    (XofAlgoFinal) asconXof128Final,
-   (XofAlgoSqueeze) asconXof128Squeeze
+   (XofAlgoSqueeze) asconXof128Squeeze,
+   (XofAlgoDeinit) asconXof128Deinit
 };
 
 
@@ -84,17 +86,23 @@ error_t asconXof128Compute(const void *input, size_t inputLen, uint8_t *output,
 
    //Check parameters
    if(input == NULL && inputLen != 0)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    if(output == NULL && outputLen != 0)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
 #if (CRYPTO_STATIC_MEM_SUPPORT == DISABLED)
    //Allocate a memory buffer to hold the Ascon-XOF128 context
    context = cryptoAllocMem(sizeof(AsconXof128Context));
    //Failed to allocate memory?
    if(context == NULL)
+   {
       return ERROR_OUT_OF_MEMORY;
+   }
 #endif
 
    //Initialize the Ascon-XOF128 context
@@ -126,7 +134,9 @@ error_t asconXof128Init(AsconXof128Context *context)
 {
    //Make sure the Ascon-XOF128 context is valid
    if(context == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //The 320-bit internal state of Ascon-XOF128 is initialized with the
    //concatenation of the 64-bit IV and 256 zeroes
@@ -281,6 +291,18 @@ void asconXof128Squeeze(AsconXof128Context *context, uint8_t *output,
       //Number of bytes that remains to be written
       length -= n;
    }
+}
+
+
+/**
+ * @brief Release Ascon-XOF128 context
+ * @param[in] context Pointer to the Ascon-XOF128 context
+ **/
+
+void asconXof128Deinit(AsconXof128Context *context)
+{
+   //Erase Ascon-XOF128 context
+   cryptoZeroizeMem(context, sizeof(AsconXof128Context));
 }
 
 #endif

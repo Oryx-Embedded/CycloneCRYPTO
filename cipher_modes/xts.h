@@ -25,15 +25,25 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 #ifndef _XTS_H
 #define _XTS_H
 
+//Distinct key check support
+#ifndef XTS_KEY_CHECK_SUPPORT
+   #define XTS_KEY_CHECK_SUPPORT ENABLED
+#elif (XTS_KEY_CHECK_SUPPORT != ENABLED && XTS_KEY_CHECK_SUPPORT != DISABLED)
+   #error XTS_KEY_CHECK_SUPPORT parameter is not valid
+#endif
+
 //Dependencies
 #include "core/crypto.h"
 #include "cipher/cipher_algorithms.h"
+
+//Maximum size of a data unit, in bytes
+#define XTS_MAX_DATA_UNIT_SIZE 16777216
 
 //C++ guard
 #ifdef __cplusplus

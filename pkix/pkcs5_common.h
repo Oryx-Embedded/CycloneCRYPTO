@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 #ifndef _PKCS5_COMMON_H
@@ -151,6 +151,13 @@
    #define PKCS5_SM3_SUPPORT DISABLED
 #elif (PKCS5_SM3_SUPPORT != ENABLED && PKCS5_SM3_SUPPORT != DISABLED)
    #error PKCS5_SM3_SUPPORT parameter is not valid
+#endif
+
+//Maximum acceptable value for the iteration count
+#ifndef PKCS5_MAX_ITERATION_COUNT
+   #define PKCS5_MAX_ITERATION_COUNT 1000000
+#elif (PKCS5_MAX_ITERATION_COUNT < 1)
+   #error PKCS5_MAX_ITERATION_COUNT parameter is not valid
 #endif
 
 //C++ guard

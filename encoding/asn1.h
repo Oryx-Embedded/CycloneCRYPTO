@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 #ifndef _ASN1_H
@@ -105,7 +105,7 @@ typedef struct
 {
    bool_t constructed;
    uint_t objClass;
-   uint_t objType;
+   uint32_t objType;
    size_t length;
    const uint8_t *value;
    size_t totalLength;

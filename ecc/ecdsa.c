@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -33,6 +33,7 @@
 
 //Dependencies
 #include "core/crypto.h"
+#include "core/crypto_mem.h"
 #include "ecc/ecdsa.h"
 #include "ecc/ec_misc.h"
 #include "encoding/asn1.h"
@@ -90,7 +91,7 @@ void ecdsaInitSignature(EcdsaSignature *signature)
 void ecdsaFreeSignature(EcdsaSignature *signature)
 {
    //Clear ECDSA signature
-   osMemset(signature, 0, sizeof(EcdsaSignature));
+   cryptoZeroizeMem(signature, sizeof(EcdsaSignature));
 }
 
 
@@ -112,7 +113,9 @@ error_t ecdsaImportSignature(EcdsaSignature *signature, const EcCurve *curve,
 
    //Check parameters
    if(signature == NULL || curve == NULL || input == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Get the length of the order, in bytes
    n = (curve->orderSize + 7) / 8;
@@ -133,17 +136,23 @@ error_t ecdsaImportSignature(EcdsaSignature *signature, const EcCurve *curve,
       error = asn1DumpObject(input, length, 0);
       //Any error to report?
       if(error)
+      {
          return error;
+      }
 
       //Read the contents of the ASN.1 structure
       error = asn1ReadSequence(input, length, &tag);
       //Failed to decode ASN.1 tag?
       if(error)
+      {
          return error;
+      }
 
       //Malformed ECDSA signature?
       if(length != tag.totalLength)
+      {
          return ERROR_INVALID_SYNTAX;
+      }
 
       //Point to the first field
       input = tag.value;
@@ -153,25 +162,33 @@ error_t ecdsaImportSignature(EcdsaSignature *signature, const EcCurve *curve,
       error = asn1ReadTag(input, length, &tag);
       //Failed to decode ASN.1 tag?
       if(error)
+      {
          return error;
+      }
 
       //Enforce encoding, class and type
       error = asn1CheckTag(&tag, FALSE, ASN1_CLASS_UNIVERSAL,
          ASN1_TYPE_INTEGER);
       //Invalid tag?
       if(error)
+      {
          return error;
+      }
 
       //Make sure R is a positive integer
       if(tag.length == 0 || (tag.value[0] & 0x80) != 0)
+      {
          return ERROR_INVALID_SYNTAX;
+      }
 
       //Convert the octet string to an integer
       error = ecScalarImport(signature->r, EC_MAX_ORDER_SIZE, tag.value,
          tag.length, EC_SCALAR_FORMAT_BIG_ENDIAN);
       //Any error to report?
       if(error)
+      {
          return error;
+      }
 
       //Point to the next field
       input += tag.totalLength;
@@ -181,29 +198,39 @@ error_t ecdsaImportSignature(EcdsaSignature *signature, const EcCurve *curve,
       error = asn1ReadTag(input, length, &tag);
       //Failed to decode ASN.1 tag?
       if(error)
+      {
          return error;
+      }
 
       //Enforce encoding, class and type
       error = asn1CheckTag(&tag, FALSE, ASN1_CLASS_UNIVERSAL,
          ASN1_TYPE_INTEGER);
       //Invalid tag?
       if(error)
+      {
          return error;
+      }
 
       //Make sure S is a positive integer
       if(tag.length == 0 || (tag.value[0] & 0x80) != 0)
+      {
          return ERROR_INVALID_SYNTAX;
+      }
 
       //Convert the octet string to an integer
       error = ecScalarImport(signature->s, EC_MAX_ORDER_SIZE, tag.value,
          tag.length, EC_SCALAR_FORMAT_BIG_ENDIAN);
       //Any error to report?
       if(error)
+      {
          return error;
+      }
 
       //Malformed ECDSA signature?
       if(length != tag.totalLength)
+      {
          return ERROR_INVALID_SYNTAX;
+      }
 
       //Dump (R, S) integer pair
       TRACE_DEBUG("  r:\r\n");
@@ -215,21 +242,27 @@ error_t ecdsaImportSignature(EcdsaSignature *signature, const EcCurve *curve,
    {
       //Check the length of the octet string
       if(length != (n * 2))
+      {
          return ERROR_INVALID_LENGTH;
+      }
 
       //Convert R to an integer
       error = ecScalarImport(signature->r, EC_MAX_ORDER_SIZE, input, n,
          EC_SCALAR_FORMAT_BIG_ENDIAN);
       //Any error to report?
       if(error)
+      {
          return error;
+      }
 
       //Convert S to an integer
       error = ecScalarImport(signature->s, EC_MAX_ORDER_SIZE,
          input + n, n, EC_SCALAR_FORMAT_BIG_ENDIAN);
       //Any error to report?
       if(error)
+      {
          return error;
+      }
    }
    else if(format == ECDSA_SIGNATURE_FORMAT_RAW_R)
    {
@@ -238,7 +271,9 @@ error_t ecdsaImportSignature(EcdsaSignature *signature, const EcCurve *curve,
          EC_SCALAR_FORMAT_BIG_ENDIAN);
       //Any error to report?
       if(error)
+      {
          return error;
+      }
    }
    else if(format == ECDSA_SIGNATURE_FORMAT_RAW_S)
    {
@@ -247,7 +282,9 @@ error_t ecdsaImportSignature(EcdsaSignature *signature, const EcCurve *curve,
          EC_SCALAR_FORMAT_BIG_ENDIAN);
       //Any error to report?
       if(error)
+      {
          return error;
+      }
    }
    else
    {
@@ -285,11 +322,15 @@ error_t ecdsaExportSignature(const EcdsaSignature *signature, uint8_t *output,
 
    //Check parameters
    if(signature == NULL || written == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Invalid elliptic curve?
    if(signature->curve == NULL)
+   {
       return ERROR_INVALID_ELLIPTIC_CURVE;
+   }
 
    //Get the length of the order, in words
    orderLen = (signature->curve->orderSize + 31) / 32;
@@ -324,7 +365,9 @@ error_t ecdsaExportSignature(const EcdsaSignature *signature, uint8_t *output,
       error = asn1WriteHeader(&tag, FALSE, p, &n);
       //Any error to report?
       if(error)
+      {
          return error;
+      }
 
       //Advance data pointer
       ASN1_INC_POINTER(p, n);
@@ -339,7 +382,9 @@ error_t ecdsaExportSignature(const EcdsaSignature *signature, uint8_t *output,
             EC_SCALAR_FORMAT_BIG_ENDIAN);
          //Any error to report?
          if(error)
+         {
             return error;
+         }
       }
 
       //Advance data pointer
@@ -359,7 +404,9 @@ error_t ecdsaExportSignature(const EcdsaSignature *signature, uint8_t *output,
       error = asn1WriteHeader(&tag, FALSE, p, &n);
       //Any error to report?
       if(error)
+      {
          return error;
+      }
 
       //Advance data pointer
       ASN1_INC_POINTER(p, n);
@@ -374,7 +421,9 @@ error_t ecdsaExportSignature(const EcdsaSignature *signature, uint8_t *output,
             EC_SCALAR_FORMAT_BIG_ENDIAN);
          //Any error to report?
          if(error)
+         {
             return error;
+         }
       }
 
       //Advance data pointer
@@ -391,7 +440,9 @@ error_t ecdsaExportSignature(const EcdsaSignature *signature, uint8_t *output,
       error = asn1InsertHeader(&tag, output, &n);
       //Any error to report?
       if(error)
+      {
          return error;
+      }
 
       //Total length of the ASN.1 structure
       *written = length + n;
@@ -410,14 +461,18 @@ error_t ecdsaExportSignature(const EcdsaSignature *signature, uint8_t *output,
             EC_SCALAR_FORMAT_BIG_ENDIAN);
          //Any error to report?
          if(error)
+         {
             return error;
+         }
 
          //Convert S to an octet string
          error = ecScalarExport(signature->s, (n + 3) / 4, output + n, n,
             EC_SCALAR_FORMAT_BIG_ENDIAN);
          //Any error to report?
          if(error)
+         {
             return error;
+         }
       }
 
       //Length of the resulting octet string
@@ -437,7 +492,9 @@ error_t ecdsaExportSignature(const EcdsaSignature *signature, uint8_t *output,
             EC_SCALAR_FORMAT_BIG_ENDIAN);
          //Any error to report?
          if(error)
+         {
             return error;
+         }
       }
 
       //Length of the resulting octet string
@@ -457,7 +514,9 @@ error_t ecdsaExportSignature(const EcdsaSignature *signature, uint8_t *output,
             EC_SCALAR_FORMAT_BIG_ENDIAN);
          //Any error to report?
          if(error)
+         {
             return error;
+         }
       }
 
       //Length of the resulting octet string
@@ -508,11 +567,24 @@ __weak_func error_t ecdsaGenerateSignature(const PrngAlgo *prngAlgo,
 
    //Check parameters
    if(privateKey == NULL || digest == NULL || signature == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Invalid elliptic curve?
    if(privateKey->curve == NULL)
+   {
       return ERROR_INVALID_ELLIPTIC_CURVE;
+   }
+
+   //The private key d must be in the range [1, q - 2]. The value q - 1 is
+   //excluded since the scalar multiplication does not handle it
+   error = ecCheckPrivateKey(privateKey);
+   //Any error to report?
+   if(error)
+   {
+      return error;
+   }
 
    //Get the length of the modulus, in words
    pLen = (privateKey->curve->fieldSize + 31) / 32;
@@ -532,7 +604,9 @@ __weak_func error_t ecdsaGenerateSignature(const PrngAlgo *prngAlgo,
    state = cryptoAllocMem(sizeof(EcdsaGenerateSignatureState));
    //Failed to allocate memory?
    if(state == NULL)
+   {
       return ERROR_OUT_OF_MEMORY;
+   }
 #endif
 
    //Initialize working state
@@ -642,7 +716,7 @@ __weak_func error_t ecdsaGenerateSignature(const PrngAlgo *prngAlgo,
    }
 
    //Erase working state
-   osMemset(state, 0, sizeof(EcdsaGenerateSignatureState));
+   cryptoZeroizeMem(state, sizeof(EcdsaGenerateSignatureState));
 
 #if (CRYPTO_STATIC_MEM_SUPPORT == DISABLED)
    //Release working state
@@ -685,7 +759,9 @@ error_t ecdsaGenerateDeterministicSignature(const EcPrivateKey *privateKey,
 
    //Invalid elliptic curve?
    if(privateKey->curve == NULL)
+   {
       return ERROR_INVALID_ELLIPTIC_CURVE;
+   }
 
    //Get the length of the modulus, in words
    pLen = (privateKey->curve->fieldSize + 31) / 32;
@@ -705,7 +781,9 @@ error_t ecdsaGenerateDeterministicSignature(const EcPrivateKey *privateKey,
    state = cryptoAllocMem(sizeof(EcdsaGenerateSignatureState));
    //Failed to allocate memory?
    if(state == NULL)
+   {
       return ERROR_OUT_OF_MEMORY;
+   }
 #endif
 
    //Initialize working state
@@ -807,7 +885,7 @@ error_t ecdsaGenerateDeterministicSignature(const EcPrivateKey *privateKey,
    }
 
    //Erase working state
-   osMemset(state, 0, sizeof(EcdsaGenerateSignatureState));
+   cryptoZeroizeMem(state, sizeof(EcdsaGenerateSignatureState));
 
 #if (CRYPTO_STATIC_MEM_SUPPORT == DISABLED)
    //Release working state
@@ -849,7 +927,9 @@ error_t ecdsaGenerateK(const EcCurve *curve, const HashAlgo *hashAlgo,
    hmacDrbgContext = cryptoAllocMem(sizeof(HmacDrbgContext));
    //Failed to allocate memory?
    if(hmacDrbgContext == NULL)
+   {
       return ERROR_OUT_OF_MEMORY;
+   }
 #endif
 
    //Get the length of the order, in bytes
@@ -866,69 +946,77 @@ error_t ecdsaGenerateK(const EcCurve *curve, const HashAlgo *hashAlgo,
       //The private key is used as entropy string
       error = ecScalarExport(x, (n + 3) / 4, seed, n,
          EC_SCALAR_FORMAT_BIG_ENDIAN);
-   }
-
-   //Check status code
-   if(!error)
-   {
-      //The hashed message (truncated and expanded by bits2octets) is used as
-      //nonce. The entropy string and nonce are simply concatenated into the
-      //initial seed
-      error = ecScalarExport(h, (n + 3) / 4, seed + n, n,
-         EC_SCALAR_FORMAT_BIG_ENDIAN);
-   }
-
-   //Check status code
-   if(!error)
-   {
-      //For deterministic ECDSA, we want HMAC_DRBG to run with the entropy
-      //string and nonce that we specify, without accessing an actual entropy
-      //source
-      error = hmacDrbgSeed(hmacDrbgContext, seed, n * 2);
-   }
-
-   //Repeat this step until an acceptable value is obtained
-   while(!error)
-   {
-      //Generate a candidate value for k by requesting qlen bits from HMAC_DRBG
-      error = hmacDrbgGenerate(hmacDrbgContext, t, n);
 
       //Check status code
       if(!error)
       {
-         //The resulting value is then converted to an integer value using the
-         //big-endian convention
-         error = ecScalarImport(k, (n + 3) / 4, t, n,
+         //The hashed message (truncated and expanded by bits2octets) is used as
+         //nonce. The entropy string and nonce are simply concatenated into the
+         //initial seed
+         error = ecScalarExport(h, (n + 3) / 4, seed + n, n,
             EC_SCALAR_FORMAT_BIG_ENDIAN);
       }
 
       //Check status code
       if(!error)
       {
-         //The qlen leftmost bits are kept, and subsequent bits are discarded
-         if(curve->orderSize < (n * 8))
+         //For deterministic ECDSA, we want HMAC_DRBG to run with the entropy
+         //string and nonce that we specify, without accessing an actual entropy
+         //source
+         error = hmacDrbgSeed(hmacDrbgContext, seed, n * 2);
+      }
+
+      //Repeat this step until an acceptable value is obtained
+      while(!error)
+      {
+         //Generate a candidate value for k by requesting qlen bits from
+         //HMAC_DRBG
+         error = hmacDrbgGenerate(hmacDrbgContext, t, n);
+
+         //Check status code
+         if(!error)
          {
-            ecScalarShiftRight(k, k, (n * 8) - curve->orderSize, (n + 3) / 4);
+            //The resulting value is then converted to an integer value using
+            //the big-endian convention
+            error = ecScalarImport(k, (n + 3) / 4, t, n,
+               EC_SCALAR_FORMAT_BIG_ENDIAN);
          }
 
-         //Precompte q-1
-         ecScalarSubInt(q, curve->q, 1, (n + 3) / 4);
-
-         //If that value of k is within the [1,q-1] range, and is suitable for
-         //ECDSA, then the generation of k is finished
-         if(ecScalarCompInt(k, 0, (n + 3) / 4) > 0 &&
-            ecScalarComp(k, q, (n + 3) / 4) < 0)
+         //Check status code
+         if(!error)
          {
-            //The obtained value of k can be used in ECDSA
-            break;
+            //The qlen leftmost bits are kept, and subsequent bits are discarded
+            if(curve->orderSize < (n * 8))
+            {
+               ecScalarShiftRight(k, k, (n * 8) - curve->orderSize, (n + 3) / 4);
+            }
+
+            //Precompte q-1
+            ecScalarSubInt(q, curve->q, 1, (n + 3) / 4);
+
+            //If that value of k is within the [1,q-1] range, and is suitable
+            //for ECDSA, then the generation of k is finished
+            if(ecScalarCompInt(k, 0, (n + 3) / 4) > 0 &&
+               ecScalarComp(k, q, (n + 3) / 4) < 0)
+            {
+               //The obtained value of k can be used in ECDSA
+               break;
+            }
          }
       }
+
+      //Release HMAC_DRBG context
+      hmacDrbgDeinit(hmacDrbgContext);
    }
 
 #if (CRYPTO_STATIC_MEM_SUPPORT == DISABLED)
-   //Release working state
+   //Release previously allocated memory
    cryptoFreeMem(hmacDrbgContext);
 #endif
+
+   //Erase working state
+   cryptoZeroizeMem(seed, sizeof(seed));
+   cryptoZeroizeMem(t, sizeof(t));
 
    //Return status code
    return error;
@@ -963,11 +1051,15 @@ __weak_func error_t ecdsaVerifySignature(const EcPublicKey *publicKey,
 
    //Check parameters
    if(publicKey == NULL || digest == NULL || signature == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Invalid elliptic curve?
    if(publicKey->curve == NULL)
+   {
       return ERROR_INVALID_ELLIPTIC_CURVE;
+   }
 
    //Get the length of the modulus, in words
    pLen = (publicKey->curve->fieldSize + 31) / 32;
@@ -1015,7 +1107,9 @@ __weak_func error_t ecdsaVerifySignature(const EcPublicKey *publicKey,
    state = cryptoAllocMem(sizeof(EcdsaVerifySignatureState));
    //Failed to allocate memory?
    if(state == NULL)
+   {
       return ERROR_OUT_OF_MEMORY;
+   }
 #endif
 
    //Initialize working state
@@ -1091,7 +1185,7 @@ __weak_func error_t ecdsaVerifySignature(const EcPublicKey *publicKey,
    }
 
    //Erase working state
-   osMemset(state, 0, sizeof(EcdsaVerifySignatureState));
+   cryptoZeroizeMem(state, sizeof(EcdsaVerifySignatureState));
 
 #if (CRYPTO_STATIC_MEM_SUPPORT == DISABLED)
    //Release working state

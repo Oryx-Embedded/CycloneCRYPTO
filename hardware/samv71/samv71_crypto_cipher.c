@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -216,7 +216,9 @@ error_t aesInit(AesContext *context, const uint8_t *key, size_t keyLen)
 {
    //Check parameters
    if(context == NULL || key == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Check the length of the key
    if(keyLen == 16)
@@ -1146,11 +1148,15 @@ error_t gcmInit(GcmContext *context, const CipherAlgo *cipherAlgo,
 {
    //Check parameters
    if(context == NULL || cipherContext == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //The CRYP module only supports AES cipher algorithm
    if(cipherAlgo != AES_CIPHER_ALGO)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Save cipher algorithm context
    context->cipherAlgo = cipherAlgo;
@@ -1184,15 +1190,21 @@ error_t gcmEncrypt(GcmContext *context, const uint8_t *iv,
 
    //Make sure the GCM context is valid
    if(context == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Check whether the length of the IV is 96 bits
    if(ivLen != 12)
+   {
       return ERROR_INVALID_LENGTH;
+   }
 
    //Check the length of the authentication tag
    if(tLen < 4 || tLen > 16)
+   {
       return ERROR_INVALID_LENGTH;
+   }
 
    //Perform AES-GCM encryption
    gcmProcessData(context->cipherContext, iv, a, aLen, p, c, length,
@@ -1231,15 +1243,21 @@ error_t gcmDecrypt(GcmContext *context, const uint8_t *iv,
 
    //Make sure the GCM context is valid
    if(context == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Check whether the length of the IV is 96 bits
    if(ivLen != 12)
+   {
       return ERROR_INVALID_LENGTH;
+   }
 
    //Check the length of the authentication tag
    if(tLen < 4 || tLen > 16)
+   {
       return ERROR_INVALID_LENGTH;
+   }
 
    //Perform AES-GCM decryption
    gcmProcessData(context->cipherContext, iv, a, aLen, c, p, length,

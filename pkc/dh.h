@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 #ifndef _DH_H
@@ -85,6 +85,8 @@ error_t dhCheckPublicKey(DhContext *context, const Mpi *publicKey);
 
 error_t dhComputeSharedSecret(DhContext *context, uint8_t *output,
    size_t outputSize, size_t *outputLen);
+
+void dhErasePrivateKey(DhContext *context);
 
 //C++ guard
 #ifdef __cplusplus

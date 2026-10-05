@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -83,7 +83,9 @@ error_t ocspCreateRequest(const X509CertInfo *certInfo,
    hashAlgo = ocspSelectHashAlgo();
    //Invalid hash algorithm?
    if(hashAlgo == NULL)
+   {
       return ERROR_UNSUPPORTED_HASH_ALGO;
+   }
 
    //Digest the DER encoding of the issuer's name field in the certificate
    //being checked (refer to RFC 6960, section 4.1.1)
@@ -91,7 +93,9 @@ error_t ocspCreateRequest(const X509CertInfo *certInfo,
       certInfo->tbsCert.issuer.raw.length, issuerNameHash);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Point to the issuer's public key
    issuerPublicKeyInfo = &issuerCertInfo->tbsCert.subjectPublicKeyInfo;
@@ -102,7 +106,9 @@ error_t ocspCreateRequest(const X509CertInfo *certInfo,
       issuerPublicKeyInfo->rawSubjectPublicKey.length, issuerKeyHash);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Set hash algorithm OID
    certId->hashAlgo.value = hashAlgo->oid;
@@ -130,7 +136,9 @@ error_t ocspCreateRequest(const X509CertInfo *certInfo,
    error = ocspFormatRequest(&request, output, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Debug message
    TRACE_DEBUG("OCSP request (%" PRIuSIZE " bytes):\r\n", n);

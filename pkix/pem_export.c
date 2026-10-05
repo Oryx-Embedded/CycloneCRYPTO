@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -45,8 +45,11 @@
  * @brief Export an X.509 certificate to PEM format
  * @param[in] cert Pointer to the DER-encoded certificate
  * @param[in] certLen Length of the DER-encoded certificate, in bytes
- * @param[out] output Buffer where to store the PEM string (optional parameter)
- * @param[out] written Length of the resulting PEM string
+ * @param[out] output Buffer where to store the NULL-terminated string. If this
+ *   parameter is NULL, the function only calculates the length of the resulting
+ *   string
+ * @param[out] written Length of the resulting string, excluding the terminating
+ *   NULL character
  * @return Error code
  **/
 
@@ -58,13 +61,17 @@ error_t pemExportCertificate(const uint8_t *cert, size_t certLen,
 
    //Check parameters
    if(cert == NULL || written == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //X.509 certificates are encoded using the "CERTIFICATE" label
    error = pemEncodeFile(cert, certLen, "CERTIFICATE", output, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Total number of bytes that have been written
    *written = n;
@@ -78,8 +85,11 @@ error_t pemExportCertificate(const uint8_t *cert, size_t certLen,
  * @brief Export a certificate revocation list to PEM format
  * @param[in] crl Pointer to the DER-encoded CRL
  * @param[in] crlLen Length of the DER-encoded CRL, in bytes
- * @param[out] output Buffer where to store the PEM string (optional parameter)
- * @param[out] written Length of the resulting PEM string
+ * @param[out] output Buffer where to store the NULL-terminated string. If this
+ *   parameter is NULL, the function only calculates the length of the resulting
+ *   string
+ * @param[out] written Length of the resulting string, excluding the terminating
+ *   NULL character
  * @return Error code
  **/
 
@@ -91,13 +101,17 @@ error_t pemExportCrl(const uint8_t *crl, size_t crlLen,
 
    //Check parameters
    if(crl == NULL || written == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //CRLs are encoded using the "X509 CRL" label
    error = pemEncodeFile(crl, crlLen, "X509 CRL", output, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Total number of bytes that have been written
    *written = n;
@@ -111,8 +125,11 @@ error_t pemExportCrl(const uint8_t *crl, size_t crlLen,
  * @brief Export a certification signing request to PEM format
  * @param[in] csr Pointer to the DER-encoded CSR
  * @param[in] csrLen Length of the DER-encoded CSR, in bytes
- * @param[out] output Buffer where to store the PEM string (optional parameter)
- * @param[out] written Length of the resulting PEM string
+ * @param[out] output Buffer where to store the NULL-terminated string. If this
+ *   parameter is NULL, the function only calculates the length of the resulting
+ *   string
+ * @param[out] written Length of the resulting string, excluding the terminating
+ *   NULL character
  * @return Error code
  **/
 
@@ -124,13 +141,17 @@ error_t pemExportCsr(const uint8_t *csr, size_t csrLen,
 
    //Check parameters
    if(csr == NULL || written == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //CSRs are encoded using the "CERTIFICATE REQUEST" label
    error = pemEncodeFile(csr, csrLen, "CERTIFICATE REQUEST", output, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Total number of bytes that have been written
    *written = n;
@@ -143,8 +164,11 @@ error_t pemExportCsr(const uint8_t *csr, size_t csrLen,
 /**
  * @brief Export EC domain parameters to PEM format
  * @param[in] curve Elliptic curve parameters
- * @param[out] output Buffer where to store the PEM string (optional parameter)
- * @param[out] written Length of the resulting PEM string
+ * @param[out] output Buffer where to store the NULL-terminated string. If this
+ *   parameter is NULL, the function only calculates the length of the resulting
+ *   string
+ * @param[out] written Length of the resulting string, excluding the terminating
+ *   NULL character
  * @return Error code
  **/
 
@@ -158,7 +182,9 @@ error_t pemExportEcParameters(const EcCurve *curve, char_t *output,
 
    //Check parameters
    if(curve == NULL || written == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Format ECParameters field
    tag.constructed = FALSE;
@@ -171,13 +197,17 @@ error_t pemExportEcParameters(const EcCurve *curve, char_t *output,
    error = asn1WriteTag(&tag, FALSE, (uint8_t *) output, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //EC domain parameters are encoded using the "EC PARAMETERS" label
    error = pemEncodeFile(output, n, "EC PARAMETERS", output, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Total number of bytes that have been written
    *written = n;

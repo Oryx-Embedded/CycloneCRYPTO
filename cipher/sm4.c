@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -33,6 +33,7 @@
 
 //Dependencies
 #include "core/crypto.h"
+#include "core/crypto_mem.h"
 #include "cipher/sm4.h"
 
 //Check crypto library configuration
@@ -143,11 +144,15 @@ __weak_func error_t sm4Init(Sm4Context *context, const uint8_t *key,
 
    //Check parameters
    if(context == NULL || key == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //The SM4 encryption key is 128 bits long
    if(keyLen != 16)
+   {
       return ERROR_INVALID_KEY_LENGTH;
+   }
 
    //The family key is used for key expansion
    k[0] = LOAD32BE(key) ^ fk[0];
@@ -255,8 +260,8 @@ __weak_func void sm4DecryptBlock(Sm4Context *context, const uint8_t *input,
 
 __weak_func void sm4Deinit(Sm4Context *context)
 {
-   //Clear SM4 context
-   osMemset(context, 0, sizeof(Sm4Context));
+   //Erase SM4 context
+   cryptoZeroizeMem(context, sizeof(Sm4Context));
 }
 
 #endif

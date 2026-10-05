@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -80,7 +80,9 @@ error_t sshKdf(const HashAlgo *hashAlgo, const uint8_t *k, size_t kLen,
    hashContext = cryptoAllocMem(hashAlgo->contextSize);
    //Failed to allocate memory?
    if(hashContext == NULL)
+   {
       return ERROR_OUT_OF_MEMORY;
+   }
 #endif
 
    //Compute K(1) = HASH(K || H || X || session_id)

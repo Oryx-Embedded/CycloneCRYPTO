@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -33,6 +33,7 @@
 
 //Dependencies
 #include "core/crypto.h"
+#include "core/crypto_mem.h"
 #include "pqc/mldsa.h"
 #include "debug.h"
 
@@ -77,12 +78,12 @@ void mldsaFreePublicKey(MldsaPublicKey *key)
    //Release public key
    if(key->pk != NULL)
    {
-      osMemset(key->pk, 0, key->pkLen);
+      cryptoZeroizeMem(key->pk, key->pkLen);
       cryptoFreeMem(key->pk);
    }
 
    //Clear public key structure
-   osMemset(key, 0, sizeof(MldsaPublicKey));
+   cryptoZeroizeMem(key, sizeof(MldsaPublicKey));
 }
 
 
@@ -116,19 +117,19 @@ void mldsaFreePrivateKey(MldsaPrivateKey *key)
    //Release seed
    if(key->seed != NULL)
    {
-      osMemset(key->seed, 0, key->seedLen);
+      cryptoZeroizeMem(key->seed, key->seedLen);
       cryptoFreeMem(key->seed);
    }
 
    //Release secret key
    if(key->sk != NULL)
    {
-      osMemset(key->sk, 0, key->skLen);
+      cryptoZeroizeMem(key->sk, key->skLen);
       cryptoFreeMem(key->sk);
    }
 
    //Clear private key structure
-   osMemset(key, 0, sizeof(MldsaPrivateKey));
+   cryptoZeroizeMem(key, sizeof(MldsaPrivateKey));
 }
 
 
@@ -148,7 +149,9 @@ error_t mldsaImportPublicKey(MldsaPublicKey *key, uint_t level,
 
    //Check parameters
    if(key == NULL || input == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
 #if (MLDSA44_SUPPORT == ENABLED)
    //ML-DSA-44 parameter set?
@@ -175,9 +178,9 @@ error_t mldsaImportPublicKey(MldsaPublicKey *key, uint_t level,
       //The public key is a 2592-byte octet string
       pkLen = MLDSA87_PUBLIC_KEY_LEN;
    }
+   else
 #endif
    //Invalid parameter set?
-   else
    {
       //Report an error
       return ERROR_INVALID_PARAMETER;
@@ -185,12 +188,14 @@ error_t mldsaImportPublicKey(MldsaPublicKey *key, uint_t level,
 
    //Check the length of the public key
    if(length != pkLen)
+   {
       return ERROR_INVALID_LENGTH;
+   }
 
    //Release the public key, if any
    if(key->pk != NULL)
    {
-      osMemset(key->pk, 0, key->pkLen);
+      cryptoZeroizeMem(key->pk, key->pkLen);
       cryptoFreeMem(key->pk);
       key->pk = NULL;
       key->pkLen = 0;
@@ -200,7 +205,9 @@ error_t mldsaImportPublicKey(MldsaPublicKey *key, uint_t level,
    key->pk = cryptoAllocMem(pkLen);
    //Failed to allocate memory?
    if(key->pk == NULL)
+   {
       return ERROR_OUT_OF_MEMORY;
+   }
 
    //Save security level
    key->level = level;
@@ -280,7 +287,9 @@ error_t mldsaImportPrivateKey(MldsaPrivateKey *key, uint_t level,
 
    //Check parameters
    if(key == NULL || input == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
 #if (MLDSA44_SUPPORT == ENABLED)
    //ML-DSA-44 parameter set?
@@ -307,9 +316,9 @@ error_t mldsaImportPrivateKey(MldsaPrivateKey *key, uint_t level,
       //The private key is a 4896-byte octet string
       skLen = MLDSA87_PRIVATE_KEY_LEN;
    }
+   else
 #endif
    //Invalid parameter set?
-   else
    {
       //Report an error
       return ERROR_INVALID_PARAMETER;
@@ -317,12 +326,14 @@ error_t mldsaImportPrivateKey(MldsaPrivateKey *key, uint_t level,
 
    //Check the length of the private key
    if(length != skLen)
+   {
       return ERROR_INVALID_LENGTH;
+   }
 
    //Release the private key, if any
    if(key->sk != NULL)
    {
-      osMemset(key->sk, 0, key->skLen);
+      cryptoZeroizeMem(key->sk, key->skLen);
       cryptoFreeMem(key->sk);
       key->sk = NULL;
       key->skLen = 0;
@@ -332,7 +343,9 @@ error_t mldsaImportPrivateKey(MldsaPrivateKey *key, uint_t level,
    key->sk = cryptoAllocMem(skLen);
    //Failed to allocate memory?
    if(key->sk == NULL)
+   {
       return ERROR_OUT_OF_MEMORY;
+   }
 
    //Save security level
    key->level = level;
@@ -412,7 +425,9 @@ error_t mldsaImportSeed(MldsaPrivateKey *key, uint_t level,
 
    //Check parameters
    if(key == NULL || input == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
 #if (MLDSA44_SUPPORT == ENABLED)
    //ML-DSA-44 parameter set?
@@ -439,9 +454,9 @@ error_t mldsaImportSeed(MldsaPrivateKey *key, uint_t level,
       //The seed is a fixed 32-byte octet string
       seedLen = MLDSA87_SEED_LEN;
    }
+   else
 #endif
    //Invalid parameter set?
-   else
    {
       //Report an error
       return ERROR_INVALID_PARAMETER;
@@ -449,12 +464,14 @@ error_t mldsaImportSeed(MldsaPrivateKey *key, uint_t level,
 
    //Check the length of the seed
    if(length != seedLen)
+   {
       return ERROR_INVALID_LENGTH;
+   }
 
    //Release the seed, if any
    if(key->seed != NULL)
    {
-      osMemset(key->seed, 0, key->seedLen);
+      cryptoZeroizeMem(key->seed, key->seedLen);
       cryptoFreeMem(key->seed);
       key->seed = NULL;
       key->seedLen = 0;
@@ -464,7 +481,9 @@ error_t mldsaImportSeed(MldsaPrivateKey *key, uint_t level,
    key->seed = cryptoAllocMem(seedLen);
    //Failed to allocate memory?
    if(key->seed == NULL)
+   {
       return ERROR_OUT_OF_MEMORY;
+   }
 
    //Save security level
    key->level = level;

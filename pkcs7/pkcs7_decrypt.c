@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -151,25 +151,33 @@ error_t pkcs7DecryptData(const Pkcs7EncryptedContentInfo *encryptedContentInfo,
       encryptedContentInfo->contentEncrAlgo.oid.length);
    //Invalid cipher algorithm?
    if(cipherAlgo == NULL)
+   {
       return ERROR_UNSUPPORTED_CIPHER_ALGO;
+   }
 
    //Obtain the key length in octets
    n = pkcs7GetKeyLength(encryptedContentInfo->contentEncrAlgo.oid.value,
       encryptedContentInfo->contentEncrAlgo.oid.length);
    //Invalid key length?
    if(n == 0)
+   {
       return ERROR_UNSUPPORTED_CIPHER_ALGO;
+   }
 
    //Check the length of the encryption key
    if(keyLen != n)
+   {
       return ERROR_DECRYPTION_FAILED;
+   }
 
    //Retrieve the length of the initialization vector
    ivLen = encryptedContentInfo->contentEncrAlgo.iv.length;
 
    //Check the length of the initialization vector
    if(ivLen != cipherAlgo->blockSize)
+   {
       return ERROR_DECRYPTION_FAILED;
+   }
 
    //Copy the initialization vector
    osMemcpy(iv, encryptedContentInfo->contentEncrAlgo.iv.value, ivLen);
@@ -178,7 +186,9 @@ error_t pkcs7DecryptData(const Pkcs7EncryptedContentInfo *encryptedContentInfo,
    error = cipherAlgo->init(&cipherContext, key, keyLen);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Get the length of the ciphertext
    n = encryptedContentInfo->encryptedContent.length;
@@ -188,13 +198,17 @@ error_t pkcs7DecryptData(const Pkcs7EncryptedContentInfo *encryptedContentInfo,
       encryptedContentInfo->encryptedContent.value, plaintext, n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Verify padding string
    error = pkcs7VerifyPadding(plaintext, n, cipherAlgo->blockSize, &paddingLen);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Strip padding bytes from the plaintext
    *plaintextLen = n - paddingLen;
@@ -222,6 +236,12 @@ error_t pkcs7VerifyPadding(const uint8_t *data, size_t dataLen,
    uint8_t mask;
    uint32_t c;
    uint32_t bad;
+
+   //The plaintext data must contain at least one block
+   if(dataLen < blockSize)
+   {
+      return ERROR_DECRYPTION_FAILED;
+   }
 
    //Retrieve the length of the padding string
    n = data[dataLen - 1];
@@ -281,7 +301,9 @@ error_t pkcs7FindRecipient(const Pkcs7RecipientInfos *recipientInfos,
       error = pkcs7ParseRecipientInfo(data, length, &n, recipientInfo);
       //Failed to decode ASN.1 tag?
       if(error)
+      {
          return error;
+      }
 
       //Matching issuer name?
       if(x509CompareName(recipientInfo->issuerAndSerialNumber.name.raw.value,

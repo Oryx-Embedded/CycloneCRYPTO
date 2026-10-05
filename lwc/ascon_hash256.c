@@ -30,7 +30,7 @@
  * of the input messages, offering a security strength of 128 bits
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -38,6 +38,7 @@
 
 //Dependencies
 #include "core/crypto.h"
+#include "core/crypto_mem.h"
 #include "lwc/ascon_hash256.h"
 
 //Check crypto library configuration
@@ -61,7 +62,8 @@ const HashAlgo asconHash256HashAlgo =
    (HashAlgoInit) asconHash256Init,
    (HashAlgoUpdate) asconHash256Update,
    (HashAlgoFinal) asconHash256Final,
-   NULL
+   NULL,
+   (HashAlgoDeinit) asconHash256Deinit
 };
 
 
@@ -83,17 +85,23 @@ __weak_func error_t asconHash256Compute(const void *data, size_t length, uint8_t
 
    //Check parameters
    if(data == NULL && length != 0)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    if(digest == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
 #if (CRYPTO_STATIC_MEM_SUPPORT == DISABLED)
    //Allocate a memory buffer to hold the Ascon-Hash256 context
    context = cryptoAllocMem(sizeof(AsconHash256Context));
    //Failed to allocate memory?
    if(context == NULL)
+   {
       return ERROR_OUT_OF_MEMORY;
+   }
 #endif
 
    //Initialize the Ascon-Hash256 context
@@ -222,6 +230,18 @@ void asconHash256Final(AsconHash256Context *context, uint8_t *digest)
       STORE32LE(context->state.x[0], digest + i * 8);
       STORE32LE(context->state.x[1], digest + i * 8 + 4);
    }
+}
+
+
+/**
+ * @brief Release Ascon-Hash256 context
+ * @param[in] context Pointer to the Ascon-Hash256 context
+ **/
+
+void asconHash256Deinit(AsconHash256Context *context)
+{
+   //Erase Ascon-Hash256 context
+   cryptoZeroizeMem(context, sizeof(AsconHash256Context));
 }
 
 #endif

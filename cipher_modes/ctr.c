@@ -32,7 +32,7 @@
  * produce the ciphertext, and vice versa. Refer to SP 800-38A for more details
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -66,9 +66,22 @@ __weak_func error_t ctrEncrypt(const CipherAlgo *cipher, void *context, uint_t m
    size_t n;
    uint8_t o[16];
 
-   //The parameter must be a multiple of 8
-   if((m % 8) != 0)
+   //Check parameters
+   if(cipher == NULL || context == NULL || t == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
+
+   if((p == NULL || c == NULL) && length != 0)
+   {
+      return ERROR_INVALID_PARAMETER;
+   }
+
+   //The parameter must be a non-zero multiple of 8
+   if(m == 0 || (m % 8) != 0)
+   {
+      return ERROR_INVALID_PARAMETER;
+   }
 
    //Determine the size, in bytes, of the specific part of the block
    //to be incremented
@@ -76,7 +89,9 @@ __weak_func error_t ctrEncrypt(const CipherAlgo *cipher, void *context, uint_t m
 
    //Check the resulting value
    if(m > cipher->blockSize)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Process plaintext
    while(length > 0)

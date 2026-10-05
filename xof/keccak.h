@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 #ifndef _KECCAK_H
@@ -126,6 +126,7 @@ error_t keccakInit(KeccakContext *context, uint_t capacity);
 void keccakAbsorb(KeccakContext *context, const void *input, size_t length);
 void keccakFinal(KeccakContext *context, uint8_t pad);
 void keccakSqueeze(KeccakContext *context, uint8_t *output, size_t length);
+void keccakDeinit(KeccakContext *context);
 void keccakPermutBlock(KeccakContext *context);
 
 //C++ guard

@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -33,6 +33,7 @@
 
 //Dependencies
 #include "core/crypto.h"
+#include "core/crypto_mem.h"
 #include "cipher/xtea.h"
 
 //XTEA magic constant
@@ -71,11 +72,15 @@ __weak_func error_t xteaInit(XteaContext *context, const uint8_t *key,
 {
    //Check parameters
    if(context == NULL || key == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Invalid key length?
    if(keyLen != 16)
+   {
       return ERROR_INVALID_KEY_LENGTH;
+   }
 
    //Copy the 128-bit key
    context->k[0] = LOAD32BE(key);
@@ -167,8 +172,8 @@ __weak_func void xteaDecryptBlock(XteaContext *context, const uint8_t *input,
 
 __weak_func void xteaDeinit(XteaContext *context)
 {
-   //Clear XTEA context
-   osMemset(context, 0, sizeof(XteaContext));
+   //Erase XTEA context
+   cryptoZeroizeMem(context, sizeof(XteaContext));
 }
 
 #endif

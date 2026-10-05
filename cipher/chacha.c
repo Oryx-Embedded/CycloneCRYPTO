@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -33,6 +33,7 @@
 
 //Dependencies
 #include "core/crypto.h"
+#include "core/crypto_mem.h"
 #include "cipher/chacha.h"
 
 //Check crypto library configuration
@@ -74,11 +75,15 @@ error_t chachaInit(ChachaContext *context, uint_t nr, const uint8_t *key,
 
    //Check parameters
    if(context == NULL || key == NULL || nonce == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //The number of rounds must be 8, 12 or 20
    if(nr != 8 && nr != 12 && nr != 20)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Save the number of rounds to be applied
    context->nr = nr;
@@ -319,8 +324,8 @@ void chachaProcessBlock(ChachaContext *context)
 
 void chachaDeinit(ChachaContext *context)
 {
-   //Clear ChaCha context
-   osMemset(context, 0, sizeof(ChachaContext));
+   //Erase ChaCha context
+   cryptoZeroizeMem(context, sizeof(ChachaContext));
 }
 
 #endif

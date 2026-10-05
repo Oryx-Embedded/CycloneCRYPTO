@@ -31,7 +31,7 @@
  * more details
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -39,6 +39,7 @@
 
 //Dependencies
 #include "core/crypto.h"
+#include "core/crypto_mem.h"
 #include "mac/blake2b.h"
 
 //Check crypto library configuration
@@ -109,17 +110,23 @@ error_t blake2bCompute(const void *key, size_t keyLen, const void *data,
 
    //Check parameters
    if(data == NULL && dataLen != 0)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    if(digest == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
 #if (CRYPTO_STATIC_MEM_SUPPORT == DISABLED)
    //Allocate a memory buffer to hold the BLAKE2b context
    context = cryptoAllocMem(sizeof(Blake2bContext));
    //Failed to allocate memory?
    if(context == NULL)
+   {
       return ERROR_OUT_OF_MEMORY;
+   }
 #endif
 
    //Initialize the hashing context
@@ -160,18 +167,26 @@ error_t blake2bInit(Blake2bContext *context, const void *key,
 
    //Check parameters
    if(context == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    if(key == NULL && keyLen != 0)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Check the length of the key
    if(keyLen > 64)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
-   //Check the length of the hash
+   //Check the length of the digest
    if(digestLen < 1 || digestLen > 64)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Initialize state vector
    for(i = 0; i < 8; i++)
@@ -278,7 +293,23 @@ void blake2bFinal(Blake2bContext *context, uint8_t *digest)
    {
       n = MIN(context->digestSize - i * 8, 8);
       STORE64LE(context->h[i], buffer);
-      memcpy(digest + i * 8, buffer, n);
+      osMemcpy(digest + i * 8, buffer, n);
+   }
+}
+
+
+/**
+ * @brief Release BLAKE2b context
+ * @param[in] context Pointer to the BLAKE2b context
+ **/
+
+void blake2bDeinit(Blake2bContext *context)
+{
+   //Make sure the BLAKE2b context is valid
+   if(context != NULL)
+   {
+      //Erase BLAKE2b context
+      cryptoZeroizeMem(context, sizeof(Blake2bContext));
    }
 }
 

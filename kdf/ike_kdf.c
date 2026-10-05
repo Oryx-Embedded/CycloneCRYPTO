@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -33,6 +33,7 @@
 
 //Dependencies
 #include "core/crypto.h"
+#include "core/crypto_mem.h"
 #include "kdf/ike_kdf.h"
 
 //Check crypto library configuration
@@ -61,7 +62,9 @@ error_t ikePrf(MacAlgo macAlgo, const HashAlgo *hashAlgo,
 
    //Check parameters
    if(data == NULL && dataLen != 0)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //The data fits in a single fragment
    dataFrags[0].buffer = data;
@@ -101,13 +104,34 @@ error_t ikePrfEx(MacAlgo macAlgo, const HashAlgo *hashAlgo,
    IkePrfContext context[1];
 #endif
 
+   //Check parameters
+   if(key == NULL && keyLen != 0)
+   {
+      return ERROR_INVALID_PARAMETER;
+   }
+
+   if(dataFrags == NULL && dataNumFrags != 0)
+   {
+      return ERROR_INVALID_PARAMETER;
+   }
+
+   if(output == NULL)
+   {
+      return ERROR_INVALID_PARAMETER;
+   }
+
 #if (CRYPTO_STATIC_MEM_SUPPORT == DISABLED)
    //Allocate a memory buffer to hold the IKE PRF context
    context = cryptoAllocMem(sizeof(IkePrfContext));
    //Failed to allocate memory?
    if(context == NULL)
+   {
       return ERROR_OUT_OF_MEMORY;
+   }
 #endif
+
+   //The PRF context is not initialized yet
+   context->macAlgo = MAC_ALGO_NONE;
 
    //Initialize PRF calculation
    error = ikePrfInit(context, macAlgo, hashAlgo, cipherAlgo, key, keyLen);
@@ -124,6 +148,9 @@ error_t ikePrfEx(MacAlgo macAlgo, const HashAlgo *hashAlgo,
       //Finalize PRF calculation
       error = ikePrfFinal(context, output, context->outputLen);
    }
+
+   //Release PRF context
+   ikePrfDeinit(context);
 
 #if (CRYPTO_STATIC_MEM_SUPPORT == DISABLED)
    //Free previously allocated memory
@@ -159,7 +186,9 @@ error_t ikePrfPlus(MacAlgo macAlgo, const HashAlgo *hashAlgo,
 
    //Check parameters
    if(data == NULL && dataLen != 0)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //The data fits in a single fragment
    dataFrags[0].buffer = data;
@@ -204,13 +233,34 @@ error_t ikePrfPlusEx(MacAlgo macAlgo, const HashAlgo *hashAlgo,
    IkePrfContext context[1];
 #endif
 
+   //Check parameters
+   if(key == NULL && keyLen != 0)
+   {
+      return ERROR_INVALID_PARAMETER;
+   }
+
+   if(dataFrags == NULL && dataNumFrags != 0)
+   {
+      return ERROR_INVALID_PARAMETER;
+   }
+
+   if(output == NULL && outputLen != 0)
+   {
+      return ERROR_INVALID_PARAMETER;
+   }
+
 #if (CRYPTO_STATIC_MEM_SUPPORT == DISABLED)
    //Allocate a memory buffer to hold the IKE PRF context
    context = cryptoAllocMem(sizeof(IkePrfContext));
    //Failed to allocate memory?
    if(context == NULL)
+   {
       return ERROR_OUT_OF_MEMORY;
+   }
 #endif
+
+   //The PRF context is not initialized yet
+   context->macAlgo = MAC_ALGO_NONE;
 
    //Initialize counter value
    c = 1;
@@ -225,7 +275,7 @@ error_t ikePrfPlusEx(MacAlgo macAlgo, const HashAlgo *hashAlgo,
       //Check status code
       if(!error)
       {
-         //Compute prf+ (K,S) = prf (K, S | 0x01)
+         //Compute prf+(K,S) = prf(K, S | 0x01)
          for(i = 0; i < dataNumFrags; i++)
          {
             ikePrfUpdate(context, dataFrags[i].buffer, dataFrags[i].length);
@@ -249,14 +299,19 @@ error_t ikePrfPlusEx(MacAlgo macAlgo, const HashAlgo *hashAlgo,
          //The prf+ function is not defined beyond 255 times the size of the
          //prf function output (refer to RFC 7296, section 2.13)
          if(c == 0)
-            return ERROR_INVALID_LENGTH;
+         {
+            error = ERROR_INVALID_LENGTH;
+            break;
+         }
 
          //Initialize PRF calculation
          error = ikePrfInit(context, macAlgo, hashAlgo, cipherAlgo, key,
             keyLen);
          //Any error to report?
          if(error)
+         {
             break;
+         }
 
          //Compute T(n) = prf(K, T(n-1) | S | c)
          if(c > 1)
@@ -275,7 +330,9 @@ error_t ikePrfPlusEx(MacAlgo macAlgo, const HashAlgo *hashAlgo,
          error = ikePrfFinal(context, t, context->outputLen);
          //Any error to report?
          if(error)
+         {
             break;
+         }
 
          //Calculate the number of bytes to copy
          n = MIN(outputLen, context->outputLen);
@@ -291,10 +348,16 @@ error_t ikePrfPlusEx(MacAlgo macAlgo, const HashAlgo *hashAlgo,
       }
    }
 
+   //Release PRF context
+   ikePrfDeinit(context);
+
 #if (CRYPTO_STATIC_MEM_SUPPORT == DISABLED)
    //Free previously allocated memory
    cryptoFreeMem(context);
 #endif
+
+   //Erase working state
+   cryptoZeroizeMem(t, sizeof(t));
 
    //Return status code
    return error;
@@ -370,6 +433,9 @@ error_t ikePrfInit(IkePrfContext *context, MacAlgo macAlgo,
          //We apply the AES-CMAC algorithm using K as the key
          error = cmacInit(cmacContext, cipherAlgo, k, 16);
       }
+
+      //Erase working state
+      cryptoZeroizeMem(k, sizeof(k));
    }
    else
 #endif
@@ -468,6 +534,9 @@ error_t ikePrfInit(IkePrfContext *context, MacAlgo macAlgo,
          //We apply the XCBC-MAC algorithm using K as the key
          error = xcbcMacInit(xcbcMacContext, cipherAlgo, k, 16);
       }
+
+      //Erase working state
+      cryptoZeroizeMem(k, sizeof(k));
    }
    else
 #endif
@@ -596,6 +665,60 @@ error_t ikePrfFinal(IkePrfContext *context, uint8_t *output, size_t outputLen)
 
    //Return status code
    return error;
+}
+
+
+/**
+ * @brief Release PRF context
+ * @param[in] context Pointer to the PRF context
+ **/
+
+void ikePrfDeinit(IkePrfContext *context)
+{
+#if (CMAC_SUPPORT == ENABLED)
+   //CMAC PRF algorithm?
+   if(context->macAlgo == MAC_ALGO_CMAC)
+   {
+      //Release CMAC context
+      cmacDeinit(&context->macContext.cmacContext);
+   }
+   else
+#endif
+#if (HMAC_SUPPORT == ENABLED)
+   //HMAC PRF algorithm?
+   if(context->macAlgo == MAC_ALGO_HMAC)
+   {
+      //Release HMAC context
+      hmacDeinit(&context->macContext.hmacContext);
+   }
+   else
+#endif
+#if (KMAC_SUPPORT == ENABLED)
+   //KMAC PRF algorithm?
+   if(context->macAlgo == MAC_ALGO_KMAC128 ||
+      context->macAlgo == MAC_ALGO_KMAC256)
+   {
+      //Release KMAC context
+      kmacDeinit(&context->macContext.kmacContext);
+   }
+   else
+#endif
+#if (XCBC_MAC_SUPPORT == ENABLED)
+   //XCBC-MAC PRF algorithm?
+   if(context->macAlgo == MAC_ALGO_XCBC_MAC)
+   {
+      //Release XCBC-MAC context
+      xcbcMacDeinit(&context->macContext.xcbcMacContext);
+   }
+   else
+#endif
+   //Unknown PRF algorithm?
+   {
+      //Just for sanity
+   }
+
+   //Erase PRF context
+   cryptoZeroizeMem(context, sizeof(IkePrfContext));
 }
 
 #endif

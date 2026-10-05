@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 #ifndef _WHIRLPOOL_H
@@ -80,6 +80,8 @@ error_t whirlpoolCompute(const void *data, size_t length, uint8_t *digest);
 void whirlpoolInit(WhirlpoolContext *context);
 void whirlpoolUpdate(WhirlpoolContext *context, const void *data, size_t length);
 void whirlpoolFinal(WhirlpoolContext *context, uint8_t *digest);
+void whirlpoolDeinit(WhirlpoolContext *context);
+
 void whirlpoolProcessBlock(WhirlpoolContext *context);
 
 //C++ guard

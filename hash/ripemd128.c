@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -33,6 +33,7 @@
 
 //Dependencies
 #include "core/crypto.h"
+#include "core/crypto_mem.h"
 #include "hash/ripemd128.h"
 
 //Check crypto library configuration
@@ -81,7 +82,8 @@ const HashAlgo ripemd128HashAlgo =
    (HashAlgoInit) ripemd128Init,
    (HashAlgoUpdate) ripemd128Update,
    (HashAlgoFinal) ripemd128Final,
-   NULL
+   NULL,
+   (HashAlgoDeinit) ripemd128Deinit
 };
 
 
@@ -103,17 +105,23 @@ error_t ripemd128Compute(const void *data, size_t length, uint8_t *digest)
 
    //Check parameters
    if(data == NULL && length != 0)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    if(digest == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
 #if (CRYPTO_STATIC_MEM_SUPPORT == DISABLED)
    //Allocate a memory buffer to hold the RIPEMD-128 context
    context = cryptoAllocMem(sizeof(Ripemd128Context));
    //Failed to allocate memory?
    if(context == NULL)
+   {
       return ERROR_OUT_OF_MEMORY;
+   }
 #endif
 
    //Initialize the RIPEMD-128 context
@@ -236,6 +244,18 @@ void ripemd128Final(Ripemd128Context *context, uint8_t *digest)
    {
       STORE32LE(context->h[i], digest + i * 4);
    }
+}
+
+
+/**
+ * @brief Release RIPEMD-128 context
+ * @param[in] context Pointer to the RIPEMD-128 context
+ **/
+
+void ripemd128Deinit(Ripemd128Context *context)
+{
+   //Erase RIPEMD-128 context
+   cryptoZeroizeMem(context, sizeof(Ripemd128Context));
 }
 
 

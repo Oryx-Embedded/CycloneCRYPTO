@@ -34,7 +34,7 @@
  * unpredictable. Refer to SP 800-38A for more details
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -68,16 +68,31 @@ __weak_func error_t cfbEncrypt(const CipherAlgo *cipher, void *context, uint_t s
    size_t n;
    uint8_t o[16];
 
+   //Check parameters
+   if(cipher == NULL || context == NULL || iv == NULL)
+   {
+      return ERROR_INVALID_PARAMETER;
+   }
+
+   if((p == NULL || c == NULL) && length != 0)
+   {
+      return ERROR_INVALID_PARAMETER;
+   }
+
    //The parameter must be a multiple of 8
    if((s % 8) != 0)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Determine the size, in bytes, of the plaintext and ciphertext segments
    s = s / 8;
 
    //Check the resulting value
    if(s < 1 || s > cipher->blockSize)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Process each plaintext segment
    while(length > 0)
@@ -132,16 +147,31 @@ __weak_func error_t cfbDecrypt(const CipherAlgo *cipher, void *context, uint_t s
    size_t n;
    uint8_t o[16];
 
+   //Check parameters
+   if(cipher == NULL || context == NULL || iv == NULL)
+   {
+      return ERROR_INVALID_PARAMETER;
+   }
+
+   if((c == NULL || p == NULL) && length != 0)
+   {
+      return ERROR_INVALID_PARAMETER;
+   }
+
    //The parameter must be a multiple of 8
    if((s % 8) != 0)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Determine the size, in bytes, of the plaintext and ciphertext segments
    s = s / 8;
 
    //Check the resulting value
    if(s < 1 || s > cipher->blockSize)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Process each ciphertext segment
    while(length > 0)

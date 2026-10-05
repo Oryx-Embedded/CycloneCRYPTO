@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 #ifndef _PARALLEL_HASH_H
@@ -75,6 +75,7 @@ void parallelHashUpdate(ParallelHashContext *context, const void *data,
    size_t length);
 
 void parallelHashFinal(ParallelHashContext *context, uint8_t *digest, size_t length);
+void parallelHashDeinit(ParallelHashContext *context);
 
 //C++ guard
 #ifdef __cplusplus

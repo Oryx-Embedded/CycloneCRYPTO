@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -67,7 +67,9 @@ error_t x509ParseCsr(const uint8_t *data, size_t length,
 
    //Check parameters
    if(data == NULL || csrInfo == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Clear the CSR information structure
    osMemset(csrInfo, 0, sizeof(X509CsrInfo));
@@ -81,7 +83,9 @@ error_t x509ParseCsr(const uint8_t *data, size_t length,
    error = asn1ReadTag(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Point to the very first field
    data = tag.value;
@@ -92,7 +96,9 @@ error_t x509ParseCsr(const uint8_t *data, size_t length,
       &csrInfo->certReqInfo);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Point to the next field
    data += totalLength;
@@ -103,7 +109,9 @@ error_t x509ParseCsr(const uint8_t *data, size_t length,
       &csrInfo->signatureAlgo);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Point to the next field
    data += totalLength;
@@ -114,7 +122,9 @@ error_t x509ParseCsr(const uint8_t *data, size_t length,
       &csrInfo->signatureValue);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //CSR successfully parsed
    return NO_ERROR;
@@ -145,7 +155,9 @@ error_t x509ParseCertRequestInfo(const uint8_t *data, size_t length,
    error = asn1ReadTag(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Save the total length of the field
    *totalLength = tag.totalLength;
@@ -163,7 +175,15 @@ error_t x509ParseCertRequestInfo(const uint8_t *data, size_t length,
    error = asn1ReadInt32(data, length, &tag, &version);
    //Any parsing error?
    if(error)
+   {
       return error;
+   }
+
+   //Check version
+   if(version < X509_VERSION_1)
+   {
+      return ERROR_INVALID_VERSION;
+   }
 
    //Save version number
    certReqInfo->version = (X509Version) version;
@@ -176,7 +196,9 @@ error_t x509ParseCertRequestInfo(const uint8_t *data, size_t length,
    error = x509ParseName(data, length, &n, &certReqInfo->subject);
    //Any parsing error?
    if(error)
+   {
       return error;
+   }
 
    //Point to the next field
    data += n;
@@ -187,7 +209,9 @@ error_t x509ParseCertRequestInfo(const uint8_t *data, size_t length,
       &certReqInfo->subjectPublicKeyInfo);
    //Any parsing error?
    if(error)
+   {
       return error;
+   }
 
    //Point to the next field
    data += n;
@@ -197,7 +221,9 @@ error_t x509ParseCertRequestInfo(const uint8_t *data, size_t length,
    error = x509ParseAttributes(data, length, &n, &certReqInfo->attributes);
    //Any parsing error?
    if(error)
+   {
       return error;
+   }
 
    //No error to report
    return NO_ERROR;
@@ -228,13 +254,17 @@ error_t x509ParseAttributes(const uint8_t *data, size_t length,
    error = asn1ReadTag(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Enforce encoding, class and type
    error = asn1CheckTag(&tag, TRUE, ASN1_CLASS_CONTEXT_SPECIFIC, 0);
    //Invalid tag?
    if(error)
+   {
       return error;
+   }
 
    //This field is a collection of attributes providing additional information
    //about the subject of the certificate
@@ -252,7 +282,9 @@ error_t x509ParseAttributes(const uint8_t *data, size_t length,
       error = x509ParseAttribute(data, length, &n, &attribute);
       //Any error to report?
       if(error)
+      {
          return error;
+      }
 
       //PKCS #9 Challenge Password attribute found?
       if(OID_COMP(attribute.oid.value, attribute.oid.length,
@@ -281,7 +313,9 @@ error_t x509ParseAttributes(const uint8_t *data, size_t length,
 
       //Any parsing error?
       if(error)
+      {
          return error;
+      }
 
       //Next attribute
       data += n;
@@ -312,7 +346,9 @@ error_t x509ParseAttribute(const uint8_t *data, size_t length,
    error = asn1ReadSequence(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Save the total length of the attribute
    *totalLength = tag.totalLength;
@@ -325,7 +361,9 @@ error_t x509ParseAttribute(const uint8_t *data, size_t length,
    error = asn1ReadOid(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Save the object identifier
    attribute->oid.value = tag.value;
@@ -339,13 +377,17 @@ error_t x509ParseAttribute(const uint8_t *data, size_t length,
    error = asn1ReadTag(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Enforce encoding, class and type
    error = asn1CheckTag(&tag, TRUE, ASN1_CLASS_UNIVERSAL, ASN1_TYPE_SET);
    //Invalid tag?
    if(error)
+   {
       return error;
+   }
 
    //Save the value of the attribute
    attribute->data.value = tag.value;
@@ -377,7 +419,9 @@ error_t x509ParseChallengePassword(const uint8_t *data, size_t length,
    error = asn1ReadTag(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Save challenge password
    challengePwd->value = (char_t *) tag.value;
@@ -400,6 +444,7 @@ error_t x509ParseExtensionRequest(const uint8_t *data, size_t length,
    X509Extensions *extensionReq)
 {
    error_t error;
+   uint_t i;
    size_t n;
    Asn1Tag tag;
    X509Extension extension;
@@ -411,7 +456,9 @@ error_t x509ParseExtensionRequest(const uint8_t *data, size_t length,
    error = asn1ReadSequence(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Raw contents of the ASN.1 sequence
    extensionReq->raw.value = tag.value;
@@ -422,13 +469,22 @@ error_t x509ParseExtensionRequest(const uint8_t *data, size_t length,
    length = tag.length;
 
    //Loop through the extensions
-   while(length > 0)
+   for(i = 0; length > 0; i++)
    {
+      //Limit the number of extensions (the duplicate check below takes a time
+      //that is quadratic in the number of extensions)
+      if(i >= X509_MAX_EXTENSIONS)
+      {
+         return ERROR_INVALID_SYNTAX;
+      }
+
       //Each extension includes an OID and a value
       error = x509ParseExtension(data, length, &n, &extension);
       //Any error to report?
       if(error)
+      {
          return error;
+      }
 
       //Jump to the next extension
       data += n;
@@ -439,7 +495,9 @@ error_t x509ParseExtensionRequest(const uint8_t *data, size_t length,
          extension.oid.length, data, length);
       //Duplicate extension found?
       if(error)
+      {
          return error;
+      }
 
       //Check extension identifier
       if(OID_COMP(extension.oid.value, extension.oid.length,
@@ -506,7 +564,9 @@ error_t x509ParseExtensionRequest(const uint8_t *data, size_t length,
 
       //Any parsing error?
       if(error)
+      {
          return error;
+      }
    }
 
    //Successful processing

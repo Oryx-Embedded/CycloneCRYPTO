@@ -31,7 +31,7 @@
  * lengths of 128, 192, and 256 bits. Refer to FIPS 197 for more details
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -39,6 +39,7 @@
 
 //Dependencies
 #include "core/crypto.h"
+#include "core/crypto_mem.h"
 #include "cipher/aes.h"
 
 //Check crypto library configuration
@@ -232,6 +233,73 @@ const CipherAlgo aesCipherAlgo =
 
 
 /**
+ * @brief AES round function
+ * @param[in] output Output state
+ * @param[in] input Input state
+ * @param[in] rk Round key
+ **/
+
+__weak_func void aesRound(uint32_t *output, const uint32_t *input,
+   const uint32_t *rk)
+{
+   uint32_t s0;
+   uint32_t s1;
+   uint32_t s2;
+   uint32_t s3;
+   uint32_t t0;
+   uint32_t t1;
+   uint32_t t2;
+   uint32_t t3;
+   uint32_t temp;
+
+   //Load input state
+   s0 = input[0];
+   s1 = input[1];
+   s2 = input[2];
+   s3 = input[3];
+
+   //Apply round function
+   t0 = te[s0 & 0xFF];
+   temp = te[(s1 >> 8) & 0xFF];
+   t0 ^= ROL32(temp, 8);
+   temp = te[(s2 >> 16) & 0xFF];
+   t0 ^= ROL32(temp, 16);
+   temp = te[(s3 >> 24) & 0xFF];
+   t0 ^= ROL32(temp, 24);
+
+   t1 = te[s1 & 0xFF];
+   temp = te[(s2 >> 8) & 0xFF];
+   t1 ^= ROL32(temp, 8);
+   temp = te[(s3 >> 16) & 0xFF];
+   t1 ^= ROL32(temp, 16);
+   temp = te[(s0 >> 24) & 0xFF];
+   t1 ^= ROL32(temp, 24);
+
+   t2 = te[s2 & 0xFF];
+   temp = te[(s3 >> 8) & 0xFF];
+   t2 ^= ROL32(temp, 8);
+   temp = te[(s0 >> 16) & 0xFF];
+   t2 ^= ROL32(temp, 16);
+   temp = te[(s1 >> 24) & 0xFF];
+   t2 ^= ROL32(temp, 24);
+
+   t3 = te[s3 & 0xFF];
+   temp = te[(s0 >> 8) & 0xFF];
+   t3 ^= ROL32(temp, 8);
+   temp = te[(s1 >> 16) & 0xFF];
+   t3 ^= ROL32(temp, 16);
+   temp = te[(s2 >> 24) & 0xFF];
+   t3 ^= ROL32(temp, 24);
+
+   //Round key addition
+   output[0] = t0 ^ rk[0];
+   output[1] = t1 ^ rk[1];
+   output[2] = t2 ^ rk[2];
+   output[3] = t3 ^ rk[3];
+}
+
+
+/**
  * @brief Key expansion
  * @param[in] context Pointer to the AES context to initialize
  * @param[in] key Pointer to the key
@@ -248,7 +316,9 @@ __weak_func error_t aesInit(AesContext *context, const uint8_t *key,
 
    //Check parameters
    if(context == NULL || key == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Check the length of the key
    if(keyLen == 16)
@@ -570,8 +640,8 @@ __weak_func void aesDecryptBlock(AesContext *context, const uint8_t *input,
 
 __weak_func void aesDeinit(AesContext *context)
 {
-   //Clear AES context
-   osMemset(context, 0, sizeof(AesContext));
+   //Erase AES context
+   cryptoZeroizeMem(context, sizeof(AesContext));
 }
 
 #endif

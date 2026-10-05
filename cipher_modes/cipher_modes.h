@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 #ifndef _CIPHER_MODES_H
@@ -87,8 +87,10 @@ typedef enum
    CIPHER_MODE_GCM               = 8,
    CIPHER_MODE_GMAC              = 9,
    CIPHER_MODE_XTS               = 10,
-   CIPHER_MODE_ASCON_AEAD128     = 11,
-   CIPHER_MODE_CHACHA20_POLY1305 = 12
+   CIPHER_MODE_AEGIS128L         = 11,
+   CIPHER_MODE_AEGIS256          = 12,
+   CIPHER_MODE_ASCON_AEAD128     = 13,
+   CIPHER_MODE_CHACHA20_POLY1305 = 14
 } CipherMode;
 
 

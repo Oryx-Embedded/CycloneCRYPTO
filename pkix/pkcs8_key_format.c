@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -264,8 +264,8 @@ error_t pkcs8FormatEddsaPublicKey(const EddsaPublicKey *publicKey,
    //Check status code
    if(!error)
    {
-      //Implicit tagging shall be used to encode the public key
-      tag.constructed = TRUE;
+      //Implicit tagging shall be used to encode the public key 
+      tag.constructed = FALSE;
       tag.objClass = ASN1_CLASS_CONTEXT_SPECIFIC;
       tag.objType = 1;
       tag.length = n + 1;

@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 #ifndef _SHA512_H
@@ -85,6 +85,8 @@ error_t sha512Compute(const void *data, size_t length, uint8_t *digest);
 void sha512Init(Sha512Context *context);
 void sha512Update(Sha512Context *context, const void *data, size_t length);
 void sha512Final(Sha512Context *context, uint8_t *digest);
+void sha512Deinit(Sha512Context *context);
+
 void sha512ProcessBlock(Sha512Context *context);
 
 //C++ guard

@@ -30,7 +30,7 @@
  * SP 800-38D for more details
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -38,6 +38,7 @@
 
 //Dependencies
 #include "core/crypto.h"
+#include "core/crypto_mem.h"
 #include "mac/gmac.h"
 
 //Check crypto library configuration
@@ -116,7 +117,9 @@ error_t gmacCompute(const CipherAlgo *cipher, const void *key, size_t keyLen,
    context = cryptoAllocMem(sizeof(GmacContext));
    //Failed to allocate memory?
    if(context == NULL)
+   {
       return ERROR_OUT_OF_MEMORY;
+   }
 #endif
 
    //Initialize the GMAC context
@@ -168,11 +171,15 @@ error_t gmacInit(GmacContext *context, const CipherAlgo *cipher,
 
    //Check parameters
    if(context == NULL || cipher == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //GMAC supports only symmetric block ciphers whose block size is 128 bits
    if(cipher->type != CIPHER_ALGO_TYPE_BLOCK || cipher->blockSize != 16)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Cipher algorithm used to compute GMAC
    context->cipher = cipher;
@@ -181,7 +188,9 @@ error_t gmacInit(GmacContext *context, const CipherAlgo *cipher,
    error = cipher->init(&context->cipherContext, key, keyLen);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Let H = 0
    h[0] = 0;
@@ -290,7 +299,9 @@ error_t gmacReset(GmacContext *context, const uint8_t *iv, size_t ivLen)
 
    //The length of the IV shall meet SP 800-38D requirements
    if(ivLen < 1)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Check whether the length of the IV is 96 bits
    if(ivLen == 12)
@@ -405,11 +416,15 @@ error_t gmacFinal(GmacContext *context, uint8_t *mac, size_t macLen)
 {
    //Make sure the GMAC context is valid
    if(context == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Check the length of the MAC
    if(macLen < 4 || macLen > 16)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Process the last block of the message
    if(context->bufferLength > 0)
@@ -456,8 +471,8 @@ void gmacDeinit(GmacContext *context)
       //Release cipher context
       context->cipher->deinit(&context->cipherContext);
 
-      //Clear GMAC context
-      osMemset(context, 0, sizeof(GmacContext));
+      //Erase GMAC context
+      cryptoZeroizeMem(context, sizeof(GmacContext));
    }
 }
 

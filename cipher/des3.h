@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 #ifndef _DES3_H
@@ -34,6 +34,13 @@
 //Dependencies
 #include "core/crypto.h"
 #include "cipher/des.h"
+
+//Degenerate key check support
+#ifndef DES3_KEY_CHECK_SUPPORT
+   #define DES3_KEY_CHECK_SUPPORT ENABLED
+#elif (DES3_KEY_CHECK_SUPPORT != ENABLED && DES3_KEY_CHECK_SUPPORT != DISABLED)
+   #error DES3_KEY_CHECK_SUPPORT parameter is not valid
+#endif
 
 //Application specific context
 #ifndef DES3_CONTEXT_PRIVATE

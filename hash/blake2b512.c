@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -56,7 +56,8 @@ const HashAlgo blake2b512HashAlgo =
    (HashAlgoInit) blake2b512Init,
    (HashAlgoUpdate) blake2b512Update,
    (HashAlgoFinal) blake2b512Final,
-   NULL
+   NULL,
+   (HashAlgoDeinit) blake2b512Deinit
 };
 
 
@@ -111,6 +112,18 @@ void blake2b512Final(Blake2b512Context *context, uint8_t *digest)
 {
    //Generate the message digest
    blake2bFinal(context, digest);
+}
+
+
+/**
+ * @brief Release BLAKE2b-512 context
+ * @param[in] context Pointer to the BLAKE2b-512 context
+ **/
+
+void blake2b512Deinit(Blake2b512Context *context)
+{
+   //Release BLAKE2b context
+   blake2bDeinit(context);
 }
 
 #endif

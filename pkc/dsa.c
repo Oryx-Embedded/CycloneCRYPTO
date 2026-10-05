@@ -31,7 +31,7 @@
  * documents. Refer to FIPS 186-3 for more details
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -214,18 +214,21 @@ error_t dsaImportSignature(DsaSignature *signature, const uint8_t *input,
       error = asn1DumpObject(input, length, 0);
       //Any error to report?
       if(error)
+      {
          break;
+      }
 
       //Read the contents of the ASN.1 structure
       error = asn1ReadSequence(input, length, &tag);
       //Failed to decode ASN.1 tag?
       if(error)
+      {
          break;
+      }
 
       //Malformed DSA signature?
       if(length != tag.totalLength)
       {
-         //Report an error
          error = ERROR_INVALID_SYNTAX;
          break;
       }
@@ -238,19 +241,22 @@ error_t dsaImportSignature(DsaSignature *signature, const uint8_t *input,
       error = asn1ReadTag(input, length, &tag);
       //Failed to decode ASN.1 tag?
       if(error)
+      {
          break;
+      }
 
       //Enforce encoding, class and type
       error = asn1CheckTag(&tag, FALSE, ASN1_CLASS_UNIVERSAL,
          ASN1_TYPE_INTEGER);
       //Invalid tag?
       if(error)
+      {
          break;
+      }
 
       //Make sure R is a positive integer
       if(tag.length == 0 || (tag.value[0] & 0x80) != 0)
       {
-         //Report an error
          error = ERROR_INVALID_SYNTAX;
          break;
       }
@@ -260,7 +266,9 @@ error_t dsaImportSignature(DsaSignature *signature, const uint8_t *input,
          MPI_FORMAT_BIG_ENDIAN);
       //Any error to report?
       if(error)
+      {
          break;
+      }
 
       //Point to the next field
       input += tag.totalLength;
@@ -270,19 +278,22 @@ error_t dsaImportSignature(DsaSignature *signature, const uint8_t *input,
       error = asn1ReadTag(input, length, &tag);
       //Failed to decode ASN.1 tag?
       if(error)
+      {
          break;
+      }
 
       //Enforce encoding, class and type
       error = asn1CheckTag(&tag, FALSE, ASN1_CLASS_UNIVERSAL,
          ASN1_TYPE_INTEGER);
       //Invalid tag?
       if(error)
+      {
          break;
+      }
 
       //Make sure S is a positive integer
       if(tag.length == 0 || (tag.value[0] & 0x80) != 0)
       {
-         //Report an error
          error = ERROR_INVALID_SYNTAX;
          break;
       }
@@ -292,12 +303,13 @@ error_t dsaImportSignature(DsaSignature *signature, const uint8_t *input,
          MPI_FORMAT_BIG_ENDIAN);
       //Any error to report?
       if(error)
+      {
          break;
+      }
 
       //Malformed DSA signature?
       if(length != tag.totalLength)
       {
-         //Report an error
          error = ERROR_INVALID_SYNTAX;
          break;
       }
@@ -368,7 +380,9 @@ error_t dsaExportSignature(const DsaSignature *signature, uint8_t *output,
    error = asn1WriteHeader(&tag, FALSE, p, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Advance data pointer
    ASN1_INC_POINTER(p, n);
@@ -382,7 +396,9 @@ error_t dsaExportSignature(const DsaSignature *signature, uint8_t *output,
       error = mpiExport(&signature->r, p, k, MPI_FORMAT_BIG_ENDIAN);
       //Any error to report?
       if(error)
+      {
          return error;
+      }
    }
 
    //Advance data pointer
@@ -402,7 +418,9 @@ error_t dsaExportSignature(const DsaSignature *signature, uint8_t *output,
    error = asn1WriteHeader(&tag, FALSE, p, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Advance data pointer
    ASN1_INC_POINTER(p, n);
@@ -416,7 +434,9 @@ error_t dsaExportSignature(const DsaSignature *signature, uint8_t *output,
       error = mpiExport(&signature->s, p, k, MPI_FORMAT_BIG_ENDIAN);
       //Any error to report?
       if(error)
+      {
          return error;
+      }
    }
 
    //Advance data pointer
@@ -433,7 +453,9 @@ error_t dsaExportSignature(const DsaSignature *signature, uint8_t *output,
    error = asn1InsertHeader(&tag, output, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Total length of the ASN.1 structure
    *written = length + n;
@@ -465,7 +487,9 @@ error_t dsaGenerateSignature(const PrngAlgo *prngAlgo, void *prngContext,
 
    //Check parameters
    if(key == NULL || digest == NULL || signature == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Debug message
    TRACE_DEBUG("DSA signature generation...\r\n");
@@ -551,7 +575,7 @@ end:
    {
       //Release (R, S) integer pair
       mpiFree(&signature->r);
-      mpiFree(&signature->r);
+      mpiFree(&signature->s);
    }
 
    //Return status code
@@ -581,7 +605,9 @@ error_t dsaVerifySignature(const DsaPublicKey *key,
 
    //Check parameters
    if(key == NULL || digest == NULL || signature == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Debug message
    TRACE_DEBUG("DSA signature verification...\r\n");

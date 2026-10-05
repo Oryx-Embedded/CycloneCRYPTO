@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -33,6 +33,7 @@
 
 //Dependencies
 #include "core/crypto.h"
+#include "core/crypto_mem.h"
 #include "ecc/ec.h"
 #include "ecc/curve25519.h"
 #include "ecc/x25519.h"
@@ -63,14 +64,18 @@ __weak_func error_t x25519(uint8_t *r, const uint8_t *k, const uint8_t *u)
 
    //Check parameters
    if(r == NULL || k == NULL || u == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
 #if (CRYPTO_STATIC_MEM_SUPPORT == DISABLED)
    //Allocate working state
    state = cryptoAllocMem(sizeof(X25519State));
    //Failed to allocate memory?
    if(state == NULL)
+   {
       return ERROR_OUT_OF_MEMORY;
+   }
 #endif
 
    //Copy scalar
@@ -175,7 +180,7 @@ __weak_func error_t x25519(uint8_t *r, const uint8_t *k, const uint8_t *u)
    curve25519Export(state->u, r);
 
    //Erase working state
-   osMemset(state, 0, sizeof(X25519State));
+   cryptoZeroizeMem(state, sizeof(X25519State));
 
 #if (CRYPTO_STATIC_MEM_SUPPORT == DISABLED)
    //Release working state

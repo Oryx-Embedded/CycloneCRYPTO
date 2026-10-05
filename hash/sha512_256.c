@@ -30,7 +30,7 @@
  * of an electronic message. Refer to FIPS 180-4 for more details
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -61,7 +61,8 @@ const HashAlgo sha512_256HashAlgo =
    (HashAlgoInit) sha512_256Init,
    (HashAlgoUpdate) sha512_256Update,
    (HashAlgoFinal) sha512_256Final,
-   NULL
+   NULL,
+   (HashAlgoDeinit) sha512_256Deinit
 };
 
 
@@ -83,17 +84,23 @@ __weak_func error_t sha512_256Compute(const void *data, size_t length, uint8_t *
 
    //Check parameters
    if(data == NULL && length != 0)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    if(digest == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
 #if (CRYPTO_STATIC_MEM_SUPPORT == DISABLED)
    //Allocate a memory buffer to hold the SHA-512/256 context
    context = cryptoAllocMem(sizeof(Sha512_256Context));
    //Failed to allocate memory?
    if(context == NULL)
+   {
       return ERROR_OUT_OF_MEMORY;
+   }
 #endif
 
    //Initialize the SHA-512/256 context
@@ -166,6 +173,18 @@ __weak_func void sha512_256Final(Sha512_256Context *context, uint8_t *digest)
 
    //Copy the resulting digest
    osMemcpy(digest, temp, SHA512_256_DIGEST_SIZE);
+}
+
+
+/**
+ * @brief Release SHA-512/256 context
+ * @param[in] context Pointer to the SHA-512/256 context
+ **/
+
+void sha512_256Deinit(Sha512_256Context *context)
+{
+   //Release SHA-512 context
+   sha512Deinit(context);
 }
 
 #endif

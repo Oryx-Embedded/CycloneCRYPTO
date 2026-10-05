@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 #ifndef _X509_CRL_VALIDATE_H
@@ -43,6 +43,9 @@ extern "C" {
 //CSR related functions
 error_t x509ValidateCrl(const X509CrlInfo *crlInfo,
    const X509CertInfo *issuerCertInfo);
+
+error_t x509ValidateCrlEx(const X509CrlInfo *crlInfo,
+   const X509CertInfo *issuerCertInfo, const X509Options *options);
 
 error_t x509CheckRevokedCertificate(const X509CertInfo *certInfo,
    const X509CrlInfo *crlInfo);

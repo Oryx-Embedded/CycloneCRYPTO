@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 #ifndef _AES_H
@@ -85,6 +85,8 @@ extern const uint8_t AES256_CCM_OID[9];
 extern const CipherAlgo aesCipherAlgo;
 
 //AES related functions
+void aesRound(uint32_t *output, const uint32_t *input, const uint32_t *rk);
+
 error_t aesInit(AesContext *context, const uint8_t *key, size_t keyLen);
 
 void aesEncryptBlock(AesContext *context, const uint8_t *input,

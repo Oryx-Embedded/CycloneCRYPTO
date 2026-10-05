@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -72,13 +72,17 @@ error_t pkcs7EncryptEnvelopedData(const PrngAlgo *prngAlgo, void *prngContext,
       contentEncrAlgo->oid.length);
    //Invalid cipher algorithm?
    if(cipherAlgo == NULL)
+   {
       return ERROR_UNSUPPORTED_CIPHER_ALGO;
+   }
 
    //Generate a random initialization vector
    error = prngAlgo->generate(prngContext, iv, cipherAlgo->blockSize);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Clear EnvelopedData structure
    osMemset(&envelopedData, 0, sizeof(Pkcs7EnvelopedData));
@@ -129,6 +133,7 @@ error_t pkcs7EncryptKey(const PrngAlgo *prngAlgo, void *prngContext,
 {
 #if (PKCS7_RSA_SUPPORT == ENABLED && RSA_SUPPORT == ENABLED)
    error_t error;
+   uint_t k;
    RsaPublicKey rsaPublicKey;
 
    //Initialize RSA public key
@@ -137,6 +142,45 @@ error_t pkcs7EncryptKey(const PrngAlgo *prngAlgo, void *prngContext,
    //Import the RSA public key
    error = x509ImportRsaPublicKey(&rsaPublicKey,
       &recipientCertInfo->tbsCert.subjectPublicKeyInfo);
+
+   //Check status code
+   if(!error)
+   {
+      //The RSA modulus must be an odd integer
+      if(mpiIsEven(&rsaPublicKey.n))
+      {
+         //Report an error
+         error = ERROR_INVALID_KEY;
+      }
+
+      //Get the length of the modulus, in bits
+      k = mpiGetBitLength(&rsaPublicKey.n);
+
+      //Make sure the modulus is acceptable
+      if(k < PKCS7_MIN_RSA_MODULUS_SIZE || k > PKCS7_MAX_RSA_MODULUS_SIZE)
+      {
+         //Report an error
+         error = ERROR_INVALID_KEY;
+      }
+
+      //The public exponent must be an odd integer greater than 1
+      if(mpiCompInt(&rsaPublicKey.e, 1) <= 0 || mpiIsEven(&rsaPublicKey.e))
+      {
+         //Report an error
+         error = ERROR_INVALID_KEY;
+      }
+
+      //Get the length of the public exponent, in bits
+      k = mpiGetBitLength(&rsaPublicKey.e);
+
+      //Limit the size of the public exponent to bound the cost of the RSA
+      //public operation
+      if(k > PKCS7_MAX_RSA_PUBLIC_EXPONENT_SIZE)
+      {
+         //Report an error
+         error = ERROR_INVALID_KEY;
+      }
+   }
 
    //Check status code
    if(!error)
@@ -198,25 +242,33 @@ error_t pkcs7EncryptData(const Pkcs7EncryptedContentInfo *encryptedContentInfo,
       encryptedContentInfo->contentEncrAlgo.oid.length);
    //Invalid cipher algorithm?
    if(cipherAlgo == NULL)
+   {
       return ERROR_UNSUPPORTED_CIPHER_ALGO;
+   }
 
    //Obtain the key length in octets
    n = pkcs7GetKeyLength(encryptedContentInfo->contentEncrAlgo.oid.value,
       encryptedContentInfo->contentEncrAlgo.oid.length);
    //Invalid key length?
    if(n == 0)
+   {
       return ERROR_UNSUPPORTED_CIPHER_ALGO;
+   }
 
    //Check the length of the encryption key
    if(keyLen != n)
+   {
       return ERROR_DECRYPTION_FAILED;
+   }
 
    //Retrieve the length of the initialization vector
    ivLen = encryptedContentInfo->contentEncrAlgo.iv.length;
 
    //Check the length of the initialization vector
    if(ivLen != cipherAlgo->blockSize)
+   {
       return ERROR_DECRYPTION_FAILED;
+   }
 
    //Copy the initialization vector
    osMemcpy(iv, encryptedContentInfo->contentEncrAlgo.iv.value, ivLen);
@@ -225,16 +277,12 @@ error_t pkcs7EncryptData(const Pkcs7EncryptedContentInfo *encryptedContentInfo,
    error = cipherAlgo->init(&cipherContext, key, keyLen);
    //Any error to report?
    if(error)
+   {
       return error;
-
-   //Get the actual amount of bytes in the last block
-   paddingLen = plaintextLen % cipherAlgo->blockSize;
+   }
 
    //Determine the length of the padding string
-   if(paddingLen > 0)
-   {
-      paddingLen = cipherAlgo->blockSize - paddingLen;
-   }
+   paddingLen = cipherAlgo->blockSize - (plaintextLen % cipherAlgo->blockSize);
 
    //If the output parameter is NULL, then the function calculates the length
    //of the resulting ciphertext without performing encryption
@@ -244,7 +292,7 @@ error_t pkcs7EncryptData(const Pkcs7EncryptedContentInfo *encryptedContentInfo,
       osMemmove(ciphertext, plaintext, plaintextLen);
 
       //The content must be padded to a multiple of the block size
-      for(i = 0; i <= paddingLen; i++)
+      for(i = 0; i < paddingLen; i++)
       {
          ciphertext[plaintextLen + i] = (uint8_t) paddingLen;
       }
@@ -254,7 +302,9 @@ error_t pkcs7EncryptData(const Pkcs7EncryptedContentInfo *encryptedContentInfo,
          plaintextLen + paddingLen);
       //Any error to report?
       if(error)
+      {
          return error;
+      }
    }
 
    //Return the length of the ciphertext

@@ -30,7 +30,7 @@
  * of an electronic message. Refer to FIPS 202 for more details
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -61,7 +61,8 @@ const HashAlgo sha3_384HashAlgo =
    (HashAlgoInit) sha3_384Init,
    (HashAlgoUpdate) sha3_384Update,
    (HashAlgoFinal) sha3_384Final,
-   NULL
+   NULL,
+   (HashAlgoDeinit) sha3_384Deinit
 };
 
 
@@ -83,17 +84,23 @@ error_t sha3_384Compute(const void *data, size_t length, uint8_t *digest)
 
    //Check parameters
    if(data == NULL && length != 0)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    if(digest == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
 #if (CRYPTO_STATIC_MEM_SUPPORT == DISABLED)
    //Allocate a memory buffer to hold the SHA3-384 context
    context = cryptoAllocMem(sizeof(Sha3_384Context));
    //Failed to allocate memory?
    if(context == NULL)
+   {
       return ERROR_OUT_OF_MEMORY;
+   }
 #endif
 
    //Initialize the SHA3-384 context
@@ -151,6 +158,18 @@ void sha3_384Final(Sha3_384Context *context, uint8_t *digest)
    keccakFinal(context, KECCAK_SHA3_PAD);
    //Extract data from the squeezing phase
    keccakSqueeze(context, digest, SHA3_384_DIGEST_SIZE);
+}
+
+
+/**
+ * @brief Release SHA3-384 context
+ * @param[in] context Pointer to the SHA3-384 context
+ **/
+
+void sha3_384Deinit(Sha3_384Context *context)
+{
+   //Release Keccak context
+   keccakDeinit(context);
 }
 
 #endif

@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -235,7 +235,9 @@ uint_t ecScalarGetByteLength(const uint32_t *a, uint_t n)
 
    //Check the size of the integer
    if(n == 0)
+   {
       return 0;
+   }
 
    //Start from the most significant word
    for(k = n - 1; k > 0; k--)
@@ -277,7 +279,9 @@ uint_t ecScalarGetBitLength(const uint32_t *a, uint_t n)
 
    //Check the size of the integer
    if(n == 0)
+   {
       return 0;
+   }
 
    //Start from the most significant word
    for(k = n - 1; k > 0; k--)

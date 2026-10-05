@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -65,13 +65,17 @@ error_t pemDecodeFile(const char_t *input, size_t inputLen, const char_t *label,
 
    //Check parameters
    if(input == NULL || label == NULL || outputLen == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //The PEM container begins with a "-----BEGIN " line
    i = pemFindTag(input, inputLen, "-----BEGIN ", label, "-----");
    //Pre-encapsulation boundary not found?
    if(i < 0)
+   {
       return ERROR_END_OF_FILE;
+   }
 
    //Skip the pre-encapsulation boundary
    i += osStrlen("-----BEGIN -----") + osStrlen(label);
@@ -80,23 +84,31 @@ error_t pemDecodeFile(const char_t *input, size_t inputLen, const char_t *label,
    j = pemFindTag(input + i, inputLen - i, "-----END ", label, "-----");
    //Post-encapsulation boundary not found?
    if(j < 0)
+   {
       return ERROR_INVALID_SYNTAX;
+   }
 
    //Parse PEM encapsulated header
    error = pemParseHeader(input + i, j, header, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //The contents of the PEM file is Base64-encoded
    error = base64Decode(input + i + n, j - n, output, outputLen);
    //Failed to decode the file?
    if(error)
+   {
       return error;
+   }
 
    //Sanity check
    if(*outputLen == 0)
+   {
       return ERROR_INVALID_SYNTAX;
+   }
 
    //The last parameter is optional
    if(consumed != NULL)
@@ -115,8 +127,11 @@ error_t pemDecodeFile(const char_t *input, size_t inputLen, const char_t *label,
  * @param[in] input ASN.1 data to encode
  * @param[in] inputLen Length of the ASN.1 data to encode
  * @param[in] label Label indicating the type of data
- * @param[out] output Buffer where to store the PEM string (optional parameter)
- * @param[out] outputLen Length of the resulting PEM string
+ * @param[out] output Buffer where to store the NULL-terminated string. If this
+ *   parameter is NULL, the function only calculates the length of the resulting
+ *   string
+ * @param[out] outputLen Length of the resulting string, excluding the terminating
+ *   NULL character
  **/
 
 error_t pemEncodeFile(const void *input, size_t inputLen, const char_t *label,
@@ -128,11 +143,15 @@ error_t pemEncodeFile(const void *input, size_t inputLen, const char_t *label,
 
    //Check parameters
    if(label == NULL || outputLen == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Sanity check
    if(input == NULL && output != NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Calculate the length of the label
    labelLen = osStrlen(label);
@@ -210,7 +229,9 @@ error_t pemParseHeader(const char_t *input, size_t inputLen,
       end = osMemchr(input, '\n', inputLen);
       //No end of line character detected?
       if(end == NULL)
+      {
          break;
+      }
 
       //Calculate the length of the line
       n = end - input + 1;
@@ -262,57 +283,58 @@ void pemParseHeaderField(PemString *line, PemHeader *header)
    PemString arg1;
    PemString arg2;
 
-   //Each header field consists of a field name followed by a colon,
-   //optional leading whitespace, and the field value
-   pemTokenizeString(line, ':', &name);
-
-   //Removes all leading and trailing whitespace from the name
-   pemTrimWhitespace(&name);
-
-   //Check header field name
-   if(pemCompareString(&name, "Proc-Type"))
+   //Each header field consists of a field name followed by a colon, optional
+   //leading whitespace, and the field value
+   if(pemTokenizeString(line, ':', &name))
    {
-      //The "Proc-Type" encapsulated header field, required for all PEM
-      //messages, identifies the type of processing performed on the
-      //transmitted message (refer to RFC 1421, section 4.6.1.1)
-      if(pemTokenizeString(line, ',', &arg1) &&
-         pemTokenizeString(line, ',', &arg2))
-      {
-         //Removes all leading and trailing whitespace characters
-         pemTrimWhitespace(&arg1);
-         pemTrimWhitespace(&arg2);
+      //Removes all leading and trailing whitespace from the name
+      pemTrimWhitespace(&name);
 
-         //Save arguments
-         if(header != NULL)
+      //Check header field name
+      if(pemCompareString(&name, "Proc-Type"))
+      {
+         //The "Proc-Type" encapsulated header field, required for all PEM
+         //messages, identifies the type of processing performed on the
+         //transmitted message (refer to RFC 1421, section 4.6.1.1)
+         if(pemTokenizeString(line, ',', &arg1) &&
+            pemTokenizeString(line, ',', &arg2))
          {
-            header->procType.version = arg1;
-            header->procType.type = arg2;
+            //Removes all leading and trailing whitespace characters
+            pemTrimWhitespace(&arg1);
+            pemTrimWhitespace(&arg2);
+
+            //Save arguments
+            if(header != NULL)
+            {
+               header->procType.version = arg1;
+               header->procType.type = arg2;
+            }
          }
       }
-   }
-   else if(pemCompareString(&name, "DEK-Info"))
-   {
-      //The "DEK-Info" encapsulated header field identifies the message text
-      //encryption algorithm and mode, and also carries the IV used for message
-      //encryption (refer to RFC 1421, section 4.6.1.3)
-      if(pemTokenizeString(line, ',', &arg1) &&
-         pemTokenizeString(line, ',', &arg2))
+      else if(pemCompareString(&name, "DEK-Info"))
       {
-         //Removes all leading and trailing whitespace characters
-         pemTrimWhitespace(&arg1);
-         pemTrimWhitespace(&arg2);
-
-         //Save arguments
-         if(header != NULL)
+         //The "DEK-Info" encapsulated header field identifies the message text
+         //encryption algorithm and mode, and also carries the IV used for
+         //message encryption (refer to RFC 1421, section 4.6.1.3)
+         if(pemTokenizeString(line, ',', &arg1) &&
+            pemTokenizeString(line, ',', &arg2))
          {
-            header->dekInfo.algo = arg1;
-            header->dekInfo.iv = arg2;
+            //Removes all leading and trailing whitespace characters
+            pemTrimWhitespace(&arg1);
+            pemTrimWhitespace(&arg2);
+
+            //Save arguments
+            if(header != NULL)
+            {
+               header->dekInfo.algo = arg1;
+               header->dekInfo.iv = arg2;
+            }
          }
       }
-   }
-   else
-   {
-      //Unknown header field name
+      else
+      {
+         //Unknown header field name
+      }
    }
 }
 
@@ -355,17 +377,23 @@ int_t pemFindTag(const char_t *input, size_t inputLen, const char_t *tag1,
          if(j < n1)
          {
             if(input[i + j] != tag1[j])
+            {
                break;
+            }
          }
          else if(j < (n1 + n2))
          {
             if(input[i + j] != tag2[j - n1])
+            {
                break;
+            }
          }
          else
          {
             if(input[i + j] != tag3[j - n1 - n2])
+            {
                break;
+            }
          }
       }
 

@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -33,6 +33,7 @@
 
 //Dependencies
 #include "core/crypto.h"
+#include "core/crypto_mem.h"
 #include "rng/ctr_drbg.h"
 #include "debug.h"
 
@@ -70,7 +71,9 @@ error_t ctrDrbgInit(CtrDrbgContext *context, const CipherAlgo *cipherAlgo,
 {
    //Check parameters
    if(context == NULL || cipherAlgo == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Clear the internal state
    osMemset(context, 0, sizeof(CtrDrbgContext));
@@ -88,7 +91,9 @@ error_t ctrDrbgInit(CtrDrbgContext *context, const CipherAlgo *cipherAlgo,
    {
       //TDEA uses 168-bit keys
       if(keyLen != 168)
+      {
          return ERROR_INVALID_KEY_LENGTH;
+      }
 
       //TDEA provides 112 bits of security strength
       context->securityStrength = 14;
@@ -101,7 +106,9 @@ error_t ctrDrbgInit(CtrDrbgContext *context, const CipherAlgo *cipherAlgo,
    {
       //TDEA uses 128, 192 or 256-bit keys
       if(keyLen != 128 && keyLen != 192 && keyLen != 256)
+      {
          return ERROR_INVALID_KEY_LENGTH;
+      }
 
       //AES provides 128, 192 or 256 bits of security strength
       context->securityStrength = keyLen / 8;
@@ -116,11 +123,15 @@ error_t ctrDrbgInit(CtrDrbgContext *context, const CipherAlgo *cipherAlgo,
 
    //Check the length of the counter field
    if(ctrLen < 4 || ctrLen > (cipherAlgo->blockSize * 8))
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //The implementation only supports values that are multiples of 8
    if((ctrLen % 8) != 0)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Save parameters
    context->cipherAlgo = cipherAlgo;
@@ -176,19 +187,27 @@ error_t ctrDrbgSeedEx(CtrDrbgContext *context, const uint8_t *entropyInput,
 
    //Check parameters
    if(context == NULL || entropyInput == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //The nonce parameter is optional
    if(nonce == NULL && nonceLen != 0)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //The personalization_string parameter is optional
    if(personalizationString == NULL && personalizationStringLen != 0)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //CTR_DRBG uses an approved block cipher algorithm
    if(context->cipherAlgo == NULL)
+   {
       return ERROR_PRNG_NOT_READY;
+   }
 
    //Check is derivation function is used
    if(context->df)
@@ -196,23 +215,31 @@ error_t ctrDrbgSeedEx(CtrDrbgContext *context, const uint8_t *entropyInput,
       //The entropy input shall have entropy that is equal to or greater than
       //the security strength of the instantiation
       if(entropyInputLen < context->securityStrength)
+      {
          return ERROR_INVALID_PARAMETER;
+      }
 
       //When instantiation is performed using this method, a nonce is required.
       //The length of the nonce shall be at least half the maximum security
       //strength supported
       if(nonceLen < (context->securityStrength / 2))
+      {
          return ERROR_INVALID_PARAMETER;
+      }
    }
    else
    {
       //The length of the entropy_input must be exactly seedlen
       if(entropyInputLen != context->seedLen)
+      {
          return ERROR_INVALID_PARAMETER;
+      }
 
       //The maximum length of the personalization_string is seedlen
       if(personalizationStringLen > context->seedLen)
+      {
          return ERROR_INVALID_PARAMETER;
+      }
    }
 
    //Acquire exclusive access to the PRNG state
@@ -314,19 +341,27 @@ error_t ctrDrbgReseedEx(CtrDrbgContext *context, const uint8_t *entropyInput,
 
    //Check parameters
    if(context == NULL || entropyInput == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //The additional_input parameter is optional
    if(additionalInput == NULL && additionalInputLen != 0)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //CTR_DRBG uses an approved block cipher algorithm
    if(context->cipherAlgo == NULL)
+   {
       return ERROR_PRNG_NOT_READY;
+   }
 
    //Check whether the DRBG has been properly instantiated
    if(context->reseedCounter == 0)
+   {
       return ERROR_PRNG_NOT_READY;
+   }
 
    //Check is derivation function is used
    if(context->df)
@@ -334,17 +369,23 @@ error_t ctrDrbgReseedEx(CtrDrbgContext *context, const uint8_t *entropyInput,
       //The entropy input shall have entropy that is equal to or greater than
       //the security strength of the instantiation
       if(entropyInputLen < context->securityStrength)
+      {
          return ERROR_INVALID_PARAMETER;
+      }
    }
    else
    {
       //The length of the entropy_input must be exactly seedlen
       if(entropyInputLen != context->seedLen)
+      {
          return ERROR_INVALID_PARAMETER;
+      }
 
       //The maximum length of the additional_input is seedlen
       if(additionalInputLen > context->seedLen)
+      {
          return ERROR_INVALID_PARAMETER;
+      }
    }
 
    //Initialize status code
@@ -441,31 +482,64 @@ error_t ctrDrbgGenerateEx(CtrDrbgContext *context,
 
    //Check parameters
    if(context == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //The additional_input parameter is optional
    if(additionalInput == NULL && additionalInputLen != 0)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //CTR_DRBG uses an approved block cipher algorithm
    if(context->cipherAlgo == NULL)
+   {
       return ERROR_PRNG_NOT_READY;
+   }
 
    //A DRBG shall be instantiated prior to the generation of pseudorandom bits
    if(context->reseedCounter == 0)
+   {
       return ERROR_PRNG_NOT_READY;
+   }
 
    //If reseed_counter > reseed_interval, then return an indication that a
    //reseed is required
    if(context->reseedCounter > CTR_DRBG_MAX_RESEED_INTERVAL)
+   {
       return ERROR_RESEED_REQUIRED;
+   }
 
    //Derivation function not used?
    if(!context->df)
    {
       //The maximum length of the additional_input is seedlen
       if(additionalInputLen > context->seedLen)
+      {
          return ERROR_INVALID_PARAMETER;
+      }
+   }
+
+   //The maximum number of bits per request is min(B, 2^19), where B is
+   //(2^ctr_len - 4) * blocklen
+   if(context->ctrLen < 3)
+   {
+      //With a short counter field, B may be lower than 2^19 bits
+      n = ((1U << (context->ctrLen * 8)) - 4) * context->cipherAlgo->blockSize;
+      //The limit is the smaller of the two values
+      n = MIN(n, CTR_DRBG_MAX_BYTES_PER_REQUEST);
+   }
+   else
+   {
+      //B is greater than 2^19 bits
+      n = CTR_DRBG_MAX_BYTES_PER_REQUEST;
+   }
+
+   //Check the number of bytes requested
+   if(outputLen > n)
+   {
+      return ERROR_INVALID_LENGTH;
    }
 
    //Initialize status code
@@ -585,7 +659,7 @@ void ctrDrbgDeinit(CtrDrbgContext *context)
       osDeleteMutex(&context->mutex);
 
       //Erase the contents of the internal state
-      osMemset(context, 0, sizeof(CtrDrbgContext));
+      cryptoZeroizeMem(context, sizeof(CtrDrbgContext));
    }
 }
 
@@ -623,11 +697,15 @@ error_t blockCipherDf(CtrDrbgContext *context, const DataFrag *inputFrags,
    //The maximum length (max_number_of_bits) is 512 bits for the currently
    //approved block cipher algorithms
    if(outputLen > 64)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Sanity check
    if((inputNumFrags + 5) > arraysize(sFrags))
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //The block cipher operation uses the selected block cipher algorithm
    cipherAlgo = context->cipherAlgo;
@@ -705,7 +783,9 @@ error_t blockCipherDf(CtrDrbgContext *context, const DataFrag *inputFrags,
       error = ctrDrbgBcc(context, k, sFrags, inputNumFrags + 5, block);
       //Any error to report?
       if(error)
+      {
          return error;
+      }
 
       //Copy data to the output buffer
       osMemcpy(temp + j, block, m);
@@ -723,7 +803,9 @@ error_t blockCipherDf(CtrDrbgContext *context, const DataFrag *inputFrags,
    error = ctrDrbgLoadKey(context, k);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Generate the requested number of bytes
    while(outputLen > 0)
@@ -783,13 +865,17 @@ error_t ctrDrbgBcc(CtrDrbgContext *context, const uint8_t *key,
 
    //The length of data must be a multiple of outlen
    if((n % cipherAlgo->blockSize) != 0)
+   {
       return ERROR_INVALID_LENGTH;
+   }
 
    //Load encryption key
    error = ctrDrbgLoadKey(context, key);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Set the first chaining value to outlen zeros
    osMemset(chainingValue, 0, cipherAlgo->blockSize);
@@ -857,13 +943,17 @@ error_t ctrDrbgUpdate(CtrDrbgContext *context, const uint8_t *providedData,
 
    //The provided_data must be exactly seedlen bits in length
    if(providedDataLen != context->seedLen)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Load encryption key
    error = ctrDrbgLoadKey(context, context->k);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //The block cipher operation uses the selected block cipher algorithm
    cipherAlgo = context->cipherAlgo;

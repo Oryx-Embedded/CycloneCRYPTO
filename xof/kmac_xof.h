@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 #ifndef _KMAC_XOF_H
@@ -66,6 +66,7 @@ error_t kmacXofInit(KmacXofContext *context, uint_t strength, const void *key,
 void kmacXofAbsorb(KmacXofContext *context, const void *input, size_t length);
 void kmacXofFinal(KmacXofContext *context);
 void kmacXofSqueeze(KmacXofContext *context, uint8_t *output, size_t length);
+void kmacXofDeinit(KmacXofContext *context);
 
 //C++ guard
 #ifdef __cplusplus

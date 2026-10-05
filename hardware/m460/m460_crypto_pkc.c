@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -330,11 +330,15 @@ error_t rsadp(const RsaPrivateKey *key, const Mpi *c, Mpi *m)
 
    //Sanity check
    if(nLen == 0)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //The ciphertext representative c shall be between 0 and n - 1
    if(mpiCompInt(c, 0) < 0 || mpiComp(c, &key->n) >= 0)
+   {
       return ERROR_OUT_OF_RANGE;
+   }
 
    //Check the length of the private key
    if((nLen == 128 && dLen <= 128) || (nLen == 384 && dLen <= 384))
@@ -589,7 +593,9 @@ error_t ecTwinMul(const EcCurve *curve, EcPoint3 *r, const uint32_t *d0,
    state = cryptoAllocMem(sizeof(EcState));
    //Failed to allocate memory?
    if(state == NULL)
+   {
       return ERROR_OUT_OF_MEMORY;
+   }
 #endif
 
    //Initialize working state

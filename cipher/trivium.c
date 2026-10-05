@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -33,6 +33,7 @@
 
 //Dependencies
 #include "core/crypto.h"
+#include "core/crypto_mem.h"
 #include "cipher/trivium.h"
 
 //Check crypto library configuration
@@ -63,11 +64,21 @@ error_t triviumInit(TriviumContext *context, const uint8_t *key,
 
    //Check parameters
    if(context == NULL || key == NULL || iv == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
-   //Check the length of the key and IV
-   if(keyLen != 10 && ivLen != 10)
+   //Check the length of the key
+   if(keyLen != 10)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
+
+   //Check the length of the IV
+   if(ivLen != 10)
+   {
+      return ERROR_INVALID_PARAMETER;
+   }
 
    //Clear the 288-bit internal state
    osMemset(context->s, 0, 36);
@@ -238,8 +249,8 @@ uint8_t triviumGenerateByte(TriviumContext *context)
 
 void triviumDeinit(TriviumContext *context)
 {
-   //Clear Trivium context
-   osMemset(context, 0, sizeof(TriviumContext));
+   //Erase Trivium context
+   cryptoZeroizeMem(context, sizeof(TriviumContext));
 }
 
 #endif

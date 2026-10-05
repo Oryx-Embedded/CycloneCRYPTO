@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -33,6 +33,7 @@
 
 //Dependencies
 #include "core/crypto.h"
+#include "core/crypto_mem.h"
 #include "hash/hash_algorithms.h"
 #include "ecc/sm2.h"
 #include "ecc/ec_misc.h"
@@ -88,7 +89,17 @@ error_t sm2GenerateSignature(const PrngAlgo *prngAlgo, void *prngContext,
 
    //Invalid hash algorithm?
    if(hashAlgo->digestSize != 32)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
+
+   //The private key dA must be in the range [1, q - 2]
+   error = ecCheckPrivateKey(privateKey);
+   //Any error to report?
+   if(error)
+   {
+      return error;
+   }
 
    //Debug message
    TRACE_DEBUG("SM2 signature generation...\r\n");
@@ -104,7 +115,9 @@ error_t sm2GenerateSignature(const PrngAlgo *prngAlgo, void *prngContext,
    state = cryptoAllocMem(sizeof(Sm2GenerateSignatureState));
    //Failed to allocate memory?
    if(state == NULL)
+   {
       return ERROR_OUT_OF_MEMORY;
+   }
 #endif
 
    //Initialize working state
@@ -247,7 +260,7 @@ error_t sm2GenerateSignature(const PrngAlgo *prngAlgo, void *prngContext,
    }
 
    //Erase working state
-   osMemset(state, 0, sizeof(Sm2GenerateSignatureState));
+   cryptoZeroizeMem(state, sizeof(Sm2GenerateSignatureState));
 
 #if (CRYPTO_STATIC_MEM_SUPPORT == DISABLED)
    //Release working state
@@ -299,7 +312,9 @@ error_t sm2VerifySignature(const EcPublicKey *publicKey,
 
    //Invalid hash algorithm?
    if(hashAlgo->digestSize != 32)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Debug message
    TRACE_DEBUG("SM2 signature verification...\r\n");
@@ -343,7 +358,9 @@ error_t sm2VerifySignature(const EcPublicKey *publicKey,
    state = cryptoAllocMem(sizeof(Sm2VerifySignatureState));
    //Failed to allocate memory?
    if(state == NULL)
+   {
       return ERROR_OUT_OF_MEMORY;
+   }
 #endif
 
    //Initialize working state
@@ -425,7 +442,7 @@ error_t sm2VerifySignature(const EcPublicKey *publicKey,
    }
 
    //Erase working state
-   osMemset(state, 0, sizeof(Sm2VerifySignatureState));
+   cryptoZeroizeMem(state, sizeof(Sm2VerifySignatureState));
 
 #if (CRYPTO_STATIC_MEM_SUPPORT == DISABLED)
    //Release working state
@@ -461,7 +478,9 @@ error_t sm2ComputeZa(const HashAlgo *hashAlgo, HashContext *hashContext,
 
    //Sanity check
    if(n > sizeof(buffer))
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Format ENTLA
    STORE16BE(idaLen * 8, buffer);
@@ -478,7 +497,9 @@ error_t sm2ComputeZa(const HashAlgo *hashAlgo, HashContext *hashContext,
       EC_SCALAR_FORMAT_BIG_ENDIAN);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Digest the parameter a
    hashAlgo->update(hashContext, buffer, n);
@@ -488,7 +509,9 @@ error_t sm2ComputeZa(const HashAlgo *hashAlgo, HashContext *hashContext,
       EC_SCALAR_FORMAT_BIG_ENDIAN);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Digest the parameter b
    hashAlgo->update(hashContext, buffer, n);
@@ -498,7 +521,9 @@ error_t sm2ComputeZa(const HashAlgo *hashAlgo, HashContext *hashContext,
       EC_SCALAR_FORMAT_BIG_ENDIAN);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Digest the coordinate xG
    hashAlgo->update(hashContext, buffer, n);
@@ -508,7 +533,9 @@ error_t sm2ComputeZa(const HashAlgo *hashAlgo, HashContext *hashContext,
       EC_SCALAR_FORMAT_BIG_ENDIAN);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Digest the coordinate yG
    hashAlgo->update(hashContext, buffer, n);
@@ -518,7 +545,9 @@ error_t sm2ComputeZa(const HashAlgo *hashAlgo, HashContext *hashContext,
       EC_SCALAR_FORMAT_BIG_ENDIAN);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Digest the public key's coordinate xA
    hashAlgo->update(hashContext, buffer, n);
@@ -528,7 +557,9 @@ error_t sm2ComputeZa(const HashAlgo *hashAlgo, HashContext *hashContext,
       EC_SCALAR_FORMAT_BIG_ENDIAN);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Digest the public key's coordinate yA
    hashAlgo->update(hashContext, buffer, n);

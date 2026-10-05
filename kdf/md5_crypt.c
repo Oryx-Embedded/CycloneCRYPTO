@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -75,7 +75,9 @@ error_t md5Crypt(const char_t *password, const char_t *salt, char_t *output,
 
    //Check parameters
    if(password == NULL || salt == NULL || output == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Skip the salt prefix, if any
    if(osStrncmp(salt, "$1$", 3) == 0)
@@ -83,10 +85,15 @@ error_t md5Crypt(const char_t *password, const char_t *salt, char_t *output,
       salt += 3;
    }
 
-   //Retrieve the length of the salt string
-   saltLen = osStrlen(salt);
-   //The salt string can be up to 16 characters
-   saltLen = MIN(saltLen, MD5_CRYPT_MAX_SALT_LEN);
+   //The salt string ends at the first '$' character, if any, and can be up
+   //to 8 characters
+   for(saltLen = 0; saltLen < MD5_CRYPT_MAX_SALT_LEN; saltLen++)
+   {
+      if(salt[saltLen] == '\0' || salt[saltLen] == '$')
+      {
+         break;
+      }
+   }
 
    //Retrieve the length of the password string
    passwordLen = osStrlen(password);
@@ -96,7 +103,9 @@ error_t md5Crypt(const char_t *password, const char_t *salt, char_t *output,
    md5Context = cryptoAllocMem(2 * sizeof(Md5Context));
    //Failed to allocate memory?
    if(md5Context == NULL)
+   {
       return ERROR_OUT_OF_MEMORY;
+   }
 #endif
 
    //Start digest A

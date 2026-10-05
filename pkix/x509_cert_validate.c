@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -54,37 +54,78 @@
 error_t x509ValidateCertificate(const X509CertInfo *certInfo,
    const X509CertInfo *issuerCertInfo, uint_t pathLen)
 {
+   //Validate the certificate
+   return x509ValidateCertificateEx(certInfo, issuerCertInfo, pathLen,
+      &X509_DEFAULT_OPTIONS);
+}
+
+
+/**
+ * @brief X.509 certificate validation
+ * @param[in] certInfo X.509 certificate to be verified
+ * @param[in] issuerCertInfo Issuer's certificate
+ * @param[in] pathLen Certificate path length
+ * @param[in] options Certificate validation options
+ * @return Error code
+ **/
+
+error_t x509ValidateCertificateEx(const X509CertInfo *certInfo,
+   const X509CertInfo *issuerCertInfo, uint_t pathLen,
+   const X509Options *options)
+{
    error_t error;
-   time_t currentTime;
    const X509Extensions *extensions;
 
    //Check parameters
-   if(certInfo == NULL || issuerCertInfo == NULL)
-      return ERROR_INVALID_PARAMETER;
-
-   //Retrieve current time
-   currentTime = getCurrentUnixTime();
-
-   //Any real-time clock implemented?
-   if(currentTime != 0)
+   if(certInfo == NULL || issuerCertInfo == NULL || options == NULL)
    {
+      return ERROR_INVALID_PARAMETER;
+   }
+
+   //Check whether the validity period of the certificate should be verified
+   if(!options->disableValidityCheck)
+   {
+      time_t currentTime;
       DateTime currentDate;
       const X509Validity *validity;
-
-      //Convert Unix timestamp to date
-      convertUnixTimeToDate(currentTime, &currentDate);
 
       //The certificate validity period is the time interval during which the
       //CA warrants that it will maintain information about the status of the
       //certificate
       validity = &certInfo->tbsCert.validity;
 
-      //Check the validity period
-      if(compareDateTime(&currentDate, &validity->notBefore) < 0 ||
-         compareDateTime(&currentDate, &validity->notAfter) > 0)
+      //Retrieve current time
+      currentTime = getCurrentUnixTime();
+
+      //Any real-time clock implemented?
+      if(currentTime != 0)
       {
-         //The certificate has expired or is not yet valid
-         return ERROR_CERTIFICATE_EXPIRED;
+         //Convert Unix timestamp to date
+         convertUnixTimeToDate(currentTime, &currentDate);
+
+         //Check the validity period
+         if(compareDateTime(&currentDate, &validity->notBefore) < 0 ||
+            compareDateTime(&currentDate, &validity->notAfter) >= 0)
+         {
+            //The certificate has expired or is not yet valid
+            return ERROR_CERTIFICATE_EXPIRED;
+         }
+      }
+      else
+      {
+         //Only certificates that have no well-defined expiration date are
+         //accepted (refer to RFC 5280, section 4.1.2.5)
+         if(validity->notAfter.year != 9999 ||
+            validity->notAfter.month != 12 ||
+            validity->notAfter.day != 31 ||
+            validity->notAfter.hours != 23 ||
+            validity->notAfter.minutes != 59 ||
+            validity->notAfter.seconds != 59)
+         {
+            //The validity period of the certificate cannot be verified without
+            //a real-time clock
+            return ERROR_CERTIFICATE_EXPIRED;
+         }
       }
    }
 
@@ -94,7 +135,6 @@ error_t x509ValidateCertificate(const X509CertInfo *certInfo,
       issuerCertInfo->tbsCert.subject.raw.value,
       issuerCertInfo->tbsCert.subject.raw.length))
    {
-      //Report an error
       return ERROR_BAD_CERTIFICATE;
    }
 
@@ -106,7 +146,9 @@ error_t x509ValidateCertificate(const X509CertInfo *certInfo,
    {
       //Ensure that the issuer certificate is a CA certificate
       if(!extensions->basicConstraints.cA)
+      {
          return ERROR_BAD_CERTIFICATE;
+      }
    }
 
    //Where pathLenConstraint does not appear, no limit is imposed
@@ -116,7 +158,9 @@ error_t x509ValidateCertificate(const X509CertInfo *certInfo,
       //intermediate certificates that may follow this certificate in a valid
       //certification path
       if(pathLen > (uint_t) extensions->basicConstraints.pathLenConstraint)
+      {
          return ERROR_BAD_CERTIFICATE;
+      }
    }
 
    //Check if the keyUsage extension is present
@@ -126,7 +170,9 @@ error_t x509ValidateCertificate(const X509CertInfo *certInfo,
       //not be used to verify signatures on certificates unless the keyCertSign
       //bit is set (refer to RFC 5280, section 4.2.1.3)
       if((extensions->keyUsage.bitmap & X509_KEY_USAGE_KEY_CERT_SIGN) == 0)
+      {
          return ERROR_BAD_CERTIFICATE;
+      }
    }
 
    //The ASN.1 DER-encoded tbsCertificate is used as the input to the signature
@@ -187,7 +233,9 @@ error_t x509CheckSubjectName(const X509CertInfo *certInfo,
             error = x509ParseGeneralName(data, length, &n, &generalName);
             //Failed to decode ASN.1 tag?
             if(error)
+            {
                return error;
+            }
 
             //DNS name or IP address?
             if(generalName.type == X509_GENERAL_NAME_TYPE_DNS)
@@ -206,6 +254,13 @@ error_t x509CheckSubjectName(const X509CertInfo *certInfo,
                   generalName.length, fqdn);
 
                //Increment counter
+               i++;
+            }
+            else if(generalName.type == X509_GENERAL_NAME_TYPE_URI ||
+               generalName.type == X509_GENERAL_NAME_TYPE_OTHER)
+            {
+               //URI-IDs and SRV-IDs are not supported, but their presence
+               //prevents the CN-ID from being checked
                i++;
             }
             else
@@ -287,7 +342,9 @@ error_t x509CheckNameConstraints(const char_t *subjectName,
          error = x509ParseGeneralSubtree(data, length, &n, &subtree);
          //Failed to decode ASN.1 tag?
          if(error)
+         {
             break;
+         }
 
          //Initialize flag
          match = FALSE;
@@ -308,7 +365,9 @@ error_t x509CheckNameConstraints(const char_t *subjectName,
                &m, &name);
             //Failed to decode ASN.1 structure?
             if(error)
+            {
                break;
+            }
 
             //Valid common name?
             if(name.commonName.value != NULL)
@@ -352,7 +411,9 @@ error_t x509CheckNameConstraints(const char_t *subjectName,
             error = x509ParseGeneralSubtree(data, length, &n, &subtree);
             //Failed to decode ASN.1 tag?
             if(error)
+            {
                break;
+            }
 
             //Initialize flag
             match = FALSE;
@@ -373,7 +434,9 @@ error_t x509CheckNameConstraints(const char_t *subjectName,
                   &m, &name);
                //Failed to decode ASN.1 structure?
                if(error)
+               {
                   break;
+               }
 
                //Valid common name?
                if(name.commonName.value != NULL)
@@ -468,7 +531,7 @@ bool_t x509CompareSubjectName(const char_t *subjectName, size_t subjectNameLen,
       else
       {
          //Perform case insensitive character comparison
-         if(osTolower(subjectName[i]) != fqdn[j])
+         if(osTolower(subjectName[i]) != osTolower(fqdn[j]))
          {
             break;
          }
@@ -502,48 +565,46 @@ bool_t x509CompareSubjectName(const char_t *subjectName, size_t subjectNameLen,
 bool_t x509CompareSubtree(const char_t *subjectName, const char_t *subtree,
    size_t subtreeLen)
 {
-   int_t i;
-   int_t j;
+   size_t i;
+   size_t n;
+   bool_t res;
 
-   //Point to the last character of the subtree
-   i = subtreeLen - 1;
-   //Point to the last character of the subject name
-   j = osStrlen(subjectName) - 1;
+   //Retrieve the length of the subject name
+   n = osStrlen(subjectName);
 
-   //Parse the subtree
-   while(i >= 0 && j >= 0)
+   //The subject name must be at least as long as the subtree
+   if(subtreeLen > 0 && n >= subtreeLen)
    {
-      //Perform case insensitive character comparison
-      if(osTolower(subtree[i]) != subjectName[j])
+      //Compare the rightmost characters of the subject name with the subtree
+      for(res = TRUE, i = 0; i < subtreeLen && res; i++)
       {
-         break;
+         //Perform case insensitive character comparison
+         if(osTolower(subtree[i]) != osTolower(subjectName[n - subtreeLen + i]))
+         {
+            res = FALSE;
+         }
       }
 
-      //The constraint may specify a host or a domain
-      if(subtree[i] == '.' && i == 0)
+      //Check whether the subject name ends with the subtree
+      if(res && n > subtreeLen)
       {
-         //When the constraint begins with a period, it may be expanded with
-         //one or more labels (refer to RFC 5280, section 4.2.1.10)
-         i = -1;
-         j = -1;
+         //Any DNS name that can be constructed by simply adding zero or more
+         //labels to the left-hand side of the name satisfies the constraint
+         //(refer to RFC 5280, section 4.2.1.10)
+         if(subtree[0] != '.' && subjectName[n - subtreeLen - 1] != '.')
+         {
+            res = FALSE;
+         }
       }
-      else
-      {
-         //Compare previous characters
-         i--;
-         j--;
-      }
-   }
-
-   //Check whether the subject name matches the specified subtree
-   if(i < 0 && j < 0)
-   {
-      return TRUE;
    }
    else
    {
-      return FALSE;
+      //The subject name does not match the subtree
+      res = FALSE;
    }
+
+   //Return TRUE if the subject name matches the specified subtree
+   return res;
 }
 
 
@@ -705,23 +766,48 @@ error_t x509ParseIpv4Addr(const char_t *str, uint8_t *ipAddr)
 error_t x509ParseIpv6Addr(const char_t *str, uint8_t *ipAddr)
 {
    error_t error;
-   int_t i = 0;
-   int_t j = -1;
-   int_t k = 0;
-   int32_t value = -1;
+   uint_t i;
+   uint_t j;
+   uint_t n;
+   uint_t digits;
+   uint_t value;
+   bool_t compressed;
+   uint16_t words[8];
+
+   //Initialize status code
+   error = NO_ERROR;
+
+   //This flag indicates whether the "::" symbol has been found
+   compressed = FALSE;
+   //Position of the "::" symbol, if any
+   j = 0;
+   //Number of 16-bit words parsed so far
+   n = 0;
+
+   //The address may start with the "::" symbol
+   if(osStrncmp(str, "::", 2) == 0)
+   {
+      //The address starts with the "::" symbol
+      compressed = TRUE;
+      str += 2;
+   }
 
    //Parse input string
-   while(1)
+   while(*str != '\0')
    {
-      //Hexadecimal digit found?
-      if(isxdigit((uint8_t) *str))
+      //An IPv6 address consists of eight 16-bit words
+      if(n >= 8)
       {
-         //First digit to be decoded?
-         if(value < 0)
-         {
-            value = 0;
-         }
+         error = ERROR_INVALID_SYNTAX;
+         break;
+      }
 
+      //Initialize the value of the 16-bit word
+      value = 0;
+
+      //Each 16-bit word is represented by one to four hexadecimal digits
+      for(digits = 0; digits < 4 && isxdigit((uint8_t) *str); digits++)
+      {
          //Update the value of the current 16-bit word
          if(osIsdigit(*str))
          {
@@ -736,115 +822,110 @@ error_t x509ParseIpv6Addr(const char_t *str, uint8_t *ipAddr)
             value = (value * 16) + (*str - 'a' + 10);
          }
 
-         //Check resulting value
-         if(value > 0xFFFF)
-         {
-            //The conversion failed
-            error = ERROR_INVALID_SYNTAX;
-            break;
-         }
-      }
-      //"::" symbol found?
-      else if(osStrncmp(str, "::", 2) == 0)
-      {
-         //The "::" can only appear once in an IPv6 address
-         if(j >= 0)
-         {
-            //The conversion failed
-            error = ERROR_INVALID_SYNTAX;
-            break;
-         }
-
-         //The "::" symbol is preceded by a number?
-         if(value >= 0)
-         {
-            //Save the current 16-bit word
-            STORE16BE(value, ipAddr + 2 * i);
-            i++;
-
-            //Prepare to decode the next 16-bit word
-            value = -1;
-         }
-
-         //Save the position of the "::" symbol
-         j = i;
-         //Point to the next character
+         //Next digit
          str++;
       }
-      //":" symbol found?
-      else if(*str == ':' && i < 8)
+
+      //Each word must contain at least one digit
+      if(digits == 0)
       {
-         //Each ":" must be preceded by a valid number
-         if(value < 0)
-         {
-            //The conversion failed
-            error = ERROR_INVALID_SYNTAX;
-            break;
-         }
-
-         //Save the current 16-bit word
-         STORE16BE(value, ipAddr + 2 * i);
-         i++;
-
-         //Prepare to decode the next 16-bit word
-         value = -1;
-      }
-      //End of string detected?
-      else if(*str == '\0' && i == 7 && j < 0)
-      {
-         //The NULL character must be preceded by a valid number
-         if(value < 0)
-         {
-            //The conversion failed
-            error = ERROR_INVALID_SYNTAX;
-         }
-         else
-         {
-            //Save the last 16-bit word of the IPv6 address
-            STORE16BE(value, ipAddr + 2 * i);
-            //The conversion succeeded
-            error = NO_ERROR;
-         }
-
-         //We are done
-         break;
-      }
-      else if(*str == '\0' && i < 7 && j >= 0)
-      {
-         //Save the last 16-bit word of the IPv6 address
-         if(value >= 0)
-         {
-            STORE16BE(value, ipAddr + 2 * i);
-            i++;
-         }
-
-         //Move the part of the address that follows the "::" symbol
-         for(k = 0; k < (i - j); k++)
-         {
-            value = LOAD16BE(ipAddr + 2 * (i - 1 - k));
-            STORE16BE(value, ipAddr + 2 * (7 - k));
-         }
-
-         //A sequence of zeroes can now be written in place of "::"
-         for(k = 0; k < (8 - i); k++)
-         {
-            STORE16BE(0, ipAddr + 2 * (j + k));
-         }
-
-         //The conversion succeeded
-         error = NO_ERROR;
-         break;
-      }
-      //Invalid character...
-      else
-      {
-         //The conversion failed
          error = ERROR_INVALID_SYNTAX;
          break;
       }
 
-      //Point to the next character
-      str++;
+      //Save the current 16-bit word
+      words[n++] = (uint16_t) value;
+
+      //The words are separated by a ":" symbol
+      if(*str == ':')
+      {
+         //Skip the separator
+         str++;
+
+         //"::" symbol found?
+         if(*str == ':')
+         {
+            //The "::" symbol can only appear once in an IPv6 address
+            if(compressed)
+            {
+               error = ERROR_INVALID_SYNTAX;
+               break;
+            }
+            else
+            {
+               //Save the position of the "::" symbol
+               compressed = TRUE;
+               j = n;
+               str++;
+            }
+         }
+         else if(*str == '\0')
+         {
+            //The address must not end with a single ":" symbol
+            error = ERROR_INVALID_SYNTAX;
+            break;
+         }
+         else
+         {
+            //The next 16-bit word follows
+         }
+      }
+      else if(*str == '\0')
+      {
+         //End of string
+      }
+      else
+      {
+         //Invalid character (including a fifth hexadecimal digit)
+         error = ERROR_INVALID_SYNTAX;
+         break;
+      }
+   }
+
+   //Check status code
+   if(!error)
+   {
+      //Check the number of 16-bit words
+      if(compressed)
+      {
+         //The "::" symbol represents one or more 16-bit words of zeros
+         if(n >= 8)
+         {
+            error = ERROR_INVALID_SYNTAX;
+         }
+      }
+      else
+      {
+         //Without "::", all the eight 16-bit words must be present
+         if(n != 8)
+         {
+            error = ERROR_INVALID_SYNTAX;
+         }
+
+         //No word follows the "::" symbol
+         j = n;
+      }
+   }
+
+   //Check status code
+   if(!error)
+   {
+      //The words that follow the "::" symbol are placed at the end of the
+      //address, and the gap is filled with zeros
+      osMemset(ipAddr, 0, 16);
+
+      //Copy the 16-bit words
+      for(i = 0; i < n; i++)
+      {
+         if(i < j)
+         {
+            STORE16BE(words[i], ipAddr + 2 * i);
+         }
+         else
+         {
+            STORE16BE(words[i], ipAddr + 2 * (i + 8 - n));
+         }
+      }
    }
 
    //Return status code

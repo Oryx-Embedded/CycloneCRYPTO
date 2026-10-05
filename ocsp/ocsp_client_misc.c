@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -213,14 +213,18 @@ error_t ocspClientFormatRequest(OcspClientContext *context, const char_t *cert,
             NULL);
          //Any error to report?
          if(error)
+         {
             break;
+         }
 
          //Parse X.509 certificate
          error = x509ParseCertificateEx(derCert, derCertLen, certInfo,
             &options);
          //Any error to report?
          if(error)
+         {
             break;
+         }
       }
       else
       {
@@ -228,13 +232,15 @@ error_t ocspClientFormatRequest(OcspClientContext *context, const char_t *cert,
          error = x509ParseCertificateEx(cert, certLen, certInfo, &options);
          //Any error to report?
          if(error)
+         {
             break;
+         }
       }
 
       //Allocate a memory buffer to store X.509 certificate info
       issuerCertInfo = cryptoAllocMem(sizeof(X509CertInfo));
       //Failed to allocate memory?
-      if(certInfo == NULL)
+      if(issuerCertInfo == NULL)
       {
          error = ERROR_OUT_OF_MEMORY;
          break;
@@ -250,7 +256,7 @@ error_t ocspClientFormatRequest(OcspClientContext *context, const char_t *cert,
          //Allocate a memory buffer to hold the DER-encoded certificate
          derIssuerCert = cryptoAllocMem(derIssuerCertLen);
          //Failed to allocate memory?
-         if(derCert == NULL)
+         if(derIssuerCert == NULL)
          {
             error = ERROR_OUT_OF_MEMORY;
             break;
@@ -261,14 +267,18 @@ error_t ocspClientFormatRequest(OcspClientContext *context, const char_t *cert,
             &derIssuerCertLen, NULL);
          //Any error to report?
          if(error)
+         {
             break;
+         }
 
          //Parse X.509 certificate
          error = x509ParseCertificateEx(derIssuerCert, derIssuerCertLen,
             issuerCertInfo, &options);
          //Any error to report?
          if(error)
+         {
             break;
+         }
       }
       else
       {
@@ -277,7 +287,9 @@ error_t ocspClientFormatRequest(OcspClientContext *context, const char_t *cert,
             issuerCertInfo, &options);
          //Any error to report?
          if(error)
+         {
             break;
+         }
       }
 
       //Generate an OCSP request
@@ -285,7 +297,9 @@ error_t ocspClientFormatRequest(OcspClientContext *context, const char_t *cert,
          context->nonceLen, context->buffer, &context->bufferLen);
       //Any error to report?
       if(error)
+      {
          break;
+      }
 
       //End of exception handling block
    } while(0);
@@ -331,7 +345,9 @@ error_t ocspClientParseHeader(OcspClientContext *context)
 
    //Check HTTP status code
    if(!HTTP_STATUS_CODE_2YZ(context->httpStatusCode))
+   {
       return ERROR_UNEXPECTED_STATUS;
+   }
 
    //Get the Content-Type header field
    contentType = httpClientGetHeaderField(&context->httpClientContext,
@@ -339,11 +355,15 @@ error_t ocspClientParseHeader(OcspClientContext *context)
 
    //Make sure the Content-Type header field is present
    if(contentType == NULL)
+   {
       return ERROR_INVALID_RESPONSE;
+   }
 
    //Check the value of the Content-Type header field
    if(osStrcasecmp(contentType, "application/ocsp-response") != 0)
+   {
       return ERROR_INVALID_RESPONSE;
+   }
 
    //Successful processing
    return NO_ERROR;

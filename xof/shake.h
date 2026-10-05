@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 #ifndef _SHAKE_H
@@ -78,6 +78,7 @@ error_t shake256Init(ShakeContext *context);
 void shakeAbsorb(ShakeContext *context, const void *input, size_t length);
 void shakeFinal(ShakeContext *context);
 void shakeSqueeze(ShakeContext *context, uint8_t *output, size_t length);
+void shakeDeinit(ShakeContext *context);
 
 //C++ guard
 #ifdef __cplusplus

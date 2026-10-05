@@ -31,7 +31,7 @@
  * paper "Speeding up Serpent"
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -39,6 +39,7 @@
 
 //Dependencies
 #include "core/crypto.h"
+#include "core/crypto_mem.h"
 #include "cipher/serpent.h"
 
 //Check crypto library configuration
@@ -408,11 +409,15 @@ error_t serpentInit(SerpentContext *context, const uint8_t *key, size_t keyLen)
 
    //Check parameters
    if(context == NULL || key == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Check the length of the key
    if(keyLen != 16 && keyLen != 24 && keyLen != 32)
+   {
       return ERROR_INVALID_KEY_LENGTH;
+   }
 
    //Determine the number of 32-bit words in the key
    keyLen /= 4;
@@ -590,8 +595,8 @@ void serpentDecryptBlock(SerpentContext *context, const uint8_t *input,
 
 void serpentDeinit(SerpentContext *context)
 {
-   //Clear Serpent context
-   osMemset(context, 0, sizeof(SerpentContext));
+   //Erase Serpent context
+   cryptoZeroizeMem(context, sizeof(SerpentContext));
 }
 
 #endif

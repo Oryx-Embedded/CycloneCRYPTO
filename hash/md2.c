@@ -30,7 +30,7 @@
  * as output a 128-bit message digest of the input. Refer to RFC 1319
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -38,6 +38,7 @@
 
 //Dependencies
 #include "core/crypto.h"
+#include "core/crypto_mem.h"
 #include "hash/md2.h"
 
 //Check crypto library configuration
@@ -82,7 +83,8 @@ const HashAlgo md2HashAlgo =
    (HashAlgoInit) md2Init,
    (HashAlgoUpdate) md2Update,
    (HashAlgoFinal) md2Final,
-   NULL
+   NULL,
+   (HashAlgoDeinit) md2Deinit
 };
 
 
@@ -104,17 +106,23 @@ error_t md2Compute(const void *data, size_t length, uint8_t *digest)
 
    //Check parameters
    if(data == NULL && length != 0)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    if(digest == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
 #if (CRYPTO_STATIC_MEM_SUPPORT == DISABLED)
    //Allocate a memory buffer to hold the MD2 context
    context = cryptoAllocMem(sizeof(Md2Context));
    //Failed to allocate memory?
    if(context == NULL)
+   {
       return ERROR_OUT_OF_MEMORY;
+   }
 #endif
 
    //Initialize the MD2 context
@@ -214,6 +222,18 @@ void md2Final(Md2Context *context, uint8_t *digest)
 
    //Copy the resulting digest
    osMemcpy(digest, context->x, MD2_DIGEST_SIZE);
+}
+
+
+/**
+ * @brief Release MD2 context
+ * @param[in] context Pointer to the MD2 context
+ **/
+
+void md2Deinit(Md2Context *context)
+{
+   //Erase MD2 context
+   cryptoZeroizeMem(context, sizeof(Md2Context));
 }
 
 

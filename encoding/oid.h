@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 #ifndef _OID_H
@@ -55,7 +55,7 @@ int_t oidComp(const uint8_t *oid1, size_t oidLen1, const uint8_t *oid2,
 bool_t oidMatch(const uint8_t *oid, size_t oidLen, const uint8_t *subtree,
    size_t subtreeLen, const uint8_t *mask, size_t maskLen);
 
-uint_t oidCountSubIdentifiers(const uint8_t *oid, size_t oidLen);
+uint_t oidCountArcs(const uint8_t *oid, size_t oidLen);
 
 error_t oidEncodeSubIdentifier(uint8_t *oid, size_t maxOidLen,
    size_t *pos, uint32_t value);

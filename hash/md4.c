@@ -30,7 +30,7 @@
  * as output a 128-bit message digest of the input. Refer to RFC 1320
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -38,6 +38,7 @@
 
 //Dependencies
 #include "core/crypto.h"
+#include "core/crypto_mem.h"
 #include "hash/md4.h"
 
 //Check crypto library configuration
@@ -79,7 +80,8 @@ const HashAlgo md4HashAlgo =
    (HashAlgoInit) md4Init,
    (HashAlgoUpdate) md4Update,
    (HashAlgoFinal) md4Final,
-   NULL
+   NULL,
+   (HashAlgoDeinit) md4Deinit
 };
 
 
@@ -101,17 +103,23 @@ error_t md4Compute(const void *data, size_t length, uint8_t *digest)
 
    //Check parameters
    if(data == NULL && length != 0)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    if(digest == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
 #if (CRYPTO_STATIC_MEM_SUPPORT == DISABLED)
    //Allocate a memory buffer to hold the MD4 context
    context = cryptoAllocMem(sizeof(Md4Context));
    //Failed to allocate memory?
    if(context == NULL)
+   {
       return ERROR_OUT_OF_MEMORY;
+   }
 #endif
 
    //Initialize the MD4 context
@@ -234,6 +242,18 @@ void md4Final(Md4Context *context, uint8_t *digest)
    {
       STORE32LE(context->h[i], digest + i * 4);
    }
+}
+
+
+/**
+ * @brief Release MD4 context
+ * @param[in] context Pointer to the MD4 context
+ **/
+
+void md4Deinit(Md4Context *context)
+{
+   //Erase MD4 context
+   cryptoZeroizeMem(context, sizeof(Md4Context));
 }
 
 

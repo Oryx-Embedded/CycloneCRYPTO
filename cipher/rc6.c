@@ -29,7 +29,7 @@
  * RC6 is a symmetric key block cipher derived from RC5
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -37,6 +37,7 @@
 
 //Dependencies
 #include "core/crypto.h"
+#include "core/crypto_mem.h"
 #include "cipher/rc6.h"
 
 //Check crypto library configuration
@@ -83,11 +84,15 @@ error_t rc6Init(Rc6Context *context, const uint8_t *key, size_t keyLen)
 
    //Check parameters
    if(context == NULL || key == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Invalid key length?
    if(keyLen > RC6_MAX_KEY_SIZE)
+   {
       return ERROR_INVALID_KEY_LENGTH;
+   }
 
    //The key is padded with high-order zero bytes if necessary
    osMemset(buffer, 0, RC6_MAX_KEY_SIZE);
@@ -271,8 +276,8 @@ void rc6DecryptBlock(Rc6Context *context, const uint8_t *input,
 
 void rc6Deinit(Rc6Context *context)
 {
-   //Clear RC6 context
-   osMemset(context, 0, sizeof(Rc6Context));
+   //Erase RC6 context
+   cryptoZeroizeMem(context, sizeof(Rc6Context));
 }
 
 #endif

@@ -31,7 +31,7 @@
  * processors. ParallelHash supports the 128- and 256-bit security strengths
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -72,17 +72,23 @@ error_t parallelHashCompute(uint_t strength, size_t blockSize,
 
    //Check parameters
    if(data == NULL && dataLen != 0)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    if(digest == NULL && digestLen != 0)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
 #if (CRYPTO_STATIC_MEM_SUPPORT == DISABLED)
    //Allocate a memory buffer to hold the ParallelHash context
    context = cryptoAllocMem(sizeof(ParallelHashContext));
    //Failed to allocate memory?
    if(context == NULL)
+   {
       return ERROR_OUT_OF_MEMORY;
+   }
 #endif
 
    //Initialize the ParallelHash context
@@ -127,11 +133,15 @@ error_t parallelHashInit(ParallelHashContext *context, uint_t strength,
 
    //Make sure the ParallelHash context is valid
    if(context == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Check block size
    if(blockSize == 0)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Initialize parameters
    context->strength = strength;
@@ -225,7 +235,24 @@ void parallelHashUpdate(ParallelHashContext *context, const void *data, size_t l
 void parallelHashFinal(ParallelHashContext *context, uint8_t *digest, size_t length)
 {
    size_t n;
+   uint8_t h[64];
    uint8_t buffer[sizeof(size_t) + 1];
+
+   //The last block may be shorter than B bytes
+   if(context->blockPos > 0)
+   {
+      //Compute the hash value of the final partial block
+      cshakeFinal(&context->cshakeContext1);
+      cshakeSqueeze(&context->cshakeContext1, h, context->hLen);
+
+      //The resulting hash value is passed to cSHAKE
+      cshakeAbsorb(&context->cshakeContext2, h, context->hLen);
+
+      //The block is empty
+      context->blockPos = 0;
+      //Increment the number of blocks
+      context->blockCount++;
+   }
 
    //Absorb the string representation of n
    cshakeRightEncode(context->blockCount, buffer, &n);
@@ -239,6 +266,19 @@ void parallelHashFinal(ParallelHashContext *context, uint8_t *digest, size_t len
    cshakeFinal(&context->cshakeContext2);
    //Extract data from the squeezing phase
    cshakeSqueeze(&context->cshakeContext2, digest, length);
+}
+
+
+/**
+ * @brief Release ParallelHash context
+ * @param[in] context Pointer to the ParallelHash context
+ **/
+
+void parallelHashDeinit(ParallelHashContext *context)
+{
+   //Release cSHAKE contexts
+   cshakeDeinit(&context->cshakeContext1);
+   cshakeDeinit(&context->cshakeContext2);
 }
 
 #endif

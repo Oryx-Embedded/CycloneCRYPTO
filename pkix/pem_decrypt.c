@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -33,6 +33,7 @@
 
 //Dependencies
 #include "core/crypto.h"
+#include "core/crypto_mem.h"
 #include "pkix/pem_decrypt.h"
 #include "pkix/pkcs5_decrypt.h"
 #include "pkix/pkcs8_key_parse.h"
@@ -50,8 +51,11 @@
  * @param[in] input Pointer to the encrypted private key (PEM format)
  * @param[in] inputLen Length of the encrypted private key
  * @param[in] password NULL-terminated string containing the password
- * @param[out] output Pointer to decrypted private key (PEM format)
- * @param[out] outputLen Length of the decrypted private key
+ * @param[out] output Pointer to decrypted private key (PEM format). If this
+ *   parameter is NULL, the function only calculates the length of the
+ *   resulting PEM string
+ * @param[out] outputLen Length of the decrypted private key, excluding the
+ *   terminating NULL character
  * @return Error code
  **/
 
@@ -61,24 +65,27 @@ error_t pemDecryptPrivateKey(const char_t *input, size_t inputLen,
 #if (PEM_ENCRYPTED_KEY_SUPPORT == ENABLED)
    error_t error;
    size_t n;
+   size_t bufferLen;
    uint8_t *buffer;
    PemHeader header;
    Pkcs8PrivateKeyInfo privateKeyInfo;
 
    //Check parameters
-   if(input == NULL || password == NULL || output == NULL || outputLen == NULL)
+   if(input == NULL || password == NULL || outputLen == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Clear the PrivateKeyInfo structure
    osMemset(&privateKeyInfo, 0, sizeof(Pkcs8PrivateKeyInfo));
 
 #if (RSA_SUPPORT == ENABLED)
    //RSA private key?
-   if(pemDecodeFile(input, inputLen, "RSA PRIVATE KEY", NULL, &n, NULL,
-      NULL) == NO_ERROR)
+   if(pemDecodeFile(input, inputLen, "RSA PRIVATE KEY", NULL, &bufferLen,
+      NULL, NULL) == NO_ERROR)
    {
       //Allocate a memory buffer to hold the ASN.1 data
-      buffer = cryptoAllocMem(n);
+      buffer = cryptoAllocMem(bufferLen);
 
       //Successful memory allocation?
       if(buffer != NULL)
@@ -115,6 +122,8 @@ error_t pemDecryptPrivateKey(const char_t *input, size_t inputLen,
                outputLen);
          }
 
+         //Erase the decrypted private key material
+         cryptoZeroizeMem(buffer, bufferLen);
          //Release previously allocated memory
          cryptoFreeMem(buffer);
       }
@@ -128,11 +137,11 @@ error_t pemDecryptPrivateKey(const char_t *input, size_t inputLen,
 #endif
 #if (DSA_SUPPORT == ENABLED)
    //DSA private key?
-   if(pemDecodeFile(input, inputLen, "DSA PRIVATE KEY", NULL, &n, NULL,
-      NULL) == NO_ERROR)
+   if(pemDecodeFile(input, inputLen, "DSA PRIVATE KEY", NULL, &bufferLen,
+      NULL, NULL) == NO_ERROR)
    {
       //Allocate a memory buffer to hold the ASN.1 data
-      buffer = cryptoAllocMem(n);
+      buffer = cryptoAllocMem(bufferLen);
 
       //Successful memory allocation?
       if(buffer != NULL)
@@ -169,6 +178,8 @@ error_t pemDecryptPrivateKey(const char_t *input, size_t inputLen,
                outputLen);
          }
 
+         //Erase the decrypted private key material
+         cryptoZeroizeMem(buffer, bufferLen);
          //Release previously allocated memory
          cryptoFreeMem(buffer);
       }
@@ -182,11 +193,11 @@ error_t pemDecryptPrivateKey(const char_t *input, size_t inputLen,
 #endif
 #if (EC_SUPPORT == ENABLED)
    //EC private key?
-   if(pemDecodeFile(input, inputLen, "EC PRIVATE KEY", NULL, &n, NULL,
-      NULL) == NO_ERROR)
+   if(pemDecodeFile(input, inputLen, "EC PRIVATE KEY", NULL, &bufferLen,
+      NULL, NULL) == NO_ERROR)
    {
       //Allocate a memory buffer to hold the ASN.1 data
-      buffer = cryptoAllocMem(n);
+      buffer = cryptoAllocMem(bufferLen);
 
       //Successful memory allocation?
       if(buffer != NULL)
@@ -223,6 +234,8 @@ error_t pemDecryptPrivateKey(const char_t *input, size_t inputLen,
                outputLen);
          }
 
+         //Erase the decrypted private key material
+         cryptoZeroizeMem(buffer, bufferLen);
          //Release previously allocated memory
          cryptoFreeMem(buffer);
       }
@@ -235,11 +248,11 @@ error_t pemDecryptPrivateKey(const char_t *input, size_t inputLen,
    else
 #endif
    //PKCS #8 format private key?
-   if(pemDecodeFile(input, inputLen, "PRIVATE KEY", NULL, &n,
+   if(pemDecodeFile(input, inputLen, "PRIVATE KEY", NULL, &bufferLen,
       NULL, NULL) == NO_ERROR)
    {
       //Allocate a memory buffer to hold the ASN.1 data
-      buffer = cryptoAllocMem(n);
+      buffer = cryptoAllocMem(bufferLen);
 
       //Successful memory allocation?
       if(buffer != NULL)
@@ -262,6 +275,8 @@ error_t pemDecryptPrivateKey(const char_t *input, size_t inputLen,
             error = pemEncodeFile(buffer, n, "PRIVATE KEY", output, outputLen);
          }
 
+         //Erase the decrypted private key material
+         cryptoZeroizeMem(buffer, bufferLen);
          //Release previously allocated memory
          cryptoFreeMem(buffer);
       }
@@ -272,11 +287,11 @@ error_t pemDecryptPrivateKey(const char_t *input, size_t inputLen,
       }
    }
    //PKCS #8 format encrypted private key?
-   else if(pemDecodeFile(input, inputLen, "ENCRYPTED PRIVATE KEY", NULL, &n,
-      NULL, NULL) == NO_ERROR)
+   else if(pemDecodeFile(input, inputLen, "ENCRYPTED PRIVATE KEY", NULL,
+      &bufferLen, NULL, NULL) == NO_ERROR)
    {
       //Allocate a memory buffer to hold the ASN.1 data
-      buffer = cryptoAllocMem(n);
+      buffer = cryptoAllocMem(bufferLen);
 
       //Successful memory allocation?
       if(buffer != NULL)
@@ -323,6 +338,8 @@ error_t pemDecryptPrivateKey(const char_t *input, size_t inputLen,
             error = pemEncodeFile(data, n, "PRIVATE KEY", output, outputLen);
          }
 
+         //Erase the decrypted private key material
+         cryptoZeroizeMem(buffer, bufferLen);
          //Release previously allocated memory
          cryptoFreeMem(buffer);
       }
@@ -364,7 +381,6 @@ error_t pemDecryptMessage(const PemHeader *header, const char_t *password,
 {
 #if (PEM_ENCRYPTED_KEY_SUPPORT == ENABLED)
    error_t error;
-   size_t i;
    size_t dkLen;
    size_t psLen;
    size_t passwordLen;
@@ -384,65 +400,87 @@ error_t pemDecryptMessage(const PemHeader *header, const char_t *password,
       return ERROR_INVALID_PARAMETER;
    }
 
+   //Empty ciphertext?
+   if(ciphertextLen == 0)
+   {
+      return ERROR_INVALID_PARAMETER;
+   }
+
    //Messages processed according to RFC 1421 will carry the subfield value "4"
    if(!pemCompareString(&header->procType.version, "4"))
+   {
       return ERROR_INVALID_VERSION;
+   }
 
    //Retrieve cipher algorithm
    cipherAlgo = pemGetCipherAlgo(&header->dekInfo.algo);
    //Invalid cipher algorithm?
    if(cipherAlgo == NULL)
+   {
       return ERROR_UNSUPPORTED_CIPHER_ALGO;
+   }
 
    //Obtain the key length in octets for the derived key
    dkLen = pemGetKeyLength(&header->dekInfo.algo);
    //Invalid key length?
    if(dkLen == 0)
+   {
       return ERROR_UNSUPPORTED_CIPHER_ALGO;
+   }
 
    //If the length in octets of the ciphertext C is not a multiple of the block
    //size, output a decryption error and stop
    if((ciphertextLen % cipherAlgo->blockSize) != 0)
+   {
       return ERROR_DECRYPTION_FAILED;
+   }
 
    //Extract the IV from the PEM encapsulated header
    error = pemFormatIv(header, iv, cipherAlgo->blockSize);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Retrieve the length of the password
    passwordLen = osStrlen(password);
-
-   //Apply the key derivation function to produce a derived key DK
-   error = pemKdf(password, passwordLen, iv, 8, dk, dkLen);
-   //Any error to report?
-   if(error)
-      return error;
 
 #if (CRYPTO_STATIC_MEM_SUPPORT == DISABLED)
    //Allocate a memory buffer to hold the cipher context
    cipherContext = cryptoAllocMem(cipherAlgo->contextSize);
    //Failed to allocate memory?
    if(cipherContext == NULL)
+   {
       return ERROR_OUT_OF_MEMORY;
+   }
 #endif
 
-   //Load encryption key DK
-   error = cipherAlgo->init(cipherContext, dk, dkLen);
+   //Apply the key derivation function to produce a derived key DK
+   error = pemKdf(password, passwordLen, iv, 8, dk, dkLen);
 
    //Check status code
    if(!error)
    {
-      //Decrypt the ciphertext C with the underlying block cipher in CBC
-      //mode under the encryption key K with initialization vector IV to
-      //recover an encoded message EM
-      error = cbcDecrypt(cipherAlgo, cipherContext, iv, ciphertext,
-         plaintext, ciphertextLen);
+      //Load encryption key DK
+      error = cipherAlgo->init(cipherContext, dk, dkLen);
+
+      //Check status code
+      if(!error)
+      {
+         //Decrypt the ciphertext C with the underlying block cipher in CBC
+         //mode under the encryption key K with initialization vector IV to
+         //recover an encoded message EM
+         error = cbcDecrypt(cipherAlgo, cipherContext, iv, ciphertext,
+            plaintext, ciphertextLen);
+      }
+
+      //Erase cipher context
+      cipherAlgo->deinit(cipherContext);
    }
 
-   //Erase cipher context
-   cipherAlgo->deinit(cipherContext);
+   //Erase the derived key
+   cryptoZeroizeMem(dk, sizeof(dk));
 
 #if (CRYPTO_STATIC_MEM_SUPPORT == DISABLED)
    //Release previously allocated memory
@@ -451,25 +489,17 @@ error_t pemDecryptMessage(const PemHeader *header, const char_t *password,
 
    //Any error to report?
    if(error)
+   {
       return error;
-
-   //Retrieve the length of the padding string PS
-   psLen = plaintext[ciphertextLen - 1];
-
-   //Ensure that psLen is valid
-   if(psLen < 1 || psLen > cipherAlgo->blockSize)
-      return ERROR_DECRYPTION_FAILED;
-
-   //Malformed padding?
-   if(psLen > ciphertextLen)
-      return ERROR_DECRYPTION_FAILED;
+   }
 
    //Verify padding string
-   for(i = 0; i < psLen; i++)
+   error = pemVerifyPadding(plaintext, ciphertextLen, cipherAlgo->blockSize,
+      &psLen);
+   //Any error to report?
+   if(error)
    {
-      //The padding string PS consists of psLen octets each with value psLen
-      if(plaintext[ciphertextLen - i - 1] != psLen)
-         return ERROR_DECRYPTION_FAILED;
+      return error;
    }
 
    //Strip padding bytes from the encoded message EM
@@ -496,7 +526,6 @@ error_t pemFormatIv(const PemHeader *header, uint8_t *iv, size_t ivLen)
 {
    error_t error;
    size_t i;
-   char_t *end;
    char_t buffer[3];
 
    //Check the length of the IV
@@ -513,12 +542,16 @@ error_t pemFormatIv(const PemHeader *header, uint8_t *iv, size_t ivLen)
          buffer[1] = header->dekInfo.iv.value[2 * i + 1];
          buffer[2] = '\0';
 
-         //Convert the current byte
-         iv[i] = (uint8_t) osStrtoul(buffer, &end, 16);
-
-         //Syntax error?
-         if(*end != '\0')
+         //The IV is represented as a contiguous string of hexadecimal digits
+         //(refer to RFC 1421, section 4.6.1.3)
+         if(isxdigit((uint8_t) buffer[0]) && isxdigit((uint8_t) buffer[1]))
          {
+            //Convert the current byte
+            iv[i] = (uint8_t) osStrtoul(buffer, NULL, 16);
+         }
+         else
+         {
+            //Report an error
             error = ERROR_INVALID_SYNTAX;
          }
       }
@@ -559,14 +592,18 @@ error_t pemKdf(const char_t *p, size_t pLen, const uint8_t *s, size_t sLen,
 
    //Check parameters
    if(p == NULL || s == NULL || dk == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
 #if (CRYPTO_STATIC_MEM_SUPPORT == DISABLED)
    //Allocate a memory buffer to hold the MD5 context
    md5Context = cryptoAllocMem(sizeof(Md5Context));
    //Failed to allocate memory?
    if(md5Context == NULL)
+   {
       return ERROR_OUT_OF_MEMORY;
+   }
 #endif
 
    //Apply the hash function to generate the first block
@@ -601,6 +638,12 @@ error_t pemKdf(const char_t *p, size_t pLen, const uint8_t *s, size_t sLen,
       dk += n;
       dkLen -= n;
    }
+
+   //Erase the intermediate hash value
+   cryptoZeroizeMem(t, sizeof(t));
+
+   //Erase MD5 context
+   md5Deinit(md5Context);
 
 #if (CRYPTO_STATIC_MEM_SUPPORT == DISABLED)
    //Free previously allocated memory
@@ -809,6 +852,59 @@ uint_t pemGetKeyLength(const PemString *algo)
 
    //Return the encryption key length that matches the specified OID
    return keyLen;
+}
+
+
+/**
+ * @brief CBC padding verification (constant time)
+ * @param[in] data Pointer to the plaintext data
+ * @param[in] dataLen Length of the plaintext data
+ * @param[in] blockSize Block size of the underlying cipher algorithm
+ * @param[out] paddingLen Length of the padding string
+ * @return Error code
+ **/
+
+error_t pemVerifyPadding(const uint8_t *data, size_t dataLen,
+   size_t blockSize, size_t *paddingLen)
+{
+   size_t i;
+   size_t n;
+   uint8_t b;
+   uint8_t mask;
+   uint32_t c;
+   uint32_t bad;
+
+   //The plaintext data must contain at least one block
+   if(dataLen < blockSize)
+   {
+      return ERROR_DECRYPTION_FAILED;
+   }
+
+   //Retrieve the length of the padding string
+   n = data[dataLen - 1];
+
+   //Ensure that length of the padding string is valid
+   bad = CRYPTO_TEST_LT_32(n, 1);
+   bad |= CRYPTO_TEST_GT_32(n, blockSize);
+   bad |= CRYPTO_TEST_GT_32(n, dataLen);
+
+   //Each byte in the padding data must be filled with the padding length value
+   for(i = 1; i < dataLen && i < blockSize; i++)
+   {
+      //Read current byte
+      b = data[dataLen - 1 - i];
+
+      //Verify that the padding string is correct
+      c = CRYPTO_TEST_LT_32(i, n);
+      mask = CRYPTO_SELECT_8(b, n, c);
+      bad |= CRYPTO_TEST_NEQ_8(b, mask);
+   }
+
+   //Save the length of the padding string
+   *paddingLen = CRYPTO_SELECT_32(n, 0, bad);
+
+   //Return status code
+   return (bad != 0) ? ERROR_DECRYPTION_FAILED : NO_ERROR;
 }
 
 #endif

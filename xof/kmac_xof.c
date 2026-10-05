@@ -21,7 +21,7 @@
  * GNU General Public License for more details.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -68,17 +68,23 @@ error_t kmacXofCompute(uint_t strength, const void *key, size_t keyLen,
 
    //Check parameters
    if(input == NULL && inputLen != 0)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    if(output == NULL && outputLen != 0)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
 #if (CRYPTO_STATIC_MEM_SUPPORT == DISABLED)
    //Allocate a memory buffer to hold the KMACXOF context
    context = cryptoAllocMem(sizeof(KmacXofContext));
    //Failed to allocate memory?
    if(context == NULL)
+   {
       return ERROR_OUT_OF_MEMORY;
+   }
 #endif
 
    //Initialize the KMACXOF context
@@ -128,18 +134,24 @@ error_t kmacXofInit(KmacXofContext *context, uint_t strength, const void *key,
 
    //Make sure the KMACXOF context is valid
    if(context == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Make sure the supplied key is valid
    if(key == NULL && keyLen != 0)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Initialize cSHAKE context
    error = cshakeInit(&context->cshakeContext, strength, "KMAC", 4, custom,
       customLen);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //The rate of the underlying Keccak sponge function is 168 for KMACXOF128
    //and 136 for KMACXOF256
@@ -218,6 +230,18 @@ void kmacXofSqueeze(KmacXofContext *context, uint8_t *output, size_t length)
 {
    //Extract data from the squeezing phase
    cshakeSqueeze(&context->cshakeContext, output, length);
+}
+
+
+/**
+ * @brief Release KMACXOF context
+ * @param[in] context Pointer to the KMACXOF context
+ **/
+
+void kmacXofDeinit(KmacXofContext *context)
+{
+   //Release cSHAKE context
+   cshakeDeinit(&context->cshakeContext);
 }
 
 #endif

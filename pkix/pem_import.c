@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -59,7 +59,9 @@ error_t pemImportCertificate(const char_t *input, size_t inputLen,
 
    //Check parameters
    if(input == NULL || outputLen == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //X.509 certificates are encoded using the "CERTIFICATE" label
    error = pemDecodeFile(input, inputLen, "CERTIFICATE", output, outputLen,
@@ -88,7 +90,9 @@ error_t pemImportCrl(const char_t *input, size_t inputLen,
 
    //Check parameters
    if(input == NULL || outputLen == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //CRLs are encoded using the "X509 CRL" label
    error = pemDecodeFile(input, inputLen, "X509 CRL", output, outputLen,
@@ -115,7 +119,9 @@ error_t pemImportCsr(const char_t *input, size_t inputLen,
 
    //Check parameters
    if(input == NULL || outputLen == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //CSRs are encoded using the "CERTIFICATE REQUEST" label
    error = pemDecodeFile(input, inputLen, "CERTIFICATE REQUEST", output,
@@ -146,7 +152,9 @@ error_t pemImportDhParameters(DhParameters *params, const char_t *input,
 
    //Check parameters
    if(params == NULL || input == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Initialize variables
    p = NULL;

@@ -30,7 +30,7 @@
  * one-way hash function described in American National Standard X9.63
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -72,18 +72,24 @@ error_t x963Kdf(const HashAlgo *hashAlgo, const uint8_t *z, size_t zLen,
 
    //Check parameters
    if(hashAlgo == NULL || z == NULL || dk == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //The SharedInfo parameter is optional
    if(sharedInfo == NULL && sharedInfoLen != 0)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
 #if (CRYPTO_STATIC_MEM_SUPPORT == DISABLED)
    //Allocate a memory buffer to hold the hash context
    hashContext = cryptoAllocMem(hashAlgo->contextSize);
    //Failed to allocate memory?
    if(hashContext == NULL)
+   {
       return ERROR_OUT_OF_MEMORY;
+   }
 #endif
 
    //Derive the keying material

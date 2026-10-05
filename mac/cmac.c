@@ -29,7 +29,7 @@
  * CMAC is a block cipher-based MAC algorithm specified in NIST SP 800-38B
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -37,6 +37,7 @@
 
 //Dependencies
 #include "core/crypto.h"
+#include "core/crypto_mem.h"
 #include "mac/cmac.h"
 
 //Check crypto library configuration
@@ -70,7 +71,9 @@ error_t cmacCompute(const CipherAlgo *cipher, const void *key, size_t keyLen,
    context = cryptoAllocMem(sizeof(CmacContext));
    //Failed to allocate memory?
    if(context == NULL)
+   {
       return ERROR_OUT_OF_MEMORY;
+   }
 #endif
 
    //Initialize the CMAC context
@@ -112,11 +115,15 @@ error_t cmacInit(CmacContext *context, const CipherAlgo *cipher,
 
    //Check parameters
    if(context == NULL || cipher == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //CMAC supports only block ciphers whose block size is 64 or 128 bits
    if(cipher->type != CIPHER_ALGO_TYPE_BLOCK)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Rb is completely determined by the number of bits in a block
    if(cipher->blockSize == 8)
@@ -142,7 +149,9 @@ error_t cmacInit(CmacContext *context, const CipherAlgo *cipher,
    error = cipher->init(&context->cipherContext, key, keyLen);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Let L = 0
    osMemset(context->buffer, 0, cipher->blockSize);
@@ -238,11 +247,15 @@ error_t cmacFinal(CmacContext *context, uint8_t *mac, size_t macLen)
 {
    //Make sure the CMAC context is valid
    if(context == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Check the length of the MAC
    if(macLen < 1 || macLen > context->cipher->blockSize)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Check whether the last block Mn is complete
    if(context->bufferLength >= context->cipher->blockSize)
@@ -301,8 +314,8 @@ void cmacDeinit(CmacContext *context)
       //Release cipher context
       context->cipher->deinit(&context->cipherContext);
 
-      //Clear CMAC context
-      osMemset(context, 0, sizeof(CmacContext));
+      //Erase CMAC context
+      cryptoZeroizeMem(context, sizeof(CmacContext));
    }
 }
 

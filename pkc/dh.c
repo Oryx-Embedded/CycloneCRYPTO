@@ -31,7 +31,7 @@
  * PKCS #3 (Diffie-Hellman Key-Agreement Standard)
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -129,13 +129,17 @@ error_t dhGenerateKeyPair(DhContext *context, const PrngAlgo *prngAlgo,
    k = mpiGetBitLength(&context->params.p);
    //Ensure the length is valid
    if(k == 0)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //The private value shall be randomly generated
    error = mpiRand(&context->xa, k, prngAlgo, prngContext);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //The private value shall be less than p
    if(mpiComp(&context->xa, &context->params.p) >= 0)
@@ -144,7 +148,9 @@ error_t dhGenerateKeyPair(DhContext *context, const PrngAlgo *prngAlgo,
       error = mpiShiftRight(&context->xa, 1);
       //Any error to report?
       if(error)
+      {
          return error;
+      }
    }
 
    //Debug message
@@ -156,7 +162,9 @@ error_t dhGenerateKeyPair(DhContext *context, const PrngAlgo *prngAlgo,
       &context->params.p);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Debug message
    TRACE_DEBUG("  Public value:\r\n");
@@ -166,7 +174,9 @@ error_t dhGenerateKeyPair(DhContext *context, const PrngAlgo *prngAlgo,
    error = dhCheckPublicKey(context, &context->ya);
    //Weak public value?
    if(error)
+   {
       return error;
+   }
 
    //Public value successfully generated
    return NO_ERROR;
@@ -301,7 +311,9 @@ error_t dhComputeSharedSecret(DhContext *context, uint8_t *output,
 
    //Make sure that the output buffer is large enough
    if(outputSize < k)
+   {
       return ERROR_INVALID_LENGTH;
+   }
 
    //The multiple precision integer must be initialized before it can be used
    mpiInit(&z);
@@ -314,13 +326,17 @@ error_t dhComputeSharedSecret(DhContext *context, uint8_t *output,
          &context->params.p);
       //Any error to report?
       if(error)
+      {
          break;
+      }
 
       //Convert the resulting integer to an octet string
       error = mpiExport(&z, output, k, MPI_FORMAT_BIG_ENDIAN);
       //Conversion failed?
       if(error)
+      {
          break;
+      }
 
       //Length of the resulting shared secret
       *outputLen = k;
@@ -337,6 +353,18 @@ error_t dhComputeSharedSecret(DhContext *context, uint8_t *output,
 
    //Return status code
    return error;
+}
+
+
+/**
+ * @brief Erase private key
+ * @param[in] context Pointer to the Diffie-Hellman context
+ **/
+
+void dhErasePrivateKey(DhContext *context)
+{
+   //Destroy the ephemeral private key
+   mpiFree(&context->xa);
 }
 
 #endif

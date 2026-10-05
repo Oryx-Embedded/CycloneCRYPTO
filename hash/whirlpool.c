@@ -30,7 +30,7 @@
  * in length, and produces a message digest of 512 bits
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -38,6 +38,7 @@
 
 //Dependencies
 #include "core/crypto.h"
+#include "core/crypto_mem.h"
 #include "hash/whirlpool.h"
 
 //Check crypto library configuration
@@ -168,7 +169,8 @@ const HashAlgo whirlpoolHashAlgo =
    (HashAlgoInit) whirlpoolInit,
    (HashAlgoUpdate) whirlpoolUpdate,
    (HashAlgoFinal) whirlpoolFinal,
-   NULL
+   NULL,
+   (HashAlgoDeinit) whirlpoolDeinit
 };
 
 
@@ -190,17 +192,23 @@ error_t whirlpoolCompute(const void *data, size_t length, uint8_t *digest)
 
    //Check parameters
    if(data == NULL && length != 0)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    if(digest == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
 #if (CRYPTO_STATIC_MEM_SUPPORT == DISABLED)
    //Allocate a memory buffer to hold the Whirlpool context
    context = cryptoAllocMem(sizeof(WhirlpoolContext));
    //Failed to allocate memory?
    if(context == NULL)
+   {
       return ERROR_OUT_OF_MEMORY;
+   }
 #endif
 
    //Initialize the Whirlpool context
@@ -325,6 +333,18 @@ void whirlpoolFinal(WhirlpoolContext *context, uint8_t *digest)
    {
       STORE64BE(context->h[i], digest + i * 8);
    }
+}
+
+
+/**
+ * @brief Release Whirlpool context
+ * @param[in] context Pointer to the Whirlpool context
+ **/
+
+void whirlpoolDeinit(WhirlpoolContext *context)
+{
+   //Erase Whirlpool context
+   cryptoZeroizeMem(context, sizeof(WhirlpoolContext));
 }
 
 

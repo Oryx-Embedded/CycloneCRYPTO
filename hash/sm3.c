@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -33,6 +33,7 @@
 
 //Dependencies
 #include "core/crypto.h"
+#include "core/crypto_mem.h"
 #include "hash/sm3.h"
 
 //Check crypto library configuration
@@ -50,8 +51,8 @@
 #define P1(x) ((x) ^ ROL32(x, 15) ^ ROL32(x, 23))
 
 //Constants T_j
-#define TJ1 0x79CC4519
-#define TJ2 0x7A879D8A
+#define TJ1 0x79CC4519U
+#define TJ2 0x7A879D8AU
 
 //SM3 padding
 static const uint8_t padding[64] =
@@ -80,7 +81,8 @@ const HashAlgo sm3HashAlgo =
    (HashAlgoInit) sm3Init,
    (HashAlgoUpdate) sm3Update,
    (HashAlgoFinal) sm3Final,
-   NULL
+   NULL,
+   (HashAlgoDeinit) sm3Deinit
 };
 
 
@@ -102,17 +104,23 @@ __weak_func error_t sm3Compute(const void *data, size_t length, uint8_t *digest)
 
    //Check parameters
    if(data == NULL && length != 0)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    if(digest == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
 #if (CRYPTO_STATIC_MEM_SUPPORT == DISABLED)
    //Allocate a memory buffer to hold the SM3 context
    context = cryptoAllocMem(sizeof(Sm3Context));
    //Failed to allocate memory?
    if(context == NULL)
+   {
       return ERROR_OUT_OF_MEMORY;
+   }
 #endif
 
    //Initialize the SM3 context
@@ -239,6 +247,18 @@ __weak_func void sm3Final(Sm3Context *context, uint8_t *digest)
    {
       STORE32BE(context->h[i], digest + i * 4);
    }
+}
+
+
+/**
+ * @brief Release SM3 context
+ * @param[in] context Pointer to the SM3 context
+ **/
+
+void sm3Deinit(Sm3Context *context)
+{
+   //Erase SM3 context
+   cryptoZeroizeMem(context, sizeof(Sm3Context));
 }
 
 

@@ -30,7 +30,7 @@
  * revision 1, section 4
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -144,22 +144,30 @@ error_t oneStepKdfHash(const HashAlgo *hashAlgo, const uint8_t *z,
 
    //Check parameters
    if(hashAlgo == NULL || z == NULL || dk == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //The OtherInfo parameter is optional
    if(otherInfo == NULL && otherInfoLen != 0)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //The length of the derived keying material (L) must be a positive integer
    if(dkLen == 0)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
 #if (CRYPTO_STATIC_MEM_SUPPORT == DISABLED)
    //Allocate a memory buffer to hold the hash context
    hashContext = cryptoAllocMem(hashAlgo->contextSize);
    //Failed to allocate memory?
    if(hashContext == NULL)
+   {
       return ERROR_OUT_OF_MEMORY;
+   }
 #endif
 
    //Derive the keying material
@@ -214,6 +222,7 @@ error_t oneStepKdfHmac(const HashAlgo *hashAlgo, const uint8_t *z,
    size_t otherInfoLen, uint8_t *dk, size_t dkLen)
 {
 #if (HMAC_SUPPORT == ENABLED)
+   error_t error;
    size_t n;
    uint32_t i;
    uint8_t counter[4];
@@ -226,26 +235,36 @@ error_t oneStepKdfHmac(const HashAlgo *hashAlgo, const uint8_t *z,
 
    //Check parameters
    if(hashAlgo == NULL || z == NULL || dk == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //The salt parameter is optional
    if(salt == NULL && saltLen != 0)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //The OtherInfo parameter is optional
    if(otherInfo == NULL && otherInfoLen != 0)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //The length of the derived keying material (L) must be a positive integer
    if(dkLen == 0)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
 #if (CRYPTO_STATIC_MEM_SUPPORT == DISABLED)
    //Allocate a memory buffer to hold the HMAC context
    hmacContext = cryptoAllocMem(sizeof(HmacContext));
    //Failed to allocate memory?
    if(hmacContext == NULL)
+   {
       return ERROR_OUT_OF_MEMORY;
+   }
 #endif
 
    //If the salt value is omitted, then the default salt shall be used
@@ -253,32 +272,42 @@ error_t oneStepKdfHmac(const HashAlgo *hashAlgo, const uint8_t *z,
    {
       //The default salt shall be an all-zero byte string whose bit length
       //equals that specified as the bit length of an input block for the hash
-      //function
+      //function. HMAC pads the key with zeros up to the block size, so an
+      //empty key gives exactly the same result
       salt = defaultSalt;
-      saltLen = hashAlgo->blockSize;
+      saltLen = 0;
    }
 
+   //Initialize status code
+   error = NO_ERROR;
+
    //Derive the keying material
-   for(i = 1; dkLen > 0; i++)
+   for(i = 1; dkLen > 0 && !error; i++)
    {
-      //Encode the counter as a 32-bit big-endian string
-      STORE32BE(i, counter);
+      //Initialize HMAC calculation
+      error = hmacInit(hmacContext, hashAlgo, salt, saltLen);
 
-      //Compute H(counter || Z || OtherInfo)
-      hmacInit(hmacContext, hashAlgo, salt, saltLen);
-      hmacUpdate(hmacContext, counter, sizeof(uint32_t));
-      hmacUpdate(hmacContext, z, zLen);
-      hmacUpdate(hmacContext, otherInfo, otherInfoLen);
-      hmacFinal(hmacContext, digest);
+      //Check status code
+      if(!error)
+      {
+         //Encode the counter as a 32-bit big-endian string
+         STORE32BE(i, counter);
 
-      //Number of octets in the current block
-      n = MIN(dkLen, hashAlgo->digestSize);
-      //Save the resulting block
-      osMemcpy(dk, digest, n);
+         //Compute H(counter || Z || OtherInfo)
+         hmacUpdate(hmacContext, counter, sizeof(uint32_t));
+         hmacUpdate(hmacContext, z, zLen);
+         hmacUpdate(hmacContext, otherInfo, otherInfoLen);
+         hmacFinal(hmacContext, digest);
 
-      //Point to the next block
-      dk += n;
-      dkLen -= n;
+         //Number of octets in the current block
+         n = MIN(dkLen, hashAlgo->digestSize);
+         //Save the resulting block
+         osMemcpy(dk, digest, n);
+
+         //Point to the next block
+         dk += n;
+         dkLen -= n;
+      }
    }
 
 #if (CRYPTO_STATIC_MEM_SUPPORT == DISABLED)
@@ -286,8 +315,8 @@ error_t oneStepKdfHmac(const HashAlgo *hashAlgo, const uint8_t *z,
    cryptoFreeMem(hmacContext);
 #endif
 
-   //Successful processing
-   return NO_ERROR;
+   //Return status code
+   return error;
 #else
    //HMAC-based auxiliary function is not implemented
    return ERROR_NOT_IMPLEMENTED;
@@ -328,7 +357,9 @@ error_t oneStepKdfKmac(uint_t strength, size_t hLen, const uint8_t *z,
 
    //The KMAC variant must be either KMAC128 or KMAC256
    if(strength != 128 && strength != 256)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //H_outputBits shall either be set equal to the length (in bits) of the
    //secret keying material to be derived (L) or selected from the set {160,
@@ -341,26 +372,36 @@ error_t oneStepKdfKmac(uint_t strength, size_t hLen, const uint8_t *z,
 
    //Check parameters
    if(z == NULL || dk == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //The salt parameter is optional
    if(salt == NULL && saltLen != 0)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //The OtherInfo parameter is optional
    if(otherInfo == NULL && otherInfoLen != 0)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //The length of the derived keying material (L) must be a positive integer
    if(dkLen == 0)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
 #if (CRYPTO_STATIC_MEM_SUPPORT == DISABLED)
    //Allocate a memory buffer to hold the KMAC context
    kmacContext = cryptoAllocMem(sizeof(KmacContext));
    //Failed to allocate memory?
    if(kmacContext == NULL)
+   {
       return ERROR_OUT_OF_MEMORY;
+   }
 #endif
 
    //If the salt value is omitted, then the default salt shall be used

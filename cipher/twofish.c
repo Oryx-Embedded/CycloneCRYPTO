@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -33,6 +33,7 @@
 
 //Dependencies
 #include "core/crypto.h"
+#include "core/crypto_mem.h"
 #include "cipher/twofish.h"
 
 //Check crypto library configuration
@@ -260,11 +261,15 @@ error_t twofishInit(TwofishContext *context, const uint8_t *key, size_t keyLen)
 
    //Check parameters
    if(context == NULL || key == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Check the length of the key
    if(keyLen != 16 && keyLen != 24 && keyLen != 32)
+   {
       return ERROR_INVALID_KEY_LENGTH;
+   }
 
    //Let k = N / 64 where N is the length of the key, in bits
    k = keyLen / 8;
@@ -496,8 +501,8 @@ void twofishDecryptBlock(TwofishContext *context, const uint8_t *input,
 
 void twofishDeinit(TwofishContext *context)
 {
-   //Clear Twofish context
-   osMemset(context, 0, sizeof(TwofishContext));
+   //Erase Twofish context
+   cryptoZeroizeMem(context, sizeof(TwofishContext));
 }
 
 #endif

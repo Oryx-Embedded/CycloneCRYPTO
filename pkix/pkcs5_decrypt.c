@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -33,6 +33,7 @@
 
 //Dependencies
 #include "core/crypto.h"
+#include "core/crypto_mem.h"
 #include "pkix/pkcs5_common.h"
 #include "pkix/pkcs5_decrypt.h"
 #include "encoding/asn1.h"
@@ -110,7 +111,6 @@ error_t pkcs5DecryptPbes1(const X509AlgoId *encryptionAlgoId,
    uint8_t *plaintext, size_t *plaintextLen)
 {
    error_t error;
-   size_t i;
    size_t psLen;
    size_t passwordLen;
    uint8_t *k;
@@ -127,109 +127,113 @@ error_t pkcs5DecryptPbes1(const X509AlgoId *encryptionAlgoId,
 
    //Check the length of the encrypted data
    if(ciphertextLen == 0)
+   {
       return ERROR_DECRYPTION_FAILED;
+   }
 
    //Obtain the eight-octet salt S and the iteration count c
    error = pkcs5ParsePbes1Params(encryptionAlgoId->params.value,
       encryptionAlgoId->params.length, &pbes1Params);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Retrieve hash algorithm
    hashAlgo = pkcs5GetPbes1HashAlgo(encryptionAlgoId->oid.value,
       encryptionAlgoId->oid.length);
    //Invalid hash algorithm?
    if(hashAlgo == NULL)
+   {
       return ERROR_UNSUPPORTED_HASH_ALGO;
+   }
 
    //Retrieve cipher algorithm
    cipherAlgo = pkcs5GetPbes1CipherAlgo(encryptionAlgoId->oid.value,
       encryptionAlgoId->oid.length);
    //Invalid cipher algorithm?
    if(cipherAlgo == NULL)
+   {
       return ERROR_UNSUPPORTED_CIPHER_ALGO;
+   }
 
    //If the length in octets of the ciphertext C is not a multiple of eight,
    //output a decryption error and stop
    if((ciphertextLen % cipherAlgo->blockSize) != 0)
+   {
       return ERROR_DECRYPTION_FAILED;
+   }
 
    //Retrieve the length of the password
    passwordLen = osStrlen(password);
-
-   //Apply the PBKDF1 key derivation function to the password P, the salt S,
-   //and the iteration count c to produce a derived key DK of length 16 octets
-   error = pbkdf1(hashAlgo, (uint8_t *) password, passwordLen,
-      pbes1Params.salt.value, pbes1Params.salt.length,
-      pbes1Params.iterationCount, dk, 16);
-   //Any error to report?
-   if(error)
-      return error;
-
-   //Separate the derived key DK into an encryption key K consisting of the
-   //first eight octets of DK and an initialization vector IV consisting of
-   //the next eight octets
-   k = dk;
-   iv = dk + 8;
 
 #if (CRYPTO_STATIC_MEM_SUPPORT == DISABLED)
    //Allocate a memory buffer to hold the cipher context
    cipherContext = cryptoAllocMem(cipherAlgo->contextSize);
    //Failed to allocate memory?
    if(cipherContext == NULL)
+   {
       return ERROR_OUT_OF_MEMORY;
+   }
 #endif
 
-   //Load encryption key K
-   error = cipherAlgo->init(cipherContext, k, 8);
+   //Apply the PBKDF1 key derivation function to the password P, the salt S,
+   //and the iteration count c to produce a derived key DK of length 16 octets
+   error = pbkdf1(hashAlgo, (uint8_t *) password, passwordLen,
+      pbes1Params.salt.value, pbes1Params.salt.length,
+      pbes1Params.iterationCount, dk, 16);
 
    //Check status code
    if(!error)
    {
-      //Decrypt the ciphertext C with the underlying block cipher (DES or
-      //RC2) in CBC mode under the encryption key K with initialization
-      //vector IV to recover an encoded message EM
-      error = cbcDecrypt(cipherAlgo, cipherContext, iv, ciphertext,
-         plaintext, ciphertextLen);
+      //Separate the derived key DK into an encryption key K consisting of the
+      //first eight octets of DK and an initialization vector IV consisting of
+      //the next eight octets
+      k = dk;
+      iv = dk + 8;
+
+      //Load encryption key K
+      error = cipherAlgo->init(cipherContext, k, 8);
+
+      //Check status code
+      if(!error)
+      {
+         //Decrypt the ciphertext C with the underlying block cipher (DES or
+         //RC2) in CBC mode under the encryption key K with initialization
+         //vector IV to recover an encoded message EM
+         error = cbcDecrypt(cipherAlgo, cipherContext, iv, ciphertext,
+            plaintext, ciphertextLen);
+      }
+
+      //Erase cipher context
+      cipherAlgo->deinit(cipherContext);
    }
 
-   //Erase cipher context
-   cipherAlgo->deinit(cipherContext);
+   //Check status code
+   if(!error)
+   {
+      //Verify padding string
+      error = pkcs5VerifyPadding(plaintext, ciphertextLen, 8, &psLen);
+   }
+
+   //Check status code
+   if(!error)
+   {
+      //Strip padding bytes from the encoded message EM
+      *plaintextLen = ciphertextLen - psLen;
+   }
+
+   //Erase the derived key
+   cryptoZeroizeMem(dk, sizeof(dk));
 
 #if (CRYPTO_STATIC_MEM_SUPPORT == DISABLED)
    //Release previously allocated memory
    cryptoFreeMem(cipherContext);
 #endif
 
-   //Any error to report?
-   if(error)
-      return error;
-
-   //Retrieve the length of the padding string PS
-   psLen = plaintext[ciphertextLen - 1];
-
-   //Ensure that psLen is between 1 and 8
-   if(psLen < 1 || psLen > 8)
-      return ERROR_DECRYPTION_FAILED;
-
-   //Malformed padding?
-   if(psLen > ciphertextLen)
-      return ERROR_DECRYPTION_FAILED;
-
-   //Verify padding string
-   for(i = 0; i < psLen; i++)
-   {
-      //The padding string PS consists of psLen octets each with value psLen
-      if(plaintext[ciphertextLen - i - 1] != psLen)
-         return ERROR_DECRYPTION_FAILED;
-   }
-
-   //Strip padding bytes from the encoded message EM
-   *plaintextLen = ciphertextLen - psLen;
-
-   //Successful processing
-   return NO_ERROR;
+   //Return status code
+   return error;
 }
 
 
@@ -249,7 +253,6 @@ error_t pkcs5DecryptPbes2(const X509AlgoId *encryptionAlgoId,
    uint8_t *plaintext, size_t *plaintextLen)
 {
    error_t error;
-   size_t i;
    size_t dkLen;
    size_t psLen;
    size_t passwordLen;
@@ -266,7 +269,9 @@ error_t pkcs5DecryptPbes2(const X509AlgoId *encryptionAlgoId,
 
    //Check the length of the encrypted data
    if(ciphertextLen == 0)
+   {
       return ERROR_DECRYPTION_FAILED;
+   }
 
    //Obtain the salt S for the operation and the iteration count c for the
    //key derivation function
@@ -274,21 +279,27 @@ error_t pkcs5DecryptPbes2(const X509AlgoId *encryptionAlgoId,
       encryptionAlgoId->params.length, &pbes2Params);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Retrieve PRF hash algorithm
    hashAlgo = pkcs5GetPbes2HashAlgo(pbes2Params.keyDerivationFunc.prfAlgoId.value,
       pbes2Params.keyDerivationFunc.prfAlgoId.length);
    //Invalid hash algorithm?
    if(hashAlgo == NULL)
+   {
       return ERROR_UNSUPPORTED_HASH_ALGO;
+   }
 
    //Retrieve cipher algorithm
    cipherAlgo = pkcs5GetPbes2CipherAlgo(pbes2Params.encryptionScheme.oid.value,
       pbes2Params.encryptionScheme.oid.length);
    //Invalid cipher algorithm?
    if(cipherAlgo == NULL)
+   {
       return ERROR_UNSUPPORTED_CIPHER_ALGO;
+   }
 
    //Obtain the key length in octets, dkLen, for the derived key for the
    //underlying encryption scheme
@@ -296,16 +307,22 @@ error_t pkcs5DecryptPbes2(const X509AlgoId *encryptionAlgoId,
       pbes2Params.encryptionScheme.oid.length);
    //Invalid key length?
    if(dkLen == 0)
+   {
       return ERROR_UNSUPPORTED_CIPHER_ALGO;
+   }
 
    //If the length in octets of the ciphertext C is not a multiple of the block
    //size, output a decryption error and stop
    if((ciphertextLen % cipherAlgo->blockSize) != 0)
+   {
       return ERROR_DECRYPTION_FAILED;
+   }
 
    //Check the length of the IV
    if(pbes2Params.encryptionScheme.iv.length != cipherAlgo->blockSize)
+   {
       return ERROR_DECRYPTION_FAILED;
+   }
 
    //Copy initialization vector
    osMemcpy(iv, pbes2Params.encryptionScheme.iv.value, cipherAlgo->blockSize);
@@ -313,72 +330,67 @@ error_t pkcs5DecryptPbes2(const X509AlgoId *encryptionAlgoId,
    //Retrieve the length of the password
    passwordLen = osStrlen(password);
 
+#if (CRYPTO_STATIC_MEM_SUPPORT == DISABLED)
+   //Allocate a memory buffer to hold the cipher context
+   cipherContext = cryptoAllocMem(cipherAlgo->contextSize);
+   //Failed to allocate memory?
+   if(cipherContext == NULL)
+   {
+      return ERROR_OUT_OF_MEMORY;
+   }
+#endif
+
    //Apply the selected KDF function to the password P, the salt S, and the
    //iteration count c to produce a derived key DK of length dkLen octets
    error = pbkdf2(PBKDF2_TYPE_HMAC, hashAlgo, (uint8_t *) password,
       passwordLen, pbes2Params.keyDerivationFunc.salt.value,
       pbes2Params.keyDerivationFunc.salt.length,
       pbes2Params.keyDerivationFunc.iterationCount, dk, dkLen);
-   //Any error to report?
-   if(error)
-      return error;
-
-#if (CRYPTO_STATIC_MEM_SUPPORT == DISABLED)
-   //Allocate a memory buffer to hold the cipher context
-   cipherContext = cryptoAllocMem(cipherAlgo->contextSize);
-   //Failed to allocate memory?
-   if(cipherContext == NULL)
-      return ERROR_OUT_OF_MEMORY;
-#endif
-
-   //Load encryption key DK
-   error = cipherAlgo->init(cipherContext, dk, dkLen);
 
    //Check status code
    if(!error)
    {
-      //Decrypt the ciphertext C with the underlying encryption scheme
-      //under the derived key DK to recover a message M
-      error = cbcDecrypt(cipherAlgo, cipherContext, iv, ciphertext,
-         plaintext, ciphertextLen);
+      //Load encryption key DK
+      error = cipherAlgo->init(cipherContext, dk, dkLen);
+
+      //Check status code
+      if(!error)
+      {
+         //Decrypt the ciphertext C with the underlying encryption scheme
+         //under the derived key DK to recover a message M
+         error = cbcDecrypt(cipherAlgo, cipherContext, iv, ciphertext,
+            plaintext, ciphertextLen);
+      }
+
+      //Erase cipher context
+      cipherAlgo->deinit(cipherContext);
    }
 
-   //Erase cipher context
-   cipherAlgo->deinit(cipherContext);
+   //Check status code
+   if(!error)
+   {
+      //Verify padding string
+      error = pkcs5VerifyPadding(plaintext, ciphertextLen,
+         cipherAlgo->blockSize, &psLen);
+   }
+
+   //Check status code
+   if(!error)
+   {
+      //Strip padding bytes from the encoded message EM
+      *plaintextLen = ciphertextLen - psLen;
+   }
+
+   //Erase the derived key
+   cryptoZeroizeMem(dk, sizeof(dk));
 
 #if (CRYPTO_STATIC_MEM_SUPPORT == DISABLED)
    //Release previously allocated memory
    cryptoFreeMem(cipherContext);
 #endif
 
-   //Any error to report?
-   if(error)
-      return error;
-
-   //Retrieve the length of the padding string PS
-   psLen = plaintext[ciphertextLen - 1];
-
-   //Ensure that psLen is valid
-   if(psLen < 1 || psLen > cipherAlgo->blockSize)
-      return ERROR_DECRYPTION_FAILED;
-
-   //Malformed padding?
-   if(psLen > ciphertextLen)
-      return ERROR_DECRYPTION_FAILED;
-
-   //Verify padding string
-   for(i = 0; i < psLen; i++)
-   {
-      //The padding string PS consists of psLen octets each with value psLen
-      if(plaintext[ciphertextLen - i - 1] != psLen)
-         return ERROR_DECRYPTION_FAILED;
-   }
-
-   //Strip padding bytes from the encoded message EM
-   *plaintextLen = ciphertextLen - psLen;
-
-   //Successful processing
-   return NO_ERROR;
+   //Return status code
+   return error;
 }
 
 
@@ -401,7 +413,9 @@ error_t pkcs5ParsePbes1Params(const uint8_t *data, size_t length,
    error = asn1ReadSequence(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Point to the first field of the sequence
    data = tag.value;
@@ -411,11 +425,15 @@ error_t pkcs5ParsePbes1Params(const uint8_t *data, size_t length,
    error = asn1ReadOctetString(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //The salt must be an eight-octet string
    if(tag.length != 8)
+   {
       return ERROR_INVALID_SYNTAX;
+   }
 
    //Save salt value
    pbes1Params->salt.value = tag.value;
@@ -429,11 +447,16 @@ error_t pkcs5ParsePbes1Params(const uint8_t *data, size_t length,
    error = asn1ReadInt32(data, length, &tag, &value);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
-   //The iteration count must be a positive integer
-   if(value < 0)
-      return ERROR_INVALID_SYNTAX;
+   //The iteration count must be a positive integer. An upper bound is also
+   //enforced to limit the computation time
+   if(value < 0 || value > PKCS5_MAX_ITERATION_COUNT)
+   {
+      return ERROR_INVALID_PARAMETER;
+   }
 
    //Save iteration count
    pbes1Params->iterationCount = value;
@@ -462,7 +485,9 @@ error_t pkcs5ParsePbes2Params(const uint8_t *data, size_t length,
    error = asn1ReadSequence(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Point to the first field of the sequence
    data = tag.value;
@@ -475,7 +500,9 @@ error_t pkcs5ParsePbes2Params(const uint8_t *data, size_t length,
       &pbes2Params->keyDerivationFunc);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Point to the next field
    data += n;
@@ -488,7 +515,9 @@ error_t pkcs5ParsePbes2Params(const uint8_t *data, size_t length,
       &pbes2Params->encryptionScheme);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Successful processing
    return NO_ERROR;
@@ -514,7 +543,9 @@ error_t pkcs5ParseKeyDerivationFunc(const uint8_t *data, size_t length,
    error = asn1ReadSequence(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Save the total length of the sequence
    *totalLength = tag.totalLength;
@@ -527,7 +558,9 @@ error_t pkcs5ParseKeyDerivationFunc(const uint8_t *data, size_t length,
    error = asn1ReadOid(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Save algorithm identifier
    keyDerivationFunc->kdfAlgoId.value = tag.value;
@@ -548,7 +581,9 @@ error_t pkcs5ParseKeyDerivationFunc(const uint8_t *data, size_t length,
    error = pkcs5ParsePbkdf2Params(data, length, keyDerivationFunc);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Successful processing
    return NO_ERROR;
@@ -574,7 +609,9 @@ error_t pkcs5ParsePbkdf2Params(const uint8_t *data, size_t length,
    error = asn1ReadSequence(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Point to the first field of the sequence
    data = tag.value;
@@ -586,7 +623,9 @@ error_t pkcs5ParsePbkdf2Params(const uint8_t *data, size_t length,
    error = asn1ReadOctetString(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Save salt value
    keyDerivationFunc->salt.value = tag.value;
@@ -600,11 +639,16 @@ error_t pkcs5ParsePbkdf2Params(const uint8_t *data, size_t length,
    error = asn1ReadInt32(data, length, &tag, &value);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
-   //The iteration count must be a positive integer
-   if(value < 0)
-      return ERROR_INVALID_SYNTAX;
+   //The iteration count must be a positive integer. An upper bound is also
+   //enforced to limit the computation time
+   if(value < 0 || value > PKCS5_MAX_ITERATION_COUNT)
+   {
+      return ERROR_INVALID_PARAMETER;
+   }
 
    //Save iteration count
    keyDerivationFunc->iterationCount = value;
@@ -621,7 +665,9 @@ error_t pkcs5ParsePbkdf2Params(const uint8_t *data, size_t length,
    {
       //The key length must be a positive integer
       if(value < 0)
+      {
          return ERROR_INVALID_SYNTAX;
+      }
 
       //Save key length
       keyDerivationFunc->keyLen = value;
@@ -643,7 +689,9 @@ error_t pkcs5ParsePbkdf2Params(const uint8_t *data, size_t length,
       error = asn1ReadSequence(data, length, &tag);
       //Failed to decode ASN.1 tag?
       if(error)
+      {
          return error;
+      }
 
       //Point to the first field of the sequence
       data = tag.value;
@@ -653,7 +701,9 @@ error_t pkcs5ParsePbkdf2Params(const uint8_t *data, size_t length,
       error = asn1ReadOid(data, length, &tag);
       //Failed to decode ASN.1 tag?
       if(error)
+      {
          return error;
+      }
 
       //Save algorithm identifier
       keyDerivationFunc->prfAlgoId.value = tag.value;
@@ -662,7 +712,7 @@ error_t pkcs5ParsePbkdf2Params(const uint8_t *data, size_t length,
    else
    {
       //The default pseudorandom function is HMAC-SHA-1 (refer to RFC 8018,
-      //section A.2)
+      //appendix A.2)
       keyDerivationFunc->prfAlgoId.value = HMAC_WITH_SHA1_OID;
       keyDerivationFunc->prfAlgoId.length = sizeof(HMAC_WITH_SHA1_OID);
    }
@@ -691,7 +741,9 @@ error_t pkcs5ParseEncryptionScheme(const uint8_t *data, size_t length,
    error = asn1ReadSequence(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Save the total length of the sequence
    *totalLength = tag.totalLength;
@@ -704,7 +756,9 @@ error_t pkcs5ParseEncryptionScheme(const uint8_t *data, size_t length,
    error = asn1ReadOid(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Save algorithm identifier
    encryptionScheme->oid.value = tag.value;
@@ -720,7 +774,9 @@ error_t pkcs5ParseEncryptionScheme(const uint8_t *data, size_t length,
    error = asn1ReadOctetString(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Save initialization vector
    encryptionScheme->iv.value = tag.value;
@@ -728,6 +784,59 @@ error_t pkcs5ParseEncryptionScheme(const uint8_t *data, size_t length,
 
    //Successful processing
    return NO_ERROR;
+}
+
+
+/**
+ * @brief CBC padding verification (constant time)
+ * @param[in] data Pointer to the plaintext data
+ * @param[in] dataLen Length of the plaintext data
+ * @param[in] blockSize Block size of the underlying cipher algorithm
+ * @param[out] paddingLen Length of the padding string
+ * @return Error code
+ **/
+
+error_t pkcs5VerifyPadding(const uint8_t *data, size_t dataLen,
+   size_t blockSize, size_t *paddingLen)
+{
+   size_t i;
+   size_t n;
+   uint8_t b;
+   uint8_t mask;
+   uint32_t c;
+   uint32_t bad;
+
+   //The plaintext data must contain at least one block
+   if(dataLen < blockSize)
+   {
+      return ERROR_DECRYPTION_FAILED;
+   }
+
+   //Retrieve the length of the padding string
+   n = data[dataLen - 1];
+
+   //Ensure that length of the padding string is valid
+   bad = CRYPTO_TEST_LT_32(n, 1);
+   bad |= CRYPTO_TEST_GT_32(n, blockSize);
+   bad |= CRYPTO_TEST_GT_32(n, dataLen);
+
+   //Each byte in the padding data must be filled with the padding length value
+   for(i = 1; i < dataLen && i < blockSize; i++)
+   {
+      //Read current byte
+      b = data[dataLen - 1 - i];
+
+      //Verify that the padding string is correct
+      c = CRYPTO_TEST_LT_32(i, n);
+      mask = CRYPTO_SELECT_8(b, n, c);
+      bad |= CRYPTO_TEST_NEQ_8(b, mask);
+   }
+
+   //Save the length of the padding string
+   *paddingLen = CRYPTO_SELECT_32(n, 0, bad);
+
+   //Return status code
+   return (bad != 0) ? ERROR_DECRYPTION_FAILED : NO_ERROR;
 }
 
 #endif

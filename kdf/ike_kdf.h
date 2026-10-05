@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 #ifndef _IKE_KDF_H
@@ -78,6 +78,7 @@ error_t ikePrfInit(IkePrfContext *context, MacAlgo macAlgo,
 
 void ikePrfUpdate(IkePrfContext *context, const uint8_t *data, size_t dataLen);
 error_t ikePrfFinal(IkePrfContext *context, uint8_t *output, size_t outputLen);
+void ikePrfDeinit(IkePrfContext *context);
 
 //C++ guard
 #ifdef __cplusplus

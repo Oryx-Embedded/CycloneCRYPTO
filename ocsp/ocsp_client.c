@@ -33,7 +33,7 @@
  * - RFC 8954: Online Certificate Status Protocol (OCSP) Nonce Extension
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -64,7 +64,9 @@ error_t ocspClientInit(OcspClientContext *context)
 
    //Make sure the OCSP client context is valid
    if(context == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Debug message
    TRACE_INFO("Initializing OCSP client...\r\n");
@@ -76,7 +78,9 @@ error_t ocspClientInit(OcspClientContext *context)
    error = httpClientInit(&context->httpClientContext);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Initialize OCSP client state
    context->state = OCSP_CLIENT_STATE_DISCONNECTED;
@@ -85,6 +89,10 @@ error_t ocspClientInit(OcspClientContext *context)
    context->timeout = OCSP_CLIENT_DEFAULT_TIMEOUT;
    //Default URI
    osStrcpy(context->uri, "/");
+
+   //The validity period of OCSP responses and certificates is checked by
+   //default
+   context->validityCheck = TRUE;
 
    //Successful initialization
    return NO_ERROR;
@@ -105,7 +113,9 @@ error_t ocspClientRegisterTlsInitCallback(OcspClientContext *context,
 {
    //Make sure the OCSP client context is valid
    if(context == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Save callback function
    context->tlsInitCallback = callback;
@@ -130,7 +140,9 @@ error_t ocspClientSetPrng(OcspClientContext *context, const PrngAlgo *prngAlgo,
 {
    //Check parameters
    if(context == NULL || prngAlgo == NULL || prngContext == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //PRNG algorithm that will be used to generate nonces
    context->prngAlgo = prngAlgo;
@@ -153,10 +165,37 @@ error_t ocspClientSetTimeout(OcspClientContext *context, systime_t timeout)
 {
    //Make sure the OCSP client context is valid
    if(context == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Save timeout value
    context->timeout = timeout;
+
+   //Successful processing
+   return NO_ERROR;
+}
+
+
+/**
+ * @brief Enable or disable the validity period check
+ * @param[in] context Pointer to the OCSP client context
+ * @param[in] enable Specifies whether the validity period of OCSP responses
+ *   and certificates is checked
+ * @return Error code
+ **/
+
+error_t ocspClientEnableValidityCheck(OcspClientContext *context,
+   bool_t enable)
+{
+   //Make sure the OCSP client context is valid
+   if(context == NULL)
+   {
+      return ERROR_INVALID_PARAMETER;
+   }
+
+   //Enable or disable the validity period check
+   context->validityCheck = enable;
 
    //Successful processing
    return NO_ERROR;
@@ -174,11 +213,15 @@ error_t ocspClientSetHost(OcspClientContext *context, const char_t *host)
 {
    //Check parameters
    if(context == NULL || host == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Make sure the length of the host name is acceptable
    if(osStrlen(host) > OCSP_CLIENT_MAX_HOST_LEN)
+   {
       return ERROR_INVALID_LENGTH;
+   }
 
    //Save host name
    osStrcpy(context->serverName, host);
@@ -199,11 +242,15 @@ error_t ocspClientSetUri(OcspClientContext *context, const char_t *uri)
 {
    //Check parameters
    if(context == NULL || uri == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Make sure the length of the URI is acceptable
    if(osStrlen(uri) > OCSP_CLIENT_MAX_URI_LEN)
+   {
       return ERROR_INVALID_LENGTH;
+   }
 
    //Save the URI of the directory object
    osStrcpy(context->uri, uri);
@@ -224,7 +271,9 @@ error_t ocspClientBindToInterface(OcspClientContext *context,
 {
    //Make sure the OCSP client context is valid
    if(context == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Explicitly associate the OCSP client with the specified interface
    context->interface = interface;
@@ -249,7 +298,9 @@ error_t ocspClientConnect(OcspClientContext *context,
 
    //Make sure the OCSP client context is valid
    if(context == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Initialize status code
    error = NO_ERROR;
@@ -362,7 +413,9 @@ error_t ocspClientCreateRequest(OcspClientContext *context,
 
    //Check parameters
    if(context == NULL || cert == NULL || issuerCert == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Check OCSP client state
    if(context->state != OCSP_CLIENT_STATE_CONNECTED &&
@@ -378,14 +431,18 @@ error_t ocspClientCreateRequest(OcspClientContext *context,
    error = ocspClientGenerateNonce(context);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Format OCSP request
    error = ocspClientFormatRequest(context, cert, certLen, issuerCert,
       issuerCertLen);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Update OCSP client state
    context->state = OCSP_CLIENT_STATE_FORMAT_HEADER;
@@ -408,7 +465,9 @@ error_t ocspClientSendRequest(OcspClientContext *context)
 
    //Make sure the OCSP client context is valid
    if(context == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Initialize status code
    error = NO_ERROR;
@@ -593,15 +652,21 @@ error_t ocspClientValidateResponse(OcspClientContext *context,
 
    //Check parameters
    if(context == NULL || cert == NULL || issuerCert == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Check OCSP client state
    if(context->state != OCSP_CLIENT_STATE_VALIDATE_RESP)
+   {
       return ERROR_WRONG_STATE;
+   }
 
    //Check response status
    if(context->ocspResponse.responseStatus != OCSP_RESP_STATUS_SUCCESSFUL)
+   {
       return ERROR_UNEXPECTED_STATUS;
+   }
 
    //Initialize variables
    derCert = NULL;
@@ -645,14 +710,18 @@ error_t ocspClientValidateResponse(OcspClientContext *context,
             NULL);
          //Any error to report?
          if(error)
+         {
             break;
+         }
 
          //Parse X.509 certificate
          error = x509ParseCertificateEx(derCert, derCertLen, certInfo,
             &options);
          //Any error to report?
          if(error)
+         {
             break;
+         }
       }
       else
       {
@@ -660,13 +729,15 @@ error_t ocspClientValidateResponse(OcspClientContext *context,
          error = x509ParseCertificateEx(cert, certLen, certInfo, &options);
          //Any error to report?
          if(error)
+         {
             break;
+         }
       }
 
       //Allocate a memory buffer to store X.509 certificate info
       issuerCertInfo = cryptoAllocMem(sizeof(X509CertInfo));
       //Failed to allocate memory?
-      if(certInfo == NULL)
+      if(issuerCertInfo == NULL)
       {
          error = ERROR_OUT_OF_MEMORY;
          break;
@@ -682,7 +753,7 @@ error_t ocspClientValidateResponse(OcspClientContext *context,
          //Allocate a memory buffer to hold the DER-encoded certificate
          derIssuerCert = cryptoAllocMem(derIssuerCertLen);
          //Failed to allocate memory?
-         if(derCert == NULL)
+         if(derIssuerCert == NULL)
          {
             error = ERROR_OUT_OF_MEMORY;
             break;
@@ -693,14 +764,18 @@ error_t ocspClientValidateResponse(OcspClientContext *context,
             &derIssuerCertLen, NULL);
          //Any error to report?
          if(error)
+         {
             break;
+         }
 
          //Parse X.509 certificate
          error = x509ParseCertificateEx(derIssuerCert, derIssuerCertLen,
             issuerCertInfo, &options);
          //Any error to report?
          if(error)
+         {
             break;
+         }
       }
       else
       {
@@ -709,15 +784,20 @@ error_t ocspClientValidateResponse(OcspClientContext *context,
             issuerCertInfo, &options);
          //Any error to report?
          if(error)
+         {
             break;
+         }
       }
 
       //Validate OCSP response
       error = ocspValidateResponse(&context->ocspResponse, certInfo,
-         issuerCertInfo, context->nonce, context->nonceLen);
+         issuerCertInfo, context->nonce, context->nonceLen,
+         context->validityCheck);
       //Any error to report?
       if(error)
+      {
          break;
+      }
 
       //Update OCSP client state
       context->state = OCSP_CLIENT_STATE_RESP_VALIDATED;
@@ -859,7 +939,9 @@ error_t ocspClientDisconnect(OcspClientContext *context)
 
    //Make sure the OCSP client context is valid
    if(context == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Initialize status code
    error = NO_ERROR;
@@ -923,7 +1005,9 @@ error_t ocspClientClose(OcspClientContext *context)
 {
    //Make sure the OCSP client context is valid
    if(context == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Close HTTP connection
    httpClientClose(&context->httpClientContext);

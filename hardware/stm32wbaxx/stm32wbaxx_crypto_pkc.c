@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -465,7 +465,9 @@ error_t rsadp(const RsaPrivateKey *key, const Mpi *c, Mpi *m)
 
    //The ciphertext representative c shall be between 0 and n - 1
    if(mpiCompInt(c, 0) < 0 || mpiComp(c, &key->n) >= 0)
+   {
       return ERROR_OUT_OF_RANGE;
+   }
 
    //Use the Chinese remainder algorithm?
    if(mpiGetLength(&key->p) > 0 && mpiGetLength(&key->q) > 0 &&
@@ -648,7 +650,9 @@ error_t ecTwinMul(const EcCurve *curve, EcPoint3 *r, const uint32_t *d0,
    state = cryptoAllocMem(sizeof(EcState));
    //Failed to allocate memory?
    if(state == NULL)
+   {
       return ERROR_OUT_OF_MEMORY;
+   }
 #endif
 
    //Initialize working state
@@ -704,11 +708,15 @@ error_t ecdsaGenerateSignature(const PrngAlgo *prngAlgo, void *prngContext,
 
    //Check parameters
    if(privateKey == NULL || digest == NULL || signature == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Invalid elliptic curve?
    if(privateKey->curve == NULL)
+   {
       return ERROR_INVALID_ELLIPTIC_CURVE;
+   }
 
    //Get elliptic curve parameters
    curve = privateKey->curve;
@@ -720,7 +728,9 @@ error_t ecdsaGenerateSignature(const PrngAlgo *prngAlgo, void *prngContext,
 
    //Check the length of the operands
    if(modLen > PKA_MAX_EOS || orderLen > PKA_MAX_EOS)
+   {
       return ERROR_FAILURE;
+   }
 
    //Generate a random number k such as 0 < k < q - 1
    error = ecScalarRand(curve, k, prngAlgo, prngContext);
@@ -835,11 +845,15 @@ error_t ecdsaVerifySignature(const EcPublicKey *publicKey,
 
    //Check parameters
    if(publicKey == NULL || digest == NULL || signature == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Invalid elliptic curve?
    if(publicKey->curve == NULL)
+   {
       return ERROR_INVALID_ELLIPTIC_CURVE;
+   }
 
    //Verify that the public key is on the curve
    if(!ecIsPointAffine(publicKey->curve, &publicKey->q))
@@ -873,7 +887,9 @@ error_t ecdsaVerifySignature(const EcPublicKey *publicKey,
 
    //Check the length of the operands
    if(modLen > PKA_MAX_EOS || orderLen > PKA_MAX_EOS)
+   {
       return ERROR_FAILURE;
+   }
 
    //Acquire exclusive access to the PKA module
    osAcquireMutex(&stm32wbaxxCryptoMutex);

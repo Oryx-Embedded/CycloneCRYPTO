@@ -30,7 +30,7 @@
  * as output a 128-bit message digest of the input. Refer to RFC 1321
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -38,6 +38,7 @@
 
 //Dependencies
 #include "core/crypto.h"
+#include "core/crypto_mem.h"
 #include "hash/md5.h"
 
 //Check crypto library configuration
@@ -94,7 +95,8 @@ const HashAlgo md5HashAlgo =
    (HashAlgoInit) md5Init,
    (HashAlgoUpdate) md5Update,
    (HashAlgoFinal) md5Final,
-   (HashAlgoFinalRaw) md5FinalRaw
+   (HashAlgoFinalRaw) md5FinalRaw,
+   (HashAlgoDeinit) md5Deinit
 };
 
 
@@ -116,17 +118,23 @@ __weak_func error_t md5Compute(const void *data, size_t length, uint8_t *digest)
 
    //Check parameters
    if(data == NULL && length != 0)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    if(digest == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
 #if (CRYPTO_STATIC_MEM_SUPPORT == DISABLED)
    //Allocate a memory buffer to hold the MD5 context
    context = cryptoAllocMem(sizeof(Md5Context));
    //Failed to allocate memory?
    if(context == NULL)
+   {
       return ERROR_OUT_OF_MEMORY;
+   }
 #endif
 
    //Initialize the MD5 context
@@ -249,6 +257,18 @@ __weak_func void md5Final(Md5Context *context, uint8_t *digest)
    {
       STORE32LE(context->h[i], digest + i * 4);
    }
+}
+
+
+/**
+ * @brief Release MD5 context
+ * @param[in] context Pointer to the MD5 context
+ **/
+
+void md5Deinit(Md5Context *context)
+{
+   //Erase MD5 context
+   cryptoZeroizeMem(context, sizeof(Md5Context));
 }
 
 

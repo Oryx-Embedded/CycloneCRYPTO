@@ -31,7 +31,7 @@
  * built from cSHAKE128 and cSHAKE256, respectively
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -39,6 +39,7 @@
 
 //Dependencies
 #include "core/crypto.h"
+#include "core/crypto_mem.h"
 #include "mac/kmac.h"
 
 //Check crypto library configuration
@@ -78,14 +79,18 @@ error_t kmacCompute(uint_t strength, const void *key, size_t keyLen,
 
    //Check parameters
    if(data == NULL && dataLen != 0)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
 #if (CRYPTO_STATIC_MEM_SUPPORT == DISABLED)
    //Allocate a memory buffer to hold the KMAC context
    context = cryptoAllocMem(sizeof(KmacContext));
    //Failed to allocate memory?
    if(context == NULL)
+   {
       return ERROR_OUT_OF_MEMORY;
+   }
 #endif
 
    //Initialize the KMAC context
@@ -133,18 +138,24 @@ error_t kmacInit(KmacContext *context, uint_t strength, const void *key,
 
    //Make sure the KMAC context is valid
    if(context == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Make sure the supplied key is valid
    if(key == NULL && keyLen != 0)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Initialize cSHAKE context
    error = cshakeInit(&context->cshakeContext, strength, "KMAC", 4, custom,
       customLen);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //The rate of the underlying Keccak sponge function is 168 for KMAC128
    //and 136 for KMAC256
@@ -207,12 +218,16 @@ error_t kmacFinal(KmacContext *context, uint8_t *mac, size_t macLen)
 
    //Make sure the KMAC context is valid
    if(context == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //When the requested output length is zero, KMAC returns the empty string
    //as the output
    if(mac == NULL && macLen != 0)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Absorb the string representation of L
    cshakeRightEncode(macLen * 8, buffer, &n);
@@ -238,8 +253,11 @@ void kmacDeinit(KmacContext *context)
    //Make sure the KMAC context is valid
    if(context != NULL)
    {
-      //Clear KMAC context
-      osMemset(context, 0, sizeof(KmacContext));
+      //Release cSHAKE context
+      cshakeDeinit(&context->cshakeContext);
+
+      //Erase KMAC context
+      cryptoZeroizeMem(context, sizeof(KmacContext));
    }
 }
 

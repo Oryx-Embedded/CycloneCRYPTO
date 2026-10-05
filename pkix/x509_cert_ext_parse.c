@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -57,6 +57,7 @@ error_t x509ParseCertExtensions(const uint8_t *data, size_t length,
    size_t *totalLength, X509Extensions *extensions, const X509Options *options)
 {
    error_t error;
+   uint_t i;
    size_t n;
    Asn1Tag tag;
    X509Extension extension;
@@ -74,7 +75,9 @@ error_t x509ParseCertExtensions(const uint8_t *data, size_t length,
    error = asn1ReadTag(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Enforce encoding, class and type
    error = asn1CheckTag(&tag, TRUE, ASN1_CLASS_CONTEXT_SPECIFIC, 3);
@@ -97,7 +100,9 @@ error_t x509ParseCertExtensions(const uint8_t *data, size_t length,
    error = asn1ReadSequence(tag.value, tag.length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Raw contents of the ASN.1 sequence
    extensions->raw.value = tag.value;
@@ -108,13 +113,22 @@ error_t x509ParseCertExtensions(const uint8_t *data, size_t length,
    length = tag.length;
 
    //Loop through the extensions
-   while(length > 0)
+   for(i = 0; length > 0; i++)
    {
+      //Limit the number of extensions (the duplicate check below takes a time
+      //that is quadratic in the number of extensions)
+      if(i >= X509_MAX_EXTENSIONS)
+      {
+         return ERROR_INVALID_SYNTAX;
+      }
+
       //Each extension includes an OID and a value
       error = x509ParseExtension(data, length, &n, &extension);
       //Any error to report?
       if(error)
+      {
          return error;
+      }
 
       //Jump to the next extension
       data += n;
@@ -125,7 +139,9 @@ error_t x509ParseCertExtensions(const uint8_t *data, size_t length,
          extension.oid.length, data, length);
       //Duplicate extension found?
       if(error)
+      {
          return error;
+      }
 
       //Check extension identifier
       if(OID_COMP(extension.oid.value, extension.oid.length,
@@ -227,7 +243,9 @@ error_t x509ParseCertExtensions(const uint8_t *data, size_t length,
 
       //Any parsing error?
       if(error)
+      {
          return error;
+      }
    }
 
    //Check whether the NameConstraints extension is present
@@ -237,7 +255,9 @@ error_t x509ParseCertExtensions(const uint8_t *data, size_t length,
       //The NameConstraints extension, must be used only in a CA certificate
       //(refer to RFC 5280, section 4.2.1.10)
       if(!extensions->basicConstraints.cA)
+      {
          return ERROR_INVALID_SYNTAX;
+      }
    }
 
    //Successful processing
@@ -264,7 +284,9 @@ error_t x509ParseExtension(const uint8_t *data, size_t length,
    error = asn1ReadSequence(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Save the total length of the X.509 extension
    *totalLength = tag.totalLength;
@@ -277,7 +299,9 @@ error_t x509ParseExtension(const uint8_t *data, size_t length,
    error = asn1ReadOid(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Save the object identifier
    extension->oid.value = tag.value;
@@ -291,7 +315,9 @@ error_t x509ParseExtension(const uint8_t *data, size_t length,
    error = asn1ReadTag(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Enforce encoding, class and type
    error = asn1CheckTag(&tag, FALSE, ASN1_CLASS_UNIVERSAL, ASN1_TYPE_BOOLEAN);
@@ -301,7 +327,9 @@ error_t x509ParseExtension(const uint8_t *data, size_t length,
    {
       //Make sure the length of the boolean is valid
       if(tag.length != 1)
+      {
          return ERROR_INVALID_LENGTH;
+      }
 
       //Each extension in a certificate is designated as either critical
       //or non-critical
@@ -321,7 +349,9 @@ error_t x509ParseExtension(const uint8_t *data, size_t length,
    error = asn1ReadOctetString(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Save the value of the extension
    extension->data.value = tag.value;
@@ -358,7 +388,9 @@ error_t x509ParseBasicConstraints(bool_t critical, const uint8_t *data,
    error = asn1ReadSequence(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Point to the first item of the sequence
    data = tag.value;
@@ -372,7 +404,9 @@ error_t x509ParseBasicConstraints(bool_t critical, const uint8_t *data,
       error = asn1ReadTag(data, length, &tag);
       //Failed to decode ASN.1 tag?
       if(error)
+      {
          return error;
+      }
 
       //Enforce encoding, class and type
       error = asn1CheckTag(&tag, FALSE, ASN1_CLASS_UNIVERSAL, ASN1_TYPE_BOOLEAN);
@@ -382,7 +416,9 @@ error_t x509ParseBasicConstraints(bool_t critical, const uint8_t *data,
       {
          //Make sure the length of the boolean is valid
          if(tag.length != 1)
+         {
             return ERROR_INVALID_LENGTH;
+         }
 
          //Get boolean value
          basicConstraints->cA = tag.value[0] ? TRUE : FALSE;
@@ -400,17 +436,23 @@ error_t x509ParseBasicConstraints(bool_t critical, const uint8_t *data,
       error = asn1ReadInt32(data, length, &tag, &value);
       //Failed to decode ASN.1 tag?
       if(error)
+      {
          return error;
+      }
 
       //The pathLenConstraint field is meaningful only if the cA boolean is
       //asserted (refer to RFC 5280, section 4.2.1.9)
       if(!basicConstraints->cA)
+      {
          return ERROR_INVALID_SYNTAX;
+      }
 
       //Where it appears, the pathLenConstraint field must be greater than or
       //equal to zero (refer to RFC 5280, section 4.2.1.9)
       if(value < 0)
+      {
          return ERROR_INVALID_SYNTAX;
+      }
 
       //The pathLenConstraint field gives the maximum number of non-self-issued
       //intermediate certificates that may follow this certificate in a valid
@@ -447,18 +489,24 @@ error_t x509ParseNameConstraints(bool_t critical, const uint8_t *data,
    //Conforming CAs must mark the NameConstraints extension as critical (refer
    //to RFC 5280, section 4.2.1.10)
    if(!nameConstraints->critical)
+   {
       return ERROR_INVALID_SYNTAX;
+   }
 
    //The NameConstraints structure shall contain a valid sequence
    error = asn1ReadSequence(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Conforming CAs must not issue certificates where name constraints is an
    //empty sequence (refer to RFC 5280, section 4.2.1.10)
    if(tag.length == 0)
+   {
       return ERROR_INVALID_SYNTAX;
+   }
 
    //Point to the first item of the sequence
    data = tag.value;
@@ -473,15 +521,21 @@ error_t x509ParseNameConstraints(bool_t critical, const uint8_t *data,
       error = asn1ReadTag(data, length, &tag);
       //Failed to decode ASN.1 tag?
       if(error)
+      {
          return error;
+      }
 
       //Implicit tagging shall be used to encode the GeneralSubtrees field
       if(tag.objClass != ASN1_CLASS_CONTEXT_SPECIFIC)
+      {
          return ERROR_INVALID_CLASS;
+      }
 
       //The sequence cannot be empty (refer to RFC 5280, section 4.2.1.10)
       if(tag.length == 0)
+      {
          return ERROR_INVALID_SYNTAX;
+      }
 
       //Restrictions are defined in terms of permitted or excluded name subtrees
       if(tag.objType == 0)
@@ -490,7 +544,9 @@ error_t x509ParseNameConstraints(bool_t critical, const uint8_t *data,
          error = x509ParseGeneralSubtrees(tag.value, tag.length);
          //Any error to report?
          if(error)
+         {
             return error;
+         }
 
          //Raw contents of the ASN.1 sequence
          nameConstraints->permittedSubtrees.value = tag.value;
@@ -502,7 +558,9 @@ error_t x509ParseNameConstraints(bool_t critical, const uint8_t *data,
          error = x509ParseGeneralSubtrees(tag.value, tag.length);
          //Any error to report?
          if(error)
+         {
             return error;
+         }
 
          //Raw contents of the ASN.1 sequence
          nameConstraints->excludedSubtrees.value = tag.value;
@@ -545,12 +603,16 @@ error_t x509ParsePolicyConstraints(bool_t critical, const uint8_t *data,
    error = asn1ReadSequence(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Conforming CAs must not issue certificates where policy constraints is an
    //empty sequence (refer to RFC 5280, section 4.2.1.11)
    if(tag.length == 0)
+   {
       return ERROR_INVALID_SYNTAX;
+   }
 
    //Successful processing
    return NO_ERROR;
@@ -578,11 +640,15 @@ error_t x509ParsePolicyMappings(bool_t critical, const uint8_t *data,
    error = asn1ReadSequence(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //The sequence cannot be empty (refer to RFC 5280, section 4.2.1.5)
    if(tag.length == 0)
+   {
       return ERROR_INVALID_SYNTAX;
+   }
 
    //Successful processing
    return NO_ERROR;
@@ -634,23 +700,31 @@ error_t x509ParseKeyUsage(bool_t critical, const uint8_t *data,
    error = asn1ReadTag(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Enforce encoding, class and type
    error = asn1CheckTag(&tag, FALSE, ASN1_CLASS_UNIVERSAL,
       ASN1_TYPE_BIT_STRING);
    //Invalid tag?
    if(error)
+   {
       return error;
+   }
 
    //The bit string shall contain an initial octet which encodes the number
    //of unused bits in the final subsequent octet
    if(tag.length < 1)
+   {
       return ERROR_INVALID_SYNTAX;
+   }
 
    //Sanity check
    if(tag.value[0] >= 8)
+   {
       return ERROR_INVALID_SYNTAX;
+   }
 
    //Clear bit string
    keyUsage->bitmap = 0;
@@ -670,7 +744,9 @@ error_t x509ParseKeyUsage(bool_t critical, const uint8_t *data,
    //When the key usage extension appears in a certificate, at least one of
    //the bits must be set to 1 (refer to RFC 5280, section 4.2.1.3)
    if(keyUsage->bitmap == 0)
+   {
       return ERROR_INVALID_SYNTAX;
+   }
 
    //Successful processing
    return NO_ERROR;
@@ -702,11 +778,15 @@ error_t x509ParseExtendedKeyUsage(bool_t critical, const uint8_t *data,
    error = asn1ReadSequence(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //The sequence cannot be empty (refer to RFC 5280, section 4.2.1.12)
    if(tag.length == 0)
+   {
       return ERROR_INVALID_SYNTAX;
+   }
 
    //Point to the first item of the sequence
    data = tag.value;
@@ -720,7 +800,9 @@ error_t x509ParseExtendedKeyUsage(bool_t critical, const uint8_t *data,
       error = asn1ReadOid(data, length, &tag);
       //Failed to decode ASN.1 tag?
       if(error)
+      {
          return error;
+      }
 
       //anyExtendedKeyUsage?
       if(OID_COMP(tag.value, tag.length, X509_ANY_EXT_KEY_USAGE_OID) == 0)
@@ -828,6 +910,7 @@ error_t x509ParseExtendedKeyUsage(bool_t critical, const uint8_t *data,
       else
       {
          //Discard KeyPurposeId field
+         extKeyUsage->bitmap |= X509_EXT_KEY_USAGE_UNKNOWN;
       }
 
       //Next item
@@ -865,7 +948,9 @@ error_t x509ParseSubjectAltName(bool_t critical, const uint8_t *data,
    error = asn1ReadSequence(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Raw contents of the ASN.1 sequence
    subjectAltName->raw.value = tag.value;
@@ -906,7 +991,9 @@ error_t x509ParseSubjectKeyId(bool_t critical, const uint8_t *data,
    error = asn1ReadOctetString(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Save the subject key identifier
    subjectKeyId->value = tag.value;
@@ -942,7 +1029,9 @@ error_t x509ParseAuthKeyId(bool_t critical, const uint8_t *data,
    error = asn1ReadSequence(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Point to the first item of the sequence
    data = tag.value;
@@ -955,11 +1044,15 @@ error_t x509ParseAuthKeyId(bool_t critical, const uint8_t *data,
       error = asn1ReadTag(data, length, &tag);
       //Failed to decode ASN.1 tag?
       if(error)
+      {
          return error;
+      }
 
       //Implicit tagging shall be used to encode the item
       if(tag.objClass != ASN1_CLASS_CONTEXT_SPECIFIC)
+      {
          return ERROR_INVALID_CLASS;
+      }
 
       //keyIdentifier object found?
       if(tag.objType == 0)
@@ -1007,7 +1100,9 @@ error_t x509ParseCrlDistrPoints(bool_t critical, const uint8_t *data,
    error = asn1ReadSequence(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Raw contents of the ASN.1 sequence
    crlDistrPoints->raw.value = tag.value;
@@ -1024,7 +1119,9 @@ error_t x509ParseCrlDistrPoints(bool_t critical, const uint8_t *data,
       error = x509ParseDistrPoint(data, length, &n, &distrPoint);
       //Any error to report?
       if(error)
+      {
          return error;
+      }
 
       //Save distribution point
       if(i < X509_MAX_DISTR_POINTS)
@@ -1040,7 +1137,9 @@ error_t x509ParseCrlDistrPoints(bool_t critical, const uint8_t *data,
    //If the CRLDistributionPoints extension is present, the sequence must
    //contain at least one entry (refer to RFC 5280, section 4.2.1.13)
    if(i == 0)
+   {
       return ERROR_INVALID_SYNTAX;
+   }
 
    //Save the number of distribution points
    crlDistrPoints->numDistrPoints = MIN(i, X509_MAX_DISTR_POINTS);
@@ -1072,7 +1171,9 @@ error_t x509ParseDistrPoint(const uint8_t *data, size_t length,
    error = asn1ReadSequence(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Save the total length of the field
    *totalLength = tag.totalLength;
@@ -1088,11 +1189,15 @@ error_t x509ParseDistrPoint(const uint8_t *data, size_t length,
       error = asn1ReadTag(data, length, &tag);
       //Failed to decode ASN.1 tag?
       if(error)
+      {
          return error;
+      }
 
       //Implicit tagging shall be used to encode the item
       if(tag.objClass != ASN1_CLASS_CONTEXT_SPECIFIC)
+      {
          return ERROR_INVALID_CLASS;
+      }
 
       //A DistributionPoint consists of three fields, each of which is optional
       if(tag.objType == 0)
@@ -1122,7 +1227,9 @@ error_t x509ParseDistrPoint(const uint8_t *data, size_t length,
 
       //Any error to report?
       if(error)
+      {
          return error;
+      }
 
       //Next item
       data += tag.totalLength;
@@ -1152,11 +1259,15 @@ error_t x509ParseDistrPointName(const uint8_t *data, size_t length,
    error = asn1ReadTag(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Implicit tagging shall be used to encode the item
    if(tag.objClass != ASN1_CLASS_CONTEXT_SPECIFIC)
+   {
       return ERROR_INVALID_CLASS;
+   }
 
    //When the distributionPoint field is present, it contains either a
    //sequence of general names or a single value, nameRelativeToCRLIssuer
@@ -1202,7 +1313,9 @@ error_t x509ParseRelativeName(const uint8_t *data, size_t length,
    error = asn1ReadSequence(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Point to the first field of the sequence
    data = tag.value;
@@ -1212,7 +1325,9 @@ error_t x509ParseRelativeName(const uint8_t *data, size_t length,
    error = asn1ReadOid(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Save attribute type
    relativeName->oid.value = tag.value;
@@ -1226,7 +1341,9 @@ error_t x509ParseRelativeName(const uint8_t *data, size_t length,
    error = asn1ReadTag(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Save ASN.1 string type
    relativeName->type = tag.objType;
@@ -1254,11 +1371,15 @@ error_t x509ParseReasonFlags(const uint8_t *data, size_t length,
    //The bit string shall contain an initial octet which encodes the number
    //of unused bits in the final subsequent octet
    if(length < 1)
+   {
       return ERROR_INVALID_SYNTAX;
+   }
 
    //Sanity check
    if(data[0] >= 8)
+   {
       return ERROR_INVALID_SYNTAX;
+   }
 
    //Clear bit string
    *reasonFlags = 0;
@@ -1308,7 +1429,9 @@ error_t x509ParseAuthInfoAccess(bool_t critical, const uint8_t *data,
    error = asn1ReadSequence(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Raw contents of the ASN.1 sequence
    authInfoAccess->raw.value = tag.value;
@@ -1325,7 +1448,9 @@ error_t x509ParseAuthInfoAccess(bool_t critical, const uint8_t *data,
       error = x509ParseAccessDescription(data, length, &n, &accessDescription);
       //Any error to report?
       if(error)
+      {
          return error;
+      }
 
       //Save access description
       if(i < X509_MAX_ACCESS_DESCRIPTIONS)
@@ -1341,7 +1466,9 @@ error_t x509ParseAuthInfoAccess(bool_t critical, const uint8_t *data,
    //If the AuthorityInformationAccess extension is present, the sequence must
    //contain at least one entry (refer to RFC 5280, section 4.2.2.1)
    if(i == 0)
+   {
       return ERROR_INVALID_SYNTAX;
+   }
 
    //Save the number of access descriptions
    authInfoAccess->numAccessDescriptions = MIN(i, X509_MAX_ACCESS_DESCRIPTIONS);
@@ -1374,7 +1501,9 @@ error_t x509ParseAccessDescription(const uint8_t *data, size_t length,
    error = asn1ReadSequence(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Save the total length of the field
    *totalLength = tag.totalLength;
@@ -1387,7 +1516,9 @@ error_t x509ParseAccessDescription(const uint8_t *data, size_t length,
    error = asn1ReadOid(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //The type and format of the information are specified by the accessMethod
    //field (refer to RFC 5280, section 4.2.2.1)
@@ -1403,7 +1534,9 @@ error_t x509ParseAccessDescription(const uint8_t *data, size_t length,
       &accessDescription->accessLocation);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Point to the next field
    data += n;
@@ -1440,13 +1573,17 @@ error_t x509ParsePkixOcspNoCheck(bool_t critical, const uint8_t *data,
    error = asn1ReadTag(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Enforce encoding, class and type
    error = asn1CheckTag(&tag, FALSE, ASN1_CLASS_UNIVERSAL, ASN1_TYPE_NULL);
    //Invalid tag?
    if(error)
+   {
       return error;
+   }
 
    //The certificate contains a valid id-pkix-ocsp-nocheck extension
    pkixOcspNoCheck->present = TRUE;
@@ -1481,23 +1618,31 @@ error_t x509ParseNsCertType(bool_t critical, const uint8_t *data,
    error = asn1ReadTag(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Enforce encoding, class and type
    error = asn1CheckTag(&tag, FALSE, ASN1_CLASS_UNIVERSAL,
       ASN1_TYPE_BIT_STRING);
    //Invalid tag?
    if(error)
+   {
       return error;
+   }
 
    //The bit string shall contain an initial octet which encodes the number
    //of unused bits in the final subsequent octet
    if(tag.length < 1)
+   {
       return ERROR_INVALID_SYNTAX;
+   }
 
    //Sanity check
    if(tag.value[0] >= 8)
+   {
       return ERROR_INVALID_SYNTAX;
+   }
 
    //Clear bit string
    nsCertType->bitmap = 0;
@@ -1556,7 +1701,9 @@ error_t x509CheckDuplicateExtension(const uint8_t *oid, size_t oidLen,
       error = x509ParseExtension(data, length, &n, &extension);
       //Any error to report?
       if(error)
+      {
          return error;
+      }
 
       //A certificate must not include more than one instance of a particular
       //extension (refer to RFC 5280, section 4.2)

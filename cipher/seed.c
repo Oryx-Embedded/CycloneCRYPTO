@@ -29,7 +29,7 @@
  * SEED is a 128-bit symmetric key block cipher. Refer to RFC 4269
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -37,6 +37,7 @@
 
 //Dependencies
 #include "core/crypto.h"
+#include "core/crypto_mem.h"
 #include "cipher/seed.h"
 #include "debug.h"
 
@@ -250,11 +251,15 @@ error_t seedInit(SeedContext *context, const uint8_t *key, size_t keyLen)
 
    //Check parameters
    if(context == NULL || key == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Invalid key length?
    if(keyLen != 16)
+   {
       return ERROR_INVALID_KEY_LENGTH;
+   }
 
    //The 128-bit input key is divided into four 32-bit blocks
    key0 = LOAD32BE(key);
@@ -395,8 +400,8 @@ void seedDecryptBlock(SeedContext *context, const uint8_t *input,
 
 void seedDeinit(SeedContext *context)
 {
-   //Clear SEED context
-   osMemset(context, 0, sizeof(SeedContext));
+   //Erase SEED context
+   cryptoZeroizeMem(context, sizeof(SeedContext));
 }
 
 #endif

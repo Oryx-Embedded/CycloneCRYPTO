@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 #ifndef _ASCON_CXOF128_H
@@ -74,6 +74,8 @@ void asconCxof128Final(AsconCxof128Context *context);
 
 void asconCxof128Squeeze(AsconCxof128Context *context, uint8_t *output,
    size_t length);
+
+void asconCxof128Deinit(AsconCxof128Context *context);
 
 //C++ guard
 #ifdef __cplusplus

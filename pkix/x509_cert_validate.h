@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 #ifndef _X509_CERT_VALIDATE_H
@@ -43,6 +43,10 @@ extern "C" {
 //X.509 related functions
 error_t x509ValidateCertificate(const X509CertInfo *certInfo,
    const X509CertInfo *issuerCertInfo, uint_t pathLen);
+
+error_t x509ValidateCertificateEx(const X509CertInfo *certInfo,
+   const X509CertInfo *issuerCertInfo, uint_t pathLen,
+   const X509Options *options);
 
 error_t x509CheckSubjectName(const X509CertInfo *certInfo,
    const char_t *fqdn);

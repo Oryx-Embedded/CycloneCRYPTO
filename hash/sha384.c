@@ -30,7 +30,7 @@
  * of an electronic message. Refer to FIPS 180-4 for more details
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -65,8 +65,9 @@ const HashAlgo sha384HashAlgo =
    (defined(MIMXRT1170_CRYPTO_HASH_SUPPORT) && MIMXRT1170_CRYPTO_HASH_SUPPORT == ENABLED))
    NULL,
 #else
-   (HashAlgoFinalRaw) sha384FinalRaw
+   (HashAlgoFinalRaw) sha384FinalRaw,
 #endif
+   (HashAlgoDeinit) sha384Deinit
 };
 
 
@@ -88,17 +89,23 @@ __weak_func error_t sha384Compute(const void *data, size_t length, uint8_t *dige
 
    //Check parameters
    if(data == NULL && length != 0)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    if(digest == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
 #if (CRYPTO_STATIC_MEM_SUPPORT == DISABLED)
    //Allocate a memory buffer to hold the SHA-384 context
    context = cryptoAllocMem(sizeof(Sha384Context));
    //Failed to allocate memory?
    if(context == NULL)
+   {
       return ERROR_OUT_OF_MEMORY;
+   }
 #endif
 
    //Initialize the SHA-384 context
@@ -171,6 +178,18 @@ __weak_func void sha384Final(Sha384Context *context, uint8_t *digest)
 
    //Copy the resulting digest
    osMemcpy(digest, temp, SHA384_DIGEST_SIZE);
+}
+
+
+/**
+ * @brief Release SHA-384 context
+ * @param[in] context Pointer to the SHA-384 context
+ **/
+
+void sha384Deinit(Sha384Context *context)
+{
+   //Release SHA-512 context
+   sha512Deinit(context);
 }
 
 

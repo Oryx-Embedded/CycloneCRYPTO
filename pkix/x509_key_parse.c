@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -72,7 +72,9 @@ error_t x509ParseSubjectPublicKeyInfo(const uint8_t *data, size_t length,
    error = asn1ReadSequence(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Save the total length of the field
    *totalLength = tag.totalLength;
@@ -89,7 +91,9 @@ error_t x509ParseSubjectPublicKeyInfo(const uint8_t *data, size_t length,
    error = x509ParseAlgoId(data, length, &n, publicKeyInfo);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Point to the next field
    data += n;
@@ -99,19 +103,25 @@ error_t x509ParseSubjectPublicKeyInfo(const uint8_t *data, size_t length,
    error = asn1ReadTag(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Enforce encoding, class and type
    error = asn1CheckTag(&tag, FALSE, ASN1_CLASS_UNIVERSAL,
       ASN1_TYPE_BIT_STRING);
    //Invalid tag?
    if(error)
+   {
       return error;
+   }
 
    //The bit string shall contain an initial octet which encodes the number
    //of unused bits in the final subsequent octet
    if(tag.length < 1 || tag.value[0] != 0x00)
+   {
       return ERROR_FAILURE;
+   }
 
    //Point to the public key
    data = tag.value + 1;
@@ -242,7 +252,9 @@ error_t x509ParseAlgoId(const uint8_t *data, size_t length,
    error = asn1ReadSequence(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Save the total length of the field
    *totalLength = tag.totalLength;
@@ -255,7 +267,9 @@ error_t x509ParseAlgoId(const uint8_t *data, size_t length,
    error = asn1ReadOid(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Save the algorithm identifier
    publicKeyInfo->oid.value = tag.value;
@@ -384,7 +398,9 @@ error_t x509ParseRsaPublicKey(const uint8_t *data, size_t length,
    error = asn1ReadSequence(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Point to the first field
    data = tag.value;
@@ -394,13 +410,17 @@ error_t x509ParseRsaPublicKey(const uint8_t *data, size_t length,
    error = asn1ReadTag(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Enforce encoding, class and type
    error = asn1CheckTag(&tag, FALSE, ASN1_CLASS_UNIVERSAL, ASN1_TYPE_INTEGER);
    //Invalid tag?
    if(error)
+   {
       return error;
+   }
 
    //Save the modulus
    rsaPublicKey->n.value = tag.value;
@@ -414,13 +434,17 @@ error_t x509ParseRsaPublicKey(const uint8_t *data, size_t length,
    error = asn1ReadTag(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Enforce encoding, class and type
    error = asn1CheckTag(&tag, FALSE, ASN1_CLASS_UNIVERSAL, ASN1_TYPE_INTEGER);
    //Invalid tag?
    if(error)
+   {
       return error;
+   }
 
    //Save the public exponent
    rsaPublicKey->e.value = tag.value;
@@ -452,13 +476,17 @@ error_t x509ParseDsaPublicKey(const uint8_t *data, size_t length,
    error = asn1ReadTag(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Enforce encoding, class and type
    error = asn1CheckTag(&tag, FALSE, ASN1_CLASS_UNIVERSAL, ASN1_TYPE_INTEGER);
    //Invalid tag?
    if(error)
+   {
       return error;
+   }
 
    //Save the DSA public value
    dsaPublicKey->y.value = tag.value;
@@ -490,7 +518,9 @@ error_t x509ParseDsaParameters(const uint8_t *data, size_t length,
    error = asn1ReadSequence(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Point to the first field
    data = tag.value;
@@ -500,13 +530,17 @@ error_t x509ParseDsaParameters(const uint8_t *data, size_t length,
    error = asn1ReadTag(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Enforce encoding, class and type
    error = asn1CheckTag(&tag, FALSE, ASN1_CLASS_UNIVERSAL, ASN1_TYPE_INTEGER);
    //Invalid tag?
    if(error)
+   {
       return error;
+   }
 
    //Save the parameter p
    dsaParams->p.value = tag.value;
@@ -520,13 +554,17 @@ error_t x509ParseDsaParameters(const uint8_t *data, size_t length,
    error = asn1ReadTag(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Enforce encoding, class and type
    error = asn1CheckTag(&tag, FALSE, ASN1_CLASS_UNIVERSAL, ASN1_TYPE_INTEGER);
    //Invalid tag?
    if(error)
+   {
       return error;
+   }
 
    //Save the parameter q
    dsaParams->q.value = tag.value;
@@ -540,13 +578,17 @@ error_t x509ParseDsaParameters(const uint8_t *data, size_t length,
    error = asn1ReadTag(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Enforce encoding, class and type
    error = asn1CheckTag(&tag, FALSE, ASN1_CLASS_UNIVERSAL, ASN1_TYPE_INTEGER);
    //Invalid tag?
    if(error)
+   {
       return error;
+   }
 
    //Save the parameter g
    dsaParams->g.value = tag.value;
@@ -573,7 +615,9 @@ error_t x509ParseEcPublicKey(const uint8_t *data, size_t length,
 
    //Make sure the EC public key is valid
    if(length == 0)
+   {
       return ERROR_BAD_CERTIFICATE;
+   }
 
    //Save the EC public key
    ecPublicKey->q.value = data;
@@ -605,7 +649,9 @@ error_t x509ParseEcParameters(const uint8_t *data, size_t length,
    error = asn1ReadOid(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //The namedCurve field identifies all the required values for a particular
    //set of elliptic curve domain parameters to be represented by an object

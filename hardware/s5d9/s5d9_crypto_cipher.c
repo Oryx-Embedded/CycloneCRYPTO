@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -60,7 +60,9 @@ error_t des3Init(Des3Context *context, const uint8_t *key, size_t keyLen)
 {
    //Check parameters
    if(context == NULL || key == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Check key length
    if(keyLen == 8)
@@ -182,7 +184,9 @@ error_t aesInit(AesContext *context, const uint8_t *key, size_t keyLen)
 
    //Check parameters
    if(context == NULL || key == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Initialize status code
    status = SSP_SUCCESS;
@@ -1114,7 +1118,9 @@ error_t gcmInit(GcmContext *context, const CipherAlgo *cipherAlgo,
 
    //The SCE7 module only supports AES cipher algorithm
    if(cipherAlgo != AES_CIPHER_ALGO)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Save cipher algorithm context
    context->cipherAlgo = cipherAlgo;
@@ -1169,22 +1175,30 @@ error_t gcmEncrypt(GcmContext *context, const uint8_t *iv,
 
    //Make sure the GCM context is valid
    if(context == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //The length of the IV shall meet SP 800-38D requirements
    if(ivLen < 1)
+   {
       return ERROR_INVALID_LENGTH;
+   }
 
    //Check the length of the authentication tag
    if(tLen < 4 || tLen > 16)
+   {
       return ERROR_INVALID_LENGTH;
+   }
 
    //Point to the AES context
    aesContext = (AesContext *) context->cipherContext;
 
    //Check the length of the key
    if(aesContext->nr != 10 && aesContext->nr != 12 && aesContext->nr != 14)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Acquire exclusive access to the SCE7 module
    osAcquireMutex(&s5d9CryptoMutex);
@@ -1427,22 +1441,30 @@ error_t gcmDecrypt(GcmContext *context, const uint8_t *iv,
 
    ///Make sure the GCM context is valid
    if(context == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //The length of the IV shall meet SP 800-38D requirements
    if(ivLen < 1)
+   {
       return ERROR_INVALID_LENGTH;
+   }
 
    //Check the length of the authentication tag
    if(tLen < 4 || tLen > 16)
+   {
       return ERROR_INVALID_LENGTH;
+   }
 
    //Point to the AES context
    aesContext = (AesContext *) context->cipherContext;
 
    //Check the length of the key
    if(aesContext->nr != 10 && aesContext->nr != 12 && aesContext->nr != 14)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Acquire exclusive access to the SCE7 module
    osAcquireMutex(&s5d9CryptoMutex);

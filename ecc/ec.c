@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -33,6 +33,7 @@
 
 //Dependencies
 #include "core/crypto.h"
+#include "core/crypto_mem.h"
 #include "ecc/ec.h"
 #include "ecc/ec_misc.h"
 #include "debug.h"
@@ -68,7 +69,7 @@ void ecInitPublicKey(EcPublicKey *key)
 void ecFreePublicKey(EcPublicKey *key)
 {
    //Clear public key
-   osMemset(key, 0, sizeof(EcPublicKey));
+   cryptoZeroizeMem(key, sizeof(EcPublicKey));
 }
 
 
@@ -100,7 +101,7 @@ void ecInitPrivateKey(EcPrivateKey *key)
 void ecFreePrivateKey(EcPrivateKey *key)
 {
    //Clear private key
-   osMemset(key, 0, sizeof(EcPrivateKey));
+   cryptoZeroizeMem(key, sizeof(EcPrivateKey));
 }
 
 
@@ -179,7 +180,9 @@ error_t ecGeneratePrivateKey(const PrngAlgo *prngAlgo, void *prngContext,
    error = ecScalarRand(curve, privateKey->d, prngAlgo, prngContext);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Debug message
    TRACE_DEBUG("  Private key:\r\n");
@@ -206,11 +209,24 @@ error_t ecGeneratePublicKey(const EcPrivateKey *privateKey,
 
    //Check parameters
    if(privateKey == NULL || publicKey == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Invalid elliptic curve?
    if(privateKey->curve == NULL)
+   {
       return ERROR_INVALID_ELLIPTIC_CURVE;
+   }
+
+   //The private key d must be in the range [1, q - 2]. The value q - 1 is
+   //excluded since the scalar multiplication does not handle it
+   error = ecCheckPrivateKey(privateKey);
+   //Any error to report?
+   if(error)
+   {
+      return error;
+   }
 
    //Get the length of the modulus, in words
    pLen = (privateKey->curve->fieldSize + 31) / 32;
@@ -227,13 +243,17 @@ error_t ecGeneratePublicKey(const EcPrivateKey *privateKey,
       &publicKey->curve->g);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Convert the public key to affine representation
    error = ecAffinify(publicKey->curve, &q, &q);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Save the resulting EC public key
    ecScalarCopy(publicKey->q.x, q.x, pLen);
@@ -652,6 +672,48 @@ error_t ecExportPrivateKey(const EcPrivateKey *key, uint8_t *output,
 
 
 /**
+ * @brief Check the range of an EC private key
+ * @param[in] privateKey EC private key
+ * @return Error code
+ **/
+
+error_t ecCheckPrivateKey(const EcPrivateKey *privateKey)
+{
+   uint_t qLen;
+   uint32_t c;
+   uint32_t t[EC_MAX_ORDER_SIZE];
+
+   //Check parameters
+   if(privateKey == NULL)
+   {
+      return ERROR_INVALID_PARAMETER;
+   }
+
+   //Invalid elliptic curve?
+   if(privateKey->curve == NULL)
+   {
+      return ERROR_INVALID_ELLIPTIC_CURVE;
+   }
+
+   //Get the length of the order, in words
+   qLen = (privateKey->curve->orderSize + 31) / 32;
+
+   //Compute q - 1
+   ecScalarSubInt(t, privateKey->curve->q, 1, qLen);
+
+   //Check whether d < q - 1 and d != 0
+   c = ecScalarSub(t, privateKey->d, t, qLen);
+   c &= ecScalarTestNotEqualInt(privateKey->d, 0, qLen);
+
+   //Erase working state
+   cryptoZeroizeMem(t, sizeof(t));
+
+   //Return status code
+   return (c != 0) ? NO_ERROR : ERROR_INVALID_KEY;
+}
+
+
+/**
  * @brief Convert an octet string to an EC point
  * @param[in] curve Elliptic curve parameters
  * @param[out] r EC point resulting from the conversion
@@ -668,32 +730,42 @@ error_t ecImportPoint(const EcCurve *curve, EcPoint *r, const uint8_t *input,
 
    //Check parameters
    if(curve == NULL || r == NULL || input == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Get the length of the modulus, in bytes
    n = (curve->fieldSize + 7) / 8;
 
    //Check the length of the octet string
    if(length != (n * 2 + 1))
+   {
       return ERROR_ILLEGAL_PARAMETER;
+   }
 
    //Compressed point representation is not supported
    if(input[0] != EC_POINT_FORMAT_UNCOMPRESSED)
+   {
       return ERROR_ILLEGAL_PARAMETER;
+   }
 
    //Convert the x-coordinate to an integer
    error = ecScalarImport(r->x, EC_MAX_MODULUS_SIZE, input + 1, n,
       EC_SCALAR_FORMAT_BIG_ENDIAN);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Convert the y-coordinate to an integer
    error = ecScalarImport(r->y, EC_MAX_MODULUS_SIZE, input + n + 1, n,
       EC_SCALAR_FORMAT_BIG_ENDIAN);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Successful processing
    return NO_ERROR;
@@ -717,7 +789,9 @@ error_t ecExportPoint(const EcCurve *curve, const EcPoint *a, uint8_t *output,
 
    //Check parameters
    if(curve == NULL || a == NULL || written == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Get the length of the modulus, in bytes
    n = (curve->fieldSize + 7) / 8;
@@ -734,14 +808,18 @@ error_t ecExportPoint(const EcCurve *curve, const EcPoint *a, uint8_t *output,
          EC_SCALAR_FORMAT_BIG_ENDIAN);
       //Conversion failed?
       if(error)
+      {
          return error;
+      }
 
       //Convert the y-coordinate to an octet string
       error = ecScalarExport(a->y, (n + 3) / 4, output + n + 1, n,
          EC_SCALAR_FORMAT_BIG_ENDIAN);
       //Conversion failed?
       if(error)
+      {
          return error;
+      }
    }
 
    //Return the length of the octet string
@@ -1239,7 +1317,9 @@ __weak_func error_t ecMulFast(const EcCurve *curve, EcPoint3 *r,
    state = cryptoAllocMem(sizeof(EcMulFastState));
    //Failed to allocate memory?
    if(state == NULL)
+   {
       return ERROR_OUT_OF_MEMORY;
+   }
 #endif
 
    //Initialize working state
@@ -1330,7 +1410,7 @@ __weak_func error_t ecMulFast(const EcCurve *curve, EcPoint3 *r,
    }
 
    //Erase working state
-   osMemset(state, 0, sizeof(EcMulFastState));
+   cryptoZeroizeMem(state, sizeof(EcMulFastState));
 
 #if (CRYPTO_STATIC_MEM_SUPPORT == DISABLED)
    //Release working state
@@ -1346,7 +1426,7 @@ __weak_func error_t ecMulFast(const EcCurve *curve, EcPoint3 *r,
  * @brief Scalar multiplication (regular calculation)
  * @param[in] curve Elliptic curve parameters
  * @param[out] r Resulting point R = d.S
- * @param[in] d An integer d such as 0 <= d < q
+ * @param[in] d An integer d such as 0 <= d < q - 1
  * @param[in] s EC point
  * @return Error code
  **/
@@ -1368,7 +1448,9 @@ __weak_func error_t ecMulRegular(const EcCurve *curve, EcPoint3 *r,
    state = cryptoAllocMem(sizeof(EcMulRegularState));
    //Failed to allocate memory?
    if(state == NULL)
+   {
       return ERROR_OUT_OF_MEMORY;
+   }
 #endif
 
    //Initialize working state
@@ -1434,7 +1516,7 @@ __weak_func error_t ecMulRegular(const EcCurve *curve, EcPoint3 *r,
    ecScalarCopy(r->z, state->q.z, pLen);
 
    //Erase working state
-   osMemset(state, 0, sizeof(EcMulRegularState));
+   cryptoZeroizeMem(state, sizeof(EcMulRegularState));
 
 #if (CRYPTO_STATIC_MEM_SUPPORT == DISABLED)
    //Release working state
@@ -1483,7 +1565,9 @@ __weak_func error_t ecTwinMul(const EcCurve *curve, EcPoint3 *r,
    state = cryptoAllocMem(sizeof(EcTwinMulState));
    //Failed to allocate memory?
    if(state == NULL)
+   {
       return ERROR_OUT_OF_MEMORY;
+   }
 #endif
 
    //Initialize working state
@@ -1628,7 +1712,7 @@ __weak_func error_t ecTwinMul(const EcCurve *curve, EcPoint3 *r,
    }
 
    //Erase working state
-   osMemset(state, 0, sizeof(EcTwinMulState));
+   cryptoZeroizeMem(state, sizeof(EcTwinMulState));
 
 #if (CRYPTO_STATIC_MEM_SUPPORT == DISABLED)
    //Release working state

@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -61,7 +61,9 @@ error_t ocspParseResponse(const uint8_t *data, size_t length,
 
    //Check parameters
    if(data == NULL || response == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Debug message
    TRACE_DEBUG("OCSP response (%" PRIuSIZE " bytes):\r\n", length);
@@ -79,7 +81,9 @@ error_t ocspParseResponse(const uint8_t *data, size_t length,
    error = asn1ReadSequence(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Point to the first field of the sequence
    data = tag.value;
@@ -92,7 +96,9 @@ error_t ocspParseResponse(const uint8_t *data, size_t length,
       &response->responseStatus);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Point to the next field
    data += n;
@@ -135,18 +141,24 @@ error_t ocspParseResponseStatus(const uint8_t *data, size_t length,
    error = asn1ReadTag(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Enforce encoding, class and type
    error = asn1CheckTag(&tag, FALSE, ASN1_CLASS_UNIVERSAL,
       ASN1_TYPE_ENUMERATED);
    //Invalid tag?
    if(error)
+   {
       return error;
+   }
 
    //Check the length of the field
    if(tag.length != 1)
+   {
       return ERROR_INVALID_SYNTAX;
+   }
 
    //Save the total length of the field
    *totalLength = tag.totalLength;
@@ -177,19 +189,25 @@ error_t ocspParseResponseBytes(const uint8_t *data, size_t length,
    error = asn1ReadTag(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Enforce encoding, class and type
    error = asn1CheckTag(&tag, TRUE, ASN1_CLASS_CONTEXT_SPECIFIC, 0);
    //Invalid tag?
    if(error)
+   {
       return error;
+   }
 
    //Read the inner sequence
    error = asn1ReadSequence(tag.value, tag.length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Point to the first field of the sequence
    data = tag.value;
@@ -199,7 +217,9 @@ error_t ocspParseResponseBytes(const uint8_t *data, size_t length,
    error = asn1ReadOid(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Save the OID
    response->responseType.value = tag.value;
@@ -213,7 +233,9 @@ error_t ocspParseResponseBytes(const uint8_t *data, size_t length,
    error = asn1ReadOctetString(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Point to the first byte of the actual response
    data = tag.value;
@@ -263,7 +285,9 @@ error_t ocspParseBasicResponse(const uint8_t *data, size_t length,
    error = asn1ReadSequence(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Point to the first field of the sequence
    data = tag.value;
@@ -274,7 +298,9 @@ error_t ocspParseBasicResponse(const uint8_t *data, size_t length,
       &basicResponse->tbsResponseData);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Point to the next field
    data += n;
@@ -285,7 +311,9 @@ error_t ocspParseBasicResponse(const uint8_t *data, size_t length,
       &basicResponse->signatureAlgo);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Point to the next field
    data += n;
@@ -296,7 +324,9 @@ error_t ocspParseBasicResponse(const uint8_t *data, size_t length,
       &basicResponse->signature);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Point to the next field
    data += n;
@@ -311,7 +341,9 @@ error_t ocspParseBasicResponse(const uint8_t *data, size_t length,
       error = asn1ReadTag(data, length, &tag);
       //Failed to decode ASN.1 tag?
       if(error)
+      {
          return error;
+      }
 
       //Enforce encoding, class and type
       error = asn1CheckTag(&tag, TRUE, ASN1_CLASS_CONTEXT_SPECIFIC, 0);
@@ -323,7 +355,9 @@ error_t ocspParseBasicResponse(const uint8_t *data, size_t length,
          error = ocspParseCerts(tag.value, tag.length, &basicResponse->certs);
          //Any error to report?
          if(error)
+         {
             return error;
+         }
       }
    }
    else
@@ -356,7 +390,9 @@ error_t ocspParseTbsResponseData(const uint8_t *data, size_t length,
    error = asn1ReadSequence(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Save the total length of the field
    *totalLength = tag.totalLength;
@@ -374,12 +410,16 @@ error_t ocspParseTbsResponseData(const uint8_t *data, size_t length,
    error = ocspParseVersion(data, length, &n, &tbsResponseData->version);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //The version must be v1 for this version of the basic response syntax (refer
    //to RFC 6960, section 4.2.2.3)
    if(tbsResponseData->version != OCSP_VERSION_1)
+   {
       return ERROR_INVALID_VERSION;
+   }
 
    //Point to the next field
    data += n;
@@ -391,7 +431,9 @@ error_t ocspParseTbsResponseData(const uint8_t *data, size_t length,
       &tbsResponseData->responderId);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Point to the next field
    data += n;
@@ -401,7 +443,9 @@ error_t ocspParseTbsResponseData(const uint8_t *data, size_t length,
    error = x509ParseTime(data, length, &n, &tbsResponseData->producedAt);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Point to the next field
    data += n;
@@ -412,7 +456,9 @@ error_t ocspParseTbsResponseData(const uint8_t *data, size_t length,
    error = ocspParseResponses(data, length, &n, tbsResponseData);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Point to the next field
    data += n;
@@ -425,7 +471,9 @@ error_t ocspParseTbsResponseData(const uint8_t *data, size_t length,
       error = asn1ReadTag(data, length, &tag);
       //Failed to decode ASN.1 tag?
       if(error)
+      {
          return error;
+      }
 
       //Enforce encoding, class and type
       error = asn1CheckTag(&tag, TRUE, ASN1_CLASS_CONTEXT_SPECIFIC, 1);
@@ -439,7 +487,9 @@ error_t ocspParseTbsResponseData(const uint8_t *data, size_t length,
             &tbsResponseData->responseExtensions);
          //Any error to report?
          if(error)
+         {
             return error;
+         }
       }
    }
 
@@ -468,7 +518,9 @@ error_t ocspParseVersion(const uint8_t *data, size_t length,
    error = asn1ReadTag(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Enforce encoding, class and type
    error = asn1CheckTag(&tag, TRUE, ASN1_CLASS_CONTEXT_SPECIFIC, 0);
@@ -492,9 +544,17 @@ error_t ocspParseVersion(const uint8_t *data, size_t length,
    error = asn1ReadInt32(tag.value, tag.length, &tag, &value);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
-   //Save certificate version
+   //Check version
+   if(value < OCSP_VERSION_1)
+   {
+      return ERROR_INVALID_VERSION;
+   }
+
+   //Save version number
    *version = (OcspVersion) value;
 
    //Successful processing
@@ -522,11 +582,15 @@ error_t ocspParseResponderId(const uint8_t *data, size_t length,
    error = asn1ReadTag(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Enforce encoding, class and type
    if(!tag.constructed || tag.objClass != ASN1_CLASS_CONTEXT_SPECIFIC)
+   {
       return ERROR_INVALID_TAG;
+   }
 
    //Save the total length of the field
    *totalLength = tag.totalLength;
@@ -586,7 +650,9 @@ error_t ocspParseResponses(const uint8_t *data, size_t length,
    error = asn1ReadSequence(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Save the total length of the field
    *totalLength = tag.totalLength;
@@ -604,7 +670,9 @@ error_t ocspParseResponses(const uint8_t *data, size_t length,
          &tbsResponseData->responses[i]);
       //Any error to report?
       if(error)
+      {
          return error;
+      }
 
       //Point to the next response
       data += n;
@@ -639,7 +707,9 @@ error_t ocspParseSingleResponse(const uint8_t *data, size_t length,
    error = asn1ReadSequence(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Save the total length of the field
    *totalLength = tag.totalLength;
@@ -653,7 +723,9 @@ error_t ocspParseSingleResponse(const uint8_t *data, size_t length,
    error = ocspParseCertId(data, length, &n, &singleResponse->certId);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Point to the next field
    data += n;
@@ -664,7 +736,9 @@ error_t ocspParseSingleResponse(const uint8_t *data, size_t length,
    error = ocspParseCertStatus(data, length, &n, singleResponse);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Point to the next field
    data += n;
@@ -675,7 +749,9 @@ error_t ocspParseSingleResponse(const uint8_t *data, size_t length,
    error = x509ParseTime(data, length, &n, &singleResponse->thisUpdate);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Point to the next field
    data += n;
@@ -688,7 +764,9 @@ error_t ocspParseSingleResponse(const uint8_t *data, size_t length,
       error = asn1ReadTag(data, length, &tag);
       //Failed to decode ASN.1 tag?
       if(error)
+      {
          return error;
+      }
 
       //Enforce encoding, class and type
       error = asn1CheckTag(&tag, TRUE, ASN1_CLASS_CONTEXT_SPECIFIC, 0);
@@ -702,7 +780,9 @@ error_t ocspParseSingleResponse(const uint8_t *data, size_t length,
             &singleResponse->nextUpdate);
          //Any error to report?
          if(error)
+         {
             return error;
+         }
 
          //Point to the next field
          data += tag.totalLength;
@@ -717,7 +797,9 @@ error_t ocspParseSingleResponse(const uint8_t *data, size_t length,
       error = asn1ReadTag(data, length, &tag);
       //Failed to decode ASN.1 tag?
       if(error)
+      {
          return error;
+      }
 
       //Enforce encoding, class and type
       error = asn1CheckTag(&tag, TRUE, ASN1_CLASS_CONTEXT_SPECIFIC, 1);
@@ -731,7 +813,9 @@ error_t ocspParseSingleResponse(const uint8_t *data, size_t length,
             &singleResponse->singleExtensions);
          //Any error to report?
          if(error)
+         {
             return error;
+         }
       }
    }
 
@@ -760,7 +844,9 @@ error_t ocspParseCertId(const uint8_t *data, size_t length,
    error = asn1ReadSequence(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Save the total length of the field
    *totalLength = tag.totalLength;
@@ -773,7 +859,9 @@ error_t ocspParseCertId(const uint8_t *data, size_t length,
    error = ocspParseHashAlgo(data, length, &n, certId);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Point to the next field
    data += n;
@@ -783,7 +871,9 @@ error_t ocspParseCertId(const uint8_t *data, size_t length,
    error = asn1ReadOctetString(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Save the hash of the issuer's distinguished name (DN)
    certId->issuerNameHash.value = tag.value;
@@ -797,7 +887,9 @@ error_t ocspParseCertId(const uint8_t *data, size_t length,
    error = asn1ReadOctetString(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Save the hash of the issuer's public key
    certId->issuerKeyHash.value = tag.value;
@@ -811,14 +903,18 @@ error_t ocspParseCertId(const uint8_t *data, size_t length,
    error = asn1ReadTag(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Enforce encoding, class and type
    error = asn1CheckTag(&tag, FALSE, ASN1_CLASS_UNIVERSAL,
       ASN1_TYPE_INTEGER);
    //Invalid tag?
    if(error)
+   {
       return error;
+   }
 
    //Save serial number
    certId->serialNumber.value = tag.value;
@@ -848,7 +944,9 @@ error_t ocspParseHashAlgo(const uint8_t *data, size_t length,
    error = asn1ReadSequence(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Save the total length of the field
    *totalLength = tag.totalLength;
@@ -861,7 +959,9 @@ error_t ocspParseHashAlgo(const uint8_t *data, size_t length,
    error = asn1ReadOid(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Save hash algorithm OID
    certId->hashAlgo.value = tag.value;
@@ -891,11 +991,15 @@ error_t ocspParseCertStatus(const uint8_t *data, size_t length,
    error = asn1ReadTag(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Enforce encoding, class and type
    if(tag.objClass != ASN1_CLASS_CONTEXT_SPECIFIC)
+   {
       return ERROR_INVALID_TAG;
+   }
 
    //Save the total length of the field
    *totalLength = tag.totalLength;
@@ -955,7 +1059,9 @@ error_t ocspParseRevokedInfo(const uint8_t *data, size_t length,
    error = x509ParseTime(data, length, &n, &revokedInfo->revocationTime);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Point to the next field
    data += n;
@@ -968,7 +1074,9 @@ error_t ocspParseRevokedInfo(const uint8_t *data, size_t length,
       error = asn1ReadTag(data, length, &tag);
       //Failed to decode ASN.1 tag?
       if(error)
+      {
          return error;
+      }
 
       //Enforce encoding, class and type
       error = asn1CheckTag(&tag, TRUE, ASN1_CLASS_CONTEXT_SPECIFIC, 0);
@@ -982,7 +1090,9 @@ error_t ocspParseRevokedInfo(const uint8_t *data, size_t length,
             &revokedInfo->revocationReason);
          //Any error to report?
          if(error)
+         {
             return error;
+         }
       }
    }
 
@@ -1009,18 +1119,24 @@ error_t ocspParseRevocationReason(const uint8_t *data, size_t length,
    error = asn1ReadTag(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Enforce encoding, class and type
    error = asn1CheckTag(&tag, FALSE, ASN1_CLASS_UNIVERSAL,
       ASN1_TYPE_ENUMERATED);
    //Invalid tag?
    if(error)
+   {
       return error;
+   }
 
    //Check the length of the field
    if(tag.length != 1)
+   {
       return ERROR_INVALID_SYNTAX;
+   }
 
    //Parse RevocationReason field indicates the reason why the certificate
    //was revoked
@@ -1049,7 +1165,9 @@ error_t ocspParseCerts(const uint8_t *data, size_t length,
    error = asn1ReadSequence(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Raw contents of the ASN.1 sequence
    certs->raw.value = tag.value;
@@ -1080,7 +1198,9 @@ error_t ocspParseResponseExtensions(const uint8_t *data, size_t length,
    error = asn1ReadSequence(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Raw contents of the ASN.1 sequence
    responseExtensions->raw.value = tag.value;
@@ -1098,7 +1218,9 @@ error_t ocspParseResponseExtensions(const uint8_t *data, size_t length,
       error = x509ParseExtension(data, length, &n, &extension);
       //Any error to report?
       if(error)
+      {
          return error;
+      }
 
       //Jump to the next extension
       data += n;
@@ -1109,7 +1231,9 @@ error_t ocspParseResponseExtensions(const uint8_t *data, size_t length,
          extension.oid.length, data, length);
       //Duplicate extension found?
       if(error)
+      {
          return error;
+      }
 
       //Check extension identifier
       if(OID_COMP(extension.oid.value, extension.oid.length,
@@ -1133,7 +1257,9 @@ error_t ocspParseResponseExtensions(const uint8_t *data, size_t length,
 
       //Any parsing error?
       if(error)
+      {
          return error;
+      }
    }
 
    //Successful processing
@@ -1161,7 +1287,9 @@ error_t ocspParseSingleExtensions(const uint8_t *data, size_t length,
    error = asn1ReadSequence(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Raw contents of the ASN.1 sequence
    singleExtensions->raw.value = tag.value;
@@ -1179,7 +1307,9 @@ error_t ocspParseSingleExtensions(const uint8_t *data, size_t length,
       error = x509ParseExtension(data, length, &n, &extension);
       //Any error to report?
       if(error)
+      {
          return error;
+      }
 
       //Jump to the next extension
       data += n;
@@ -1190,7 +1320,9 @@ error_t ocspParseSingleExtensions(const uint8_t *data, size_t length,
          extension.oid.length, data, length);
       //Duplicate extension found?
       if(error)
+      {
          return error;
+      }
 
       //Unrecognized extensions must be ignored, unless they have the critical
       //flag set and are not understood refer to RFC 6960, section 4.1.2)
@@ -1225,7 +1357,9 @@ error_t ocspParseNonceExtension(bool_t critical, const uint8_t *data,
    error = asn1ReadOctetString(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Save the nonce
    nonce->value = tag.value;

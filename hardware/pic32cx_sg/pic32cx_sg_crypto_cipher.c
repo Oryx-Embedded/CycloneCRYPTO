@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -224,7 +224,9 @@ error_t aesInit(AesContext *context, const uint8_t *key, size_t keyLen)
 {
    //Check parameters
    if(context == NULL || key == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Check the length of the key
    if(keyLen == 16)
@@ -1344,7 +1346,7 @@ void gcmGenerateTag(AesContext *context, const uint32_t *j, size_t aadLen,
    aesProcessDataBlock((uint8_t *) buffer, (uint8_t *) buffer);
 
    //Copy the resulting value
-   memcpy(tag, buffer, 16);
+   osMemcpy(tag, buffer, 16);
 
    //Perform software reset
    AES_REGS->AES_CTRLA = AES_CTRLA_SWRST_Msk;
@@ -1368,11 +1370,15 @@ error_t gcmInit(GcmContext *context, const CipherAlgo *cipherAlgo,
 {
    //Check parameters
    if(context == NULL || cipherContext == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //The CRYP module only supports AES cipher algorithm
    if(cipherAlgo != AES_CIPHER_ALGO)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Save cipher algorithm context
    context->cipherAlgo = cipherAlgo;
@@ -1407,15 +1413,21 @@ error_t gcmEncrypt(GcmContext *context, const uint8_t *iv,
 
    //Make sure the GCM context is valid
    if(context == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //The length of the IV shall meet SP 800-38D requirements
    if(ivLen < 1)
+   {
       return ERROR_INVALID_LENGTH;
+   }
 
    //Check the length of the authentication tag
    if(tLen < 4 || tLen > 16)
+   {
       return ERROR_INVALID_LENGTH;
+   }
 
    //Acquire exclusive access to the AES module
    osAcquireMutex(&pic32cxsgCryptoMutex);
@@ -1465,15 +1477,21 @@ error_t gcmDecrypt(GcmContext *context, const uint8_t *iv,
 
    //Make sure the GCM context is valid
    if(context == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //The length of the IV shall meet SP 800-38D requirements
    if(ivLen < 1)
+   {
       return ERROR_INVALID_LENGTH;
+   }
 
    //Check the length of the authentication tag
    if(tLen < 4 || tLen > 16)
+   {
       return ERROR_INVALID_LENGTH;
+   }
 
    //Acquire exclusive access to the AES module
    osAcquireMutex(&pic32cxsgCryptoMutex);

@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 #ifndef _ECDH_H
@@ -83,6 +83,8 @@ error_t ecdhCheckPublicKey(EcdhContext *context, const EcPublicKey *publicKey);
 
 error_t ecdhComputeSharedSecret(EcdhContext *context, uint8_t *output,
    size_t outputSize, size_t *outputLen);
+
+void ecdhErasePrivateKey(EcdhContext *context);
 
 //C++ guard
 #ifdef __cplusplus

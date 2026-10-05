@@ -31,7 +31,7 @@
  * supports 256 bits of security strength. Refer to FIPS 202 for more details
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -62,7 +62,8 @@ const XofAlgo shake128XofAlgo =
    (XofAlgoInitEx) NULL,
    (XofAlgoAbsorb) shakeAbsorb,
    (XofAlgoFinal) shakeFinal,
-   (XofAlgoSqueeze) shakeSqueeze
+   (XofAlgoSqueeze) shakeSqueeze,
+   (XofAlgoDeinit) shakeDeinit
 };
 
 //Common interface for XOF algorithms (SHAKE256)
@@ -78,7 +79,8 @@ const XofAlgo shake256XofAlgo =
    (XofAlgoInitEx) NULL,
    (XofAlgoAbsorb) shakeAbsorb,
    (XofAlgoFinal) shakeFinal,
-   (XofAlgoSqueeze) shakeSqueeze
+   (XofAlgoSqueeze) shakeSqueeze,
+   (XofAlgoDeinit) shakeDeinit
 };
 
 
@@ -105,17 +107,23 @@ error_t shakeCompute(uint_t strength, const void *input, size_t inputLen,
 
    //Check parameters
    if(input == NULL && inputLen != 0)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    if(output == NULL && outputLen != 0)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
 #if (CRYPTO_STATIC_MEM_SUPPORT == DISABLED)
    //Allocate a memory buffer to hold the SHAKE context
    context = cryptoAllocMem(sizeof(ShakeContext));
    //Failed to allocate memory?
    if(context == NULL)
+   {
       return ERROR_OUT_OF_MEMORY;
+   }
 #endif
 
    //Initialize the SHAKE context
@@ -268,6 +276,18 @@ void shakeSqueeze(ShakeContext *context, uint8_t *output, size_t length)
 {
    //Extract data from the squeezing phase
    keccakSqueeze(&context->keccakContext, output, length);
+}
+
+
+/**
+ * @brief Release SHAKE context
+ * @param[in] context Pointer to the SHAKE context
+ **/
+
+void shakeDeinit(ShakeContext *context)
+{
+   //Release Keccak context
+   keccakDeinit(&context->keccakContext);
 }
 
 #endif

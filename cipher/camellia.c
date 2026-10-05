@@ -30,7 +30,7 @@
  * blocks of 128 bits under control of a 128/192/256-bit secret key
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -38,6 +38,7 @@
 
 //Dependencies
 #include "core/crypto.h"
+#include "core/crypto_mem.h"
 #include "cipher/camellia.h"
 #include "debug.h"
 
@@ -321,7 +322,9 @@ error_t camelliaInit(CamelliaContext *context, const uint8_t *key,
 
    //Check parameters
    if(context == NULL || key == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Check the length of the key
    if(keyLen == 16)
@@ -613,8 +616,8 @@ void camelliaDecryptBlock(CamelliaContext *context, const uint8_t *input,
 
 void camelliaDeinit(CamelliaContext *context)
 {
-   //Clear Camellia context
-   osMemset(context, 0, sizeof(CamelliaContext));
+   //Erase Camellia context
+   cryptoZeroizeMem(context, sizeof(CamelliaContext));
 }
 
 #endif

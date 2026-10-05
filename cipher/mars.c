@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -33,6 +33,7 @@
 
 //Dependencies
 #include "core/crypto.h"
+#include "core/crypto_mem.h"
 #include "cipher/mars.h"
 
 //Check crypto library configuration
@@ -238,11 +239,15 @@ error_t marsInit(MarsContext *context, const uint8_t *key, size_t keyLen)
 
    //Check parameters
    if(context == NULL || key == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //MARS has a variable key size from 128 to 448 bits in 32-bit increments
    if(keyLen < 16 || keyLen > 56 || (keyLen % 4) != 0)
+   {
       return ERROR_INVALID_KEY_LENGTH;
+   }
 
    //Determine the number of 32-bit words in the key
    n = keyLen / 4;
@@ -505,8 +510,8 @@ void marsDecryptBlock(MarsContext *context, const uint8_t *input,
 
 void marsDeinit(MarsContext *context)
 {
-   //Clear MARS context
-   osMemset(context, 0, sizeof(MarsContext));
+   //Erase MARS context
+   cryptoZeroizeMem(context, sizeof(MarsContext));
 }
 
 #endif

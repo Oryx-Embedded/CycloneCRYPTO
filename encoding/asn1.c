@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -51,103 +51,125 @@
 
 error_t asn1ReadTag(const uint8_t *data, size_t length, Asn1Tag *tag)
 {
-   uint_t i;
-   uint_t n;
+   size_t i;
+   size_t n;
 
    //Make sure the identifier octet is present
-   if(length == 0)
+   if(length < 1)
+   {
       return ERROR_INVALID_TAG;
+   }
 
    //Save the class of the ASN.1 tag
    tag->objClass = data[0] & ASN1_CLASS_MASK;
-   //Primitive or constructed encoding?
+   //The encoding may be primitive or constructed
    tag->constructed = (data[0] & ASN1_ENCODING_CONSTRUCTED) ? TRUE : FALSE;
 
-   //Check the tag number
+   //Low tag number?
    if((data[0] & ASN1_TAG_NUMBER_MASK) < 31)
    {
-      //Tag number is in the range 0 to 30
+      //Bits 5 to 1 encode the number of the tag as a binary integer
       tag->objType = data[0] & ASN1_TAG_NUMBER_MASK;
-      //Point to the tag length field
+
+      //Point to the length octets
       i = 1;
    }
    else
    {
-      //If the tag number is greater than or equal to 31,
-      //the subsequent octets will encode the tag number
+      //For tags with a number greater than or equal to 31, the identifier shall
+      //comprise a leading octet followed by one or more subsequent octets
       tag->objType = 0;
 
       //Decode the tag number
       for(i = 1; ; i++)
       {
-         //The field cannot exceed 5 bytes
-         if(i > (sizeof(tag->objType) + 1))
+         //At least one more octet must be available
+         if(i >= length)
+         {
             return ERROR_INVALID_TAG;
-         //Insufficient number of bytes to decode the tag number?
-         if(!(length - i))
+         }
+
+         //Reject tag numbers that would overflow
+         if(tag->objType > (UINT32_MAX >> 7))
+         {
             return ERROR_INVALID_TAG;
+         }
+
+         //Bits 7 to 1 of the first subsequent octet shall not all be zero
+         if(i == 1 && (data[i] & 0x7F) == 0)
+         {
+            return ERROR_INVALID_TAG;
+         }
 
          //Update the tag number with bits 7 to 1
          tag->objType = (tag->objType << 7) | (data[i] & 0x7F);
 
-         //Bit 8 shall be set unless it is the last octet
-         if(!(data[i] & 0x80))
+         //Bit 8 of each octet shall be set to one unless it is the last octet
+         //of the identifier octets
+         if((data[i] & 0x80) == 0)
+         {
             break;
+         }
       }
-      //Point to the tag length field
+
+      //Point to the length octets
       i++;
    }
 
-   //Insufficient number of bytes to decode the tag length?
-   if(!(length - i))
+   //At least one octet must be available for the length field
+   if(i >= length)
+   {
       return ERROR_INVALID_TAG;
+   }
 
-   //Short form is used?
-   if(data[i] < 128)
+   //Short form, long form or indefinite form?
+   if((data[i] & 0x80) == 0)
    {
-      //Bits 7 to 1 encode the number of bytes in the contents
+      //In the short form, the length octets shall consist of a single octet in
+      //which bit 8 is zero and bits 7 to 1 encode the number of octets in the
+      //contents octet
       tag->length = data[i];
-      //Point to the contents of the tag
+
+      //Point to the contents octets
       i++;
    }
-   //Long form is used?
-   else if(data[i] > 128 && data[i] < 255)
+   else if(data[i] != 0x80 && data[i] != 0xFF)
    {
-      //Bits 7 to 1 encode the number of octets in the length field
-      n = data[i] & 0x7F;
+      //In the long form, the length octets shall consist of an initial octet
+      //and one or more subsequent octets. Bits 7 to 1 of the initial octet
+      //encode the number of octets in the length field
+      n = data[i++] & 0x7F;
 
-      //The field cannot exceed 4 bytes
-      if(n > sizeof(tag->length))
+      //Invalid number of octets?
+      if(n > (length - i) || n > sizeof(size_t))
+      {
          return ERROR_INVALID_TAG;
-      //Insufficient number of bytes to decode the tag length?
-      if((length - i) < n)
-         return ERROR_INVALID_TAG;
+      }
 
-      //Clear the tag length
-      tag->length = 0;
-
-      //Read the subsequent octets
-      for(i++; n > 0; n--)
+      //Decode the length field
+      for(tag->length = 0; n > 0; n--)
       {
          tag->length = (tag->length << 8) | data[i++];
       }
    }
-   //Indefinite form is used?
    else
    {
       //Indefinite form is not supported
       return ERROR_INVALID_TAG;
    }
 
-   //Save the pointer to the tag contents
-   tag->value = data + i;
-   //Check the length of tag
-   if((length - i) < tag->length)
+   //The contents octets must fit within what remains of the input stream
+   if(tag->length > (length - i))
+   {
       return ERROR_INVALID_TAG;
+   }
 
+   //Point to the contents octets
+   tag->value = data + i;
    //Total length occupied by the ASN.1 tag in the input stream
    tag->totalLength = i + tag->length;
-   //ASN.1 tag successfully decoded
+
+   //Successful processing
    return NO_ERROR;
 }
 
@@ -253,17 +275,23 @@ error_t asn1ReadBoolean(const uint8_t *data, size_t length, Asn1Tag *tag,
    error = asn1ReadTag(data, length, tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Enforce encoding, class and type
    error = asn1CheckTag(tag, FALSE, ASN1_CLASS_UNIVERSAL, ASN1_TYPE_BOOLEAN);
    //Invalid tag?
    if(error)
+   {
       return error;
+   }
 
    //Make sure the length of the boolean is valid
    if(tag->length != 1)
+   {
       return ERROR_INVALID_LENGTH;
+   }
 
    //Read the value of the boolean
    *value = tag->value[0] ? TRUE : FALSE;
@@ -287,34 +315,50 @@ error_t asn1ReadInt32(const uint8_t *data, size_t length, Asn1Tag *tag,
 {
    error_t error;
    size_t i;
+   uint32_t temp;
 
    //Read ASN.1 tag
    error = asn1ReadTag(data, length, tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Enforce encoding, class and type
    error = asn1CheckTag(tag, FALSE, ASN1_CLASS_UNIVERSAL, ASN1_TYPE_INTEGER);
    //Invalid tag?
    if(error)
+   {
       return error;
+   }
 
    //The contents shall consist of one or more octets
    if(tag->length < 1 || tag->length > 4)
+   {
       return ERROR_INVALID_TAG;
+   }
 
-   //The contents octets shall be a two's complement binary
-   //number equal to the integer value
-   *value = (tag->value[0] & 0x80) ? -1 : 0;
+   //The MSB of the first content byte acts as the sign bit
+   temp = (tag->value[0] & 0x80) ? 0xFFFFFFFF : 0;
 
    //Process contents octets
    for(i = 0; i < tag->length; i++)
    {
       //Rotate left operation
-      *value <<= 8;
+      temp <<= 8;
       //Reconstruct integer value
-      *value |= tag->value[i];
+      temp |= tag->value[i];
+   }
+
+   //Convert the two's complement representation to a signed integer
+   if((temp & 0x80000000) != 0)
+   {
+      *value = -(int32_t) (~temp) - 1;
+   }
+   else
+   {
+      *value = (int32_t) temp;
    }
 
    //ASN.1 tag successfully decoded
@@ -794,7 +838,9 @@ error_t asn1WriteInt32(int32_t value, bool_t reverse, uint8_t *data,
 
       //The upper 9 bits shall not have the same value (all 0 or all 1)
       if(msb != 0x0000 && msb != 0x01FF)
+      {
          break;
+      }
    }
 
    //Valid output stream?
@@ -802,7 +848,9 @@ error_t asn1WriteInt32(int32_t value, bool_t reverse, uint8_t *data,
    {
       //Use reverse encoding?
       if(reverse)
+      {
          data -= n + 2;
+      }
 
       //Write tag type
       data[0] = ASN1_CLASS_UNIVERSAL | ASN1_TYPE_INTEGER;
@@ -848,17 +896,23 @@ error_t asn1ReadMpi(const uint8_t *data, size_t length, Asn1Tag *tag,
    error = asn1ReadTag(data, length, tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Enforce encoding, class and type
    error = asn1CheckTag(tag, FALSE, ASN1_CLASS_UNIVERSAL, ASN1_TYPE_INTEGER);
    //Invalid tag?
    if(error)
+   {
       return error;
+   }
 
    //Negative integer?
    if(tag->length > 0 && (tag->value[0] & 0x80) != 0)
+   {
       return ERROR_INVALID_SYNTAX;
+   }
 
    //Convert the octet string to a multiple precision integer
    error = mpiImport(value, tag->value, tag->length, MPI_FORMAT_BIG_ENDIAN);
@@ -881,6 +935,7 @@ error_t asn1WriteMpi(const Mpi *value, bool_t reverse, uint8_t *data,
    size_t *written)
 {
    error_t error;
+   size_t m;
    size_t n;
    Asn1Tag tag;
 
@@ -891,37 +946,65 @@ error_t asn1WriteMpi(const Mpi *value, bool_t reverse, uint8_t *data,
    //octets
    n = (n / 8) + 1;
 
-   //Valid output stream?
-   if(data != NULL)
-   {
-      //Use reverse encoding?
-      if(reverse)
-         data -= n;
-
-      //The value of the multiple precision integer is encoded MSB first
-      error = mpiExport(value, data, n, MPI_FORMAT_BIG_ENDIAN);
-      //Any error to report?
-      if(error)
-         return error;
-   }
-
    //The integer is encapsulated within an ASN.1 structure
    tag.constructed = FALSE;
    tag.objClass = ASN1_CLASS_UNIVERSAL;
    tag.objType = ASN1_TYPE_INTEGER;
    tag.length = n;
-   tag.value = data;
 
-   //Compute the length of the corresponding ASN.1 structure
-   error = asn1WriteTag(&tag, FALSE, data, NULL);
-   //Any error to report?
-   if(error)
-      return error;
+   //Use reverse encoding?
+   if(reverse)
+   {
+      //Valid output stream?
+      if(data != NULL)
+      {
+         //The contents octets are written just before the end pointer
+         data -= n;
+
+         //The value of the multiple precision integer is encoded MSB first
+         error = mpiExport(value, data, n, MPI_FORMAT_BIG_ENDIAN);
+         //Any error to report?
+         if(error)
+         {
+            return error;
+         }
+      }
+
+      //Write the corresponding ASN.1 tag
+      error = asn1WriteHeader(&tag, TRUE, data, &m);
+      //Any error to report?
+      if(error)
+      {
+         return error;
+      }
+   }
+   else
+   {
+      //Write the corresponding ASN.1 tag
+      error = asn1WriteHeader(&tag, FALSE, data, &m);
+      //Any error to report?
+      if(error)
+      {
+         return error;
+      }
+
+      //Valid output stream?
+      if(data != NULL)
+      {
+         //The value of the multiple precision integer is encoded MSB first
+         error = mpiExport(value, data + m, n, MPI_FORMAT_BIG_ENDIAN);
+         //Any error to report?
+         if(error)
+         {
+            return error;
+         }
+      }
+   }
 
    //Number of bytes written to the output stream
    if(written != NULL)
    {
-      *written = tag.totalLength;
+      *written = m + n;
    }
 
    //Successful processing
@@ -946,15 +1029,21 @@ error_t asn1CheckTag(const Asn1Tag *tag, bool_t constructed, uint_t objClass,
 {
    //Check encoding
    if(tag->constructed != constructed)
+   {
       return ERROR_WRONG_ENCODING;
+   }
 
    //Enforce class
    if(tag->objClass != objClass)
+   {
       return ERROR_INVALID_CLASS;
+   }
 
    //Enforce type
    if(tag->objType != objType)
+   {
       return ERROR_INVALID_TYPE;
+   }
 
    //The tag matches all the criteria
    return NO_ERROR;
@@ -977,11 +1066,15 @@ error_t asn1CheckOid(const Asn1Tag *tag, const uint8_t *oid, size_t length)
    error = asn1CheckTag(tag, FALSE, ASN1_CLASS_UNIVERSAL, ASN1_TYPE_OBJECT_IDENTIFIER);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Compare OID against the specified value
    if(oidComp(tag->value, tag->length, oid, length))
+   {
       return ERROR_WRONG_IDENTIFIER;
+   }
 
    //The tag matches all the criteria
    return NO_ERROR;
@@ -1065,7 +1158,9 @@ error_t asn1DumpObject(const uint8_t *data, size_t length, uint_t level)
       error = asn1ReadTag(data, length, &tag);
       //Decoding failed?
       if(error)
+      {
          return error;
+      }
 
       //Point to the next field
       data += tag.totalLength;
@@ -1091,7 +1186,9 @@ error_t asn1DumpObject(const uint8_t *data, size_t length, uint_t level)
             error = asn1DumpObject(tag.value, tag.length, level + 1);
             //Decoding failed?
             if(error)
+            {
                return error;
+            }
          }
          else
          {
@@ -1146,10 +1243,15 @@ error_t asn1DumpObject(const uint8_t *data, size_t length, uint_t level)
             case ASN1_TYPE_UTC_TIME:
                //Check length
                if(tag.length != 13)
+               {
                   return ERROR_WRONG_ENCODING;
+               }
+
                //The encoding shall terminate with a "Z"
                if(tag.value[tag.length - 1] != 'Z')
+               {
                   return ERROR_WRONG_ENCODING;
+               }
 
                //Append prefix
                TRACE_DEBUG("%s", prefix[level + 1]);
@@ -1167,10 +1269,15 @@ error_t asn1DumpObject(const uint8_t *data, size_t length, uint_t level)
             case ASN1_TYPE_GENERALIZED_TIME:
                //Check length
                if(tag.length != 15)
+               {
                   return ERROR_WRONG_ENCODING;
+               }
+
                //The encoding shall terminate with a "Z"
                if(tag.value[tag.length - 1] != 'Z')
+               {
                   return ERROR_WRONG_ENCODING;
+               }
 
                //Append prefix
                TRACE_DEBUG("%s", prefix[level + 1]);

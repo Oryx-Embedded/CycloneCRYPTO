@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -90,7 +90,9 @@ error_t x509FormatSubjectPublicKeyInfo(const X509SubjectPublicKeyInfo *publicKey
 
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Advance data pointer
    ASN1_INC_POINTER(p, n);
@@ -100,7 +102,9 @@ error_t x509FormatSubjectPublicKeyInfo(const X509SubjectPublicKeyInfo *publicKey
    error = x509FormatSubjectPublicKey(publicKeyInfo, publicKey, keyId, p, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Advance data pointer
    ASN1_INC_POINTER(p, n);
@@ -116,7 +120,9 @@ error_t x509FormatSubjectPublicKeyInfo(const X509SubjectPublicKeyInfo *publicKey
    error = asn1InsertHeader(&tag, output, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Total number of bytes that have been written
    *written = length + n;
@@ -166,7 +172,9 @@ error_t x509FormatAlgoId(const X509SubjectPublicKeyInfo *publicKeyInfo,
    error = asn1WriteTag(&tag, FALSE, p, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Advance data pointer
    ASN1_INC_POINTER(p, n);
@@ -283,7 +291,9 @@ error_t x509FormatAlgoId(const X509SubjectPublicKeyInfo *publicKeyInfo,
 
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Advance data pointer
    ASN1_INC_POINTER(p, n);
@@ -299,7 +309,9 @@ error_t x509FormatAlgoId(const X509SubjectPublicKeyInfo *publicKeyInfo,
    error = asn1InsertHeader(&tag, output, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Total number of bytes that have been written
    *written = length + n;
@@ -501,7 +513,9 @@ error_t x509FormatSubjectPublicKey(const X509SubjectPublicKeyInfo *publicKeyInfo
 
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //The keyIdentifier parameter is optional
    if(keyId != NULL && p != NULL)
@@ -512,7 +526,9 @@ error_t x509FormatSubjectPublicKey(const X509SubjectPublicKeyInfo *publicKeyInfo
       error = sha1Compute(p, n, keyId);
       //Any error to report?
       if(error)
+      {
          return error;
+      }
    }
 
    //The public key is encapsulated within a bit string
@@ -525,7 +541,9 @@ error_t x509FormatSubjectPublicKey(const X509SubjectPublicKeyInfo *publicKeyInfo
    error = asn1InsertHeader(&tag, output, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Total number of bytes that have been written
    *written = tag.totalLength;;
@@ -568,7 +586,9 @@ error_t x509FormatRsaPublicKey(const X509RsaPublicKey *rsaPublicKey,
    error = asn1WriteTag(&tag, FALSE, p, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Advance data pointer
    ASN1_INC_POINTER(p, n);
@@ -585,7 +605,9 @@ error_t x509FormatRsaPublicKey(const X509RsaPublicKey *rsaPublicKey,
    error = asn1WriteTag(&tag, FALSE, p, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Advance data pointer
    ASN1_INC_POINTER(p, n);
@@ -601,7 +623,9 @@ error_t x509FormatRsaPublicKey(const X509RsaPublicKey *rsaPublicKey,
    error = asn1InsertHeader(&tag, output, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Total number of bytes that have been written
    *written = tag.totalLength;;
@@ -637,7 +661,9 @@ error_t x509FormatDsaPublicKey(const X509DsaPublicKey *dsaPublicKey,
    error = asn1WriteTag(&tag, FALSE, output, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Total number of bytes that have been written
    *written = n;
@@ -680,7 +706,9 @@ error_t x509FormatDsaParameters(const X509DsaParameters *dsaParams,
    error = asn1WriteTag(&tag, FALSE, p, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Advance data pointer
    ASN1_INC_POINTER(p, n);
@@ -697,7 +725,9 @@ error_t x509FormatDsaParameters(const X509DsaParameters *dsaParams,
    error = asn1WriteTag(&tag, FALSE, p, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Advance data pointer
    ASN1_INC_POINTER(p, n);
@@ -714,7 +744,9 @@ error_t x509FormatDsaParameters(const X509DsaParameters *dsaParams,
    error = asn1WriteTag(&tag, FALSE, p, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Advance data pointer
    ASN1_INC_POINTER(p, n);
@@ -730,7 +762,9 @@ error_t x509FormatDsaParameters(const X509DsaParameters *dsaParams,
    error = asn1InsertHeader(&tag, output, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Total number of bytes that have been written
    *written = tag.totalLength;
@@ -795,7 +829,9 @@ error_t x509FormatEcParameters(const X509EcParameters *ecParams,
    error = asn1WriteTag(&tag, FALSE, output, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Total number of bytes that have been written
    *written = n;
@@ -859,7 +895,9 @@ error_t x509ExportRsaPublicKey(const RsaPublicKey *publicKey,
    error = asn1WriteMpi(&publicKey->n, FALSE, p, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Advance data pointer
    ASN1_INC_POINTER(p, n);
@@ -869,7 +907,9 @@ error_t x509ExportRsaPublicKey(const RsaPublicKey *publicKey,
    error = asn1WriteMpi(&publicKey->e, FALSE, p, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Advance data pointer
    ASN1_INC_POINTER(p, n);
@@ -885,7 +925,9 @@ error_t x509ExportRsaPublicKey(const RsaPublicKey *publicKey,
    error = asn1InsertHeader(&tag, output, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Total number of bytes that have been written
    *written = tag.totalLength;
@@ -921,7 +963,9 @@ error_t x509ExportRsaPrivateKey(const RsaPrivateKey *privateKey,
    error = asn1WriteInt32(PKCS1_VERSION_1, FALSE, p, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Advance data pointer
    ASN1_INC_POINTER(p, n);
@@ -931,7 +975,9 @@ error_t x509ExportRsaPrivateKey(const RsaPrivateKey *privateKey,
    error = asn1WriteMpi(&privateKey->n, FALSE, p, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Advance data pointer
    ASN1_INC_POINTER(p, n);
@@ -941,7 +987,9 @@ error_t x509ExportRsaPrivateKey(const RsaPrivateKey *privateKey,
    error = asn1WriteMpi(&privateKey->e, FALSE, p, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Advance data pointer
    ASN1_INC_POINTER(p, n);
@@ -951,7 +999,9 @@ error_t x509ExportRsaPrivateKey(const RsaPrivateKey *privateKey,
    error = asn1WriteMpi(&privateKey->d, FALSE, p, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Advance data pointer
    ASN1_INC_POINTER(p, n);
@@ -961,7 +1011,9 @@ error_t x509ExportRsaPrivateKey(const RsaPrivateKey *privateKey,
    error = asn1WriteMpi(&privateKey->p, FALSE, p, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Advance data pointer
    ASN1_INC_POINTER(p, n);
@@ -971,7 +1023,9 @@ error_t x509ExportRsaPrivateKey(const RsaPrivateKey *privateKey,
    error = asn1WriteMpi(&privateKey->q, FALSE, p, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Advance data pointer
    ASN1_INC_POINTER(p, n);
@@ -981,7 +1035,9 @@ error_t x509ExportRsaPrivateKey(const RsaPrivateKey *privateKey,
    error = asn1WriteMpi(&privateKey->dp, FALSE, p, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Advance data pointer
    ASN1_INC_POINTER(p, n);
@@ -991,7 +1047,9 @@ error_t x509ExportRsaPrivateKey(const RsaPrivateKey *privateKey,
    error = asn1WriteMpi(&privateKey->dq, FALSE, p, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Advance data pointer
    ASN1_INC_POINTER(p, n);
@@ -1001,7 +1059,9 @@ error_t x509ExportRsaPrivateKey(const RsaPrivateKey *privateKey,
    error = asn1WriteMpi(&privateKey->qinv, FALSE, p, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Advance data pointer
    ASN1_INC_POINTER(p, n);
@@ -1017,7 +1077,9 @@ error_t x509ExportRsaPrivateKey(const RsaPrivateKey *privateKey,
    error = asn1InsertHeader(&tag, output, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Total number of bytes that have been written
    *written = tag.totalLength;
@@ -1045,7 +1107,9 @@ error_t x509ExportDsaPublicKey(const DsaPublicKey *publicKey,
    error = asn1WriteMpi(&publicKey->y, FALSE, output, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Total number of bytes that have been written
    *written = n;
@@ -1073,7 +1137,9 @@ error_t x509ExportDsaPrivateKey(const DsaPrivateKey *privateKey,
    error = asn1WriteMpi(&privateKey->x, FALSE, output, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Total number of bytes that have been written
    *written = n;
@@ -1109,7 +1175,9 @@ error_t x509ExportDsaParameters(const DsaDomainParameters *params,
    error = asn1WriteMpi(&params->p, FALSE, p, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Advance data pointer
    ASN1_INC_POINTER(p, n);
@@ -1119,7 +1187,9 @@ error_t x509ExportDsaParameters(const DsaDomainParameters *params,
    error = asn1WriteMpi(&params->q, FALSE, p, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Advance data pointer
    ASN1_INC_POINTER(p, n);
@@ -1129,7 +1199,9 @@ error_t x509ExportDsaParameters(const DsaDomainParameters *params,
    error = asn1WriteMpi(&params->g, FALSE, p, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Advance data pointer
    ASN1_INC_POINTER(p, n);
@@ -1145,7 +1217,9 @@ error_t x509ExportDsaParameters(const DsaDomainParameters *params,
    error = asn1InsertHeader(&tag, output, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Total number of bytes that have been written
    *written = tag.totalLength;
@@ -1261,11 +1335,14 @@ error_t x509ExportEcPrivateKey(const EcCurve *curve,
    //Length of the ASN.1 structure
    length = 0;
 
-   //Format Version field (refer to RFC 5915, section 3)
-   error = asn1WriteInt32(1, FALSE, p, &n);
+   //The Version field specifies the syntax version number of the elliptic curve
+   //private key structure (refer to RFC 5915, section 3)
+   error = asn1WriteInt32(EC_PRIVATE_KEY_VERSION_1, FALSE, p, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Advance data pointer
    ASN1_INC_POINTER(p, n);
@@ -1276,7 +1353,9 @@ error_t x509ExportEcPrivateKey(const EcCurve *curve,
    error = ecExportPrivateKey(privateKey, p, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Format PrivateKey field
    tag.constructed = FALSE;
@@ -1288,7 +1367,9 @@ error_t x509ExportEcPrivateKey(const EcCurve *curve,
    error = asn1InsertHeader(&tag, p, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Get the length of the PrivateKey structure
    n = tag.totalLength;
@@ -1304,7 +1385,9 @@ error_t x509ExportEcPrivateKey(const EcCurve *curve,
       error = x509ExportEcParameters(curve, p, &n);
       //Any error to report?
       if(error)
+      {
          return error;
+      }
 
       //Advance data pointer
       ASN1_INC_POINTER(p, n);
@@ -1318,7 +1401,9 @@ error_t x509ExportEcPrivateKey(const EcCurve *curve,
       error = x509ExportEcPublicKey(publicKey, p, &n);
       //Any error to report?
       if(error)
+      {
          return error;
+      }
 
       //Advance data pointer
       ASN1_INC_POINTER(p, n);
@@ -1335,7 +1420,9 @@ error_t x509ExportEcPrivateKey(const EcCurve *curve,
    error = asn1InsertHeader(&tag, output, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Total number of bytes that have been written
    *written = tag.totalLength;
@@ -1480,7 +1567,9 @@ error_t x509ExportMldsaPrivateKey(const MldsaPrivateKey *privateKey,
       error = mldsaExportSeed(privateKey, output, &n);
       //Any error to report?
       if(error)
+      {
          return error;
+      }
 
       //Implicit tagging shall be used to encode the seed
       tag.constructed = FALSE;
@@ -1492,7 +1581,9 @@ error_t x509ExportMldsaPrivateKey(const MldsaPrivateKey *privateKey,
       error = asn1InsertHeader(&tag, output, &n);
       //Any error to report?
       if(error)
+      {
          return error;
+      }
    }
    else if(privateKey->seed == NULL &&
       privateKey->sk != NULL)
@@ -1502,7 +1593,9 @@ error_t x509ExportMldsaPrivateKey(const MldsaPrivateKey *privateKey,
       error = mldsaExportPrivateKey(privateKey, output, &n);
       //Any error to report?
       if(error)
+      {
          return error;
+      }
 
       //The private key is encapsulated within an octet string
       tag.constructed = FALSE;
@@ -1514,7 +1607,9 @@ error_t x509ExportMldsaPrivateKey(const MldsaPrivateKey *privateKey,
       error = asn1InsertHeader(&tag, output, &n);
       //Any error to report?
       if(error)
+      {
          return error;
+      }
    }
    else if(privateKey->seed != NULL &&
       privateKey->sk != NULL)
@@ -1528,7 +1623,9 @@ error_t x509ExportMldsaPrivateKey(const MldsaPrivateKey *privateKey,
       error = mldsaExportSeed(privateKey, p, &n);
       //Any error to report?
       if(error)
+      {
          return error;
+      }
 
       //The seed is encapsulated within an octet string
       tag.constructed = FALSE;
@@ -1540,7 +1637,9 @@ error_t x509ExportMldsaPrivateKey(const MldsaPrivateKey *privateKey,
       error = asn1InsertHeader(&tag, p, &n);
       //Any error to report?
       if(error)
+      {
          return error;
+      }
 
       //Get the length of the seed field
       n = tag.totalLength;
@@ -1553,7 +1652,9 @@ error_t x509ExportMldsaPrivateKey(const MldsaPrivateKey *privateKey,
       error = mldsaExportPrivateKey(privateKey, p, &n);
       //Any error to report?
       if(error)
+      {
          return error;
+      }
 
       //The private key is encapsulated within an octet string
       tag.constructed = FALSE;
@@ -1565,7 +1666,9 @@ error_t x509ExportMldsaPrivateKey(const MldsaPrivateKey *privateKey,
       error = asn1InsertHeader(&tag, p, &n);
       //Any error to report?
       if(error)
+      {
          return error;
+      }
 
       //Get the length of the expandedKey field
       n = tag.totalLength;
@@ -1584,7 +1687,9 @@ error_t x509ExportMldsaPrivateKey(const MldsaPrivateKey *privateKey,
       error = asn1InsertHeader(&tag, output, &n);
       //Any error to report?
       if(error)
+      {
          return error;
+      }
    }
    else
    {

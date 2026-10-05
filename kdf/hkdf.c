@@ -31,7 +31,7 @@
  * more details
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -97,6 +97,7 @@ error_t hkdf(const HashAlgo *hashAlgo, const uint8_t *ikm, size_t ikmLen,
 error_t hkdfExtract(const HashAlgo *hashAlgo, const uint8_t *ikm, size_t ikmLen,
    const uint8_t *salt, size_t saltLen, uint8_t *prk)
 {
+   error_t error;
 #if (CRYPTO_STATIC_MEM_SUPPORT == DISABLED)
    HmacContext *hmacContext;
 #else
@@ -105,18 +106,24 @@ error_t hkdfExtract(const HashAlgo *hashAlgo, const uint8_t *ikm, size_t ikmLen,
 
    //Check parameters
    if(hashAlgo == NULL || ikm == NULL || prk == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //The salt parameter is optional
    if(salt == NULL && saltLen != 0)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
 #if (CRYPTO_STATIC_MEM_SUPPORT == DISABLED)
    //Allocate a memory buffer to hold the HMAC context
    hmacContext = cryptoAllocMem(sizeof(HmacContext));
    //Failed to allocate memory?
    if(hmacContext == NULL)
+   {
       return ERROR_OUT_OF_MEMORY;
+   }
 #endif
 
    //The salt parameter is optional
@@ -128,18 +135,24 @@ error_t hkdfExtract(const HashAlgo *hashAlgo, const uint8_t *ikm, size_t ikmLen,
       saltLen = hashAlgo->digestSize;
    }
 
-   //Compute PRK = HMAC-Hash(salt, IKM)
-   hmacInit(hmacContext, hashAlgo, salt, saltLen);
-   hmacUpdate(hmacContext, ikm, ikmLen);
-   hmacFinal(hmacContext, prk);
+   //Initialize HMAC calculation
+   error = hmacInit(hmacContext, hashAlgo, salt, saltLen);
+
+   //Check status code
+   if(!error)
+   {
+      //Compute PRK = HMAC-Hash(salt, IKM)
+      hmacUpdate(hmacContext, ikm, ikmLen);
+      hmacFinal(hmacContext, prk);
+   }
 
 #if (CRYPTO_STATIC_MEM_SUPPORT == DISABLED)
    //Free previously allocated memory
    cryptoFreeMem(hmacContext);
 #endif
 
-   //Successful processing
-   return NO_ERROR;
+   //Return status code
+   return error;
 }
 
 
@@ -163,7 +176,9 @@ error_t hkdfExpand(const HashAlgo *hashAlgo, const uint8_t *prk, size_t prkLen,
 
    //The application specific information parameter is optional
    if(info == NULL && infoLen != 0)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //The application specific information fits in a single fragment
    infoFrags[0].buffer = info;
@@ -196,6 +211,7 @@ error_t hkdfExpandEx(const HashAlgo *hashAlgo, const uint8_t *prk,
    size_t prkLen, const DataFrag *infoFrags, size_t infoNumFrags, uint8_t *okm,
    size_t okmLen)
 {
+   error_t error;
    uint8_t i;
    uint_t j;
    size_t tLen;
@@ -208,50 +224,67 @@ error_t hkdfExpandEx(const HashAlgo *hashAlgo, const uint8_t *prk,
 
    //Check parameters
    if(hashAlgo == NULL || prk == NULL || okm == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //PRK must be at least HashLen octets
    if(prkLen < hashAlgo->digestSize)
+   {
       return ERROR_INVALID_LENGTH;
+   }
 
    //Check the length of the output keying material
    if(okmLen > (255 * hashAlgo->digestSize))
+   {
       return ERROR_INVALID_LENGTH;
+   }
 
 #if (CRYPTO_STATIC_MEM_SUPPORT == DISABLED)
    //Allocate a memory buffer to hold the HMAC context
    hmacContext = cryptoAllocMem(sizeof(HmacContext));
    //Failed to allocate memory?
    if(hmacContext == NULL)
+   {
       return ERROR_OUT_OF_MEMORY;
+   }
 #endif
+
+   //Initialize status code
+   error = NO_ERROR;
 
    //T(0) is an empty string (zero length)
    tLen = 0;
 
    //Iterate as many times as required
-   for(i = 1; okmLen > 0; i++)
+   for(i = 1; okmLen > 0 && !error; i++)
    {
-      //Compute T(i) = HMAC-Hash(PRK, T(i-1) | info | i)
-      hmacInit(hmacContext, hashAlgo, prk, prkLen);
-      hmacUpdate(hmacContext, t, tLen);
+      //Initialize HMAC calculation
+      error = hmacInit(hmacContext, hashAlgo, prk, prkLen);
 
-      for(j = 0; j < infoNumFrags; j++)
+      //Check status code
+      if(!error)
       {
-         hmacUpdate(hmacContext, infoFrags[j].buffer, infoFrags[j].length);
+         //Compute T(i) = HMAC-Hash(PRK, T(i-1) | info | i)
+         hmacUpdate(hmacContext, t, tLen);
+
+         for(j = 0; j < infoNumFrags; j++)
+         {
+            hmacUpdate(hmacContext, infoFrags[j].buffer, infoFrags[j].length);
+         }
+
+         hmacUpdate(hmacContext, &i, sizeof(i));
+         hmacFinal(hmacContext, t);
+
+         //Number of octets in the current block
+         tLen = MIN(okmLen, hashAlgo->digestSize);
+         //Save the resulting block
+         osMemcpy(okm, t, tLen);
+
+         //Point to the next block
+         okm += tLen;
+         okmLen -= tLen;
       }
-
-      hmacUpdate(hmacContext, &i, sizeof(i));
-      hmacFinal(hmacContext, t);
-
-      //Number of octets in the current block
-      tLen = MIN(okmLen, hashAlgo->digestSize);
-      //Save the resulting block
-      osMemcpy(okm, t, tLen);
-
-      //Point to the next block
-      okm += tLen;
-      okmLen -= tLen;
    }
 
 #if (CRYPTO_STATIC_MEM_SUPPORT == DISABLED)
@@ -259,8 +292,8 @@ error_t hkdfExpandEx(const HashAlgo *hashAlgo, const uint8_t *prk,
    cryptoFreeMem(hmacContext);
 #endif
 
-   //Successful processing
-   return NO_ERROR;
+   //Return status code
+   return error;
 }
 
 #endif

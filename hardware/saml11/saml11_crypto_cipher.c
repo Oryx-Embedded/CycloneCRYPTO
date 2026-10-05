@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -56,11 +56,15 @@ error_t aesInit(AesContext *context, const uint8_t *key, size_t keyLen)
 {
    //Check parameters
    if(context == NULL || key == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //192 and 256-bit keys are not supported
    if(keyLen != 16)
+   {
       return ERROR_INVALID_KEY_LENGTH;
+   }
 
    //10 rounds are required for 128-bit key
    context->nr = 10;
@@ -147,7 +151,9 @@ error_t gcmInit(GcmContext *context, const CipherAlgo *cipherAlgo,
 
    //The CRYPTO module only supports AES cipher algorithm
    if(cipherAlgo != AES_CIPHER_ALGO)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Save cipher algorithm context
    context->cipherAlgo = cipherAlgo;

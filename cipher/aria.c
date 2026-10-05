@@ -31,7 +31,7 @@
  * Refer to RFC 5794 for more details
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -39,6 +39,7 @@
 
 //Dependencies
 #include "core/crypto.h"
+#include "core/crypto_mem.h"
 #include "cipher/aria.h"
 #include "debug.h"
 
@@ -360,7 +361,9 @@ error_t ariaInit(AriaContext *context, const uint8_t *key, size_t keyLen)
 
    //Check parameters
    if(context == NULL || key == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Check the length of the master key
    if(keyLen == 16)
@@ -642,8 +645,8 @@ void ariaDecryptBlock(AriaContext *context, const uint8_t *input,
 
 void ariaDeinit(AriaContext *context)
 {
-   //Clear ARIA context
-   osMemset(context, 0, sizeof(AriaContext));
+   //Erase ARIA context
+   cryptoZeroizeMem(context, sizeof(AriaContext));
 }
 
 #endif

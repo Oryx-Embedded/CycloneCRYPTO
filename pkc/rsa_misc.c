@@ -33,7 +33,7 @@
  * - RFC 8017: PKCS #1: RSA Cryptography Specifications Version 2.2
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -72,11 +72,15 @@ __weak_func error_t rsaep(const RsaPublicKey *key, const Mpi *m, Mpi *c)
 {
    //Ensure the RSA public key is valid
    if(mpiGetLength(&key->n) == 0 || mpiGetLength(&key->e) == 0)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //The message representative m shall be between 0 and n - 1
    if(mpiCompInt(m, 0) < 0 || mpiComp(m, &key->n) >= 0)
+   {
       return ERROR_OUT_OF_RANGE;
+   }
 
    //Perform modular exponentiation (c = m ^ e mod n)
    return mpiExpModFast(c, m, &key->e, &key->n);
@@ -104,7 +108,9 @@ __weak_func error_t rsadp(const RsaPrivateKey *key, const Mpi *c, Mpi *m)
 
    //The ciphertext representative c shall be between 0 and n - 1
    if(mpiCompInt(c, 0) < 0 || mpiComp(c, &key->n) >= 0)
+   {
       return ERROR_OUT_OF_RANGE;
+   }
 
    //Initialize multiple-precision integers
    mpiInit(&m1);
@@ -217,7 +223,9 @@ error_t emePkcs1v15Encode(const PrngAlgo *prngAlgo, void *prngContext,
 
    //Check the length of the message
    if((messageLen + 11) > k)
+   {
       return ERROR_INVALID_LENGTH;
+   }
 
    //The leading 0x00 octet ensures that the encoded message, converted to
    //an integer, is less than the modulus
@@ -238,7 +246,9 @@ error_t emePkcs1v15Encode(const PrngAlgo *prngAlgo, void *prngContext,
       error = prngAlgo->generate(prngContext, p, n);
       //Any error to report?
       if(error)
+      {
          return error;
+      }
 
       //Parse the resulting octet string
       for(i = 0, j = 0; j < n; j++)
@@ -347,11 +357,22 @@ error_t emeOaepEncode(const PrngAlgo *prngAlgo, void *prngContext,
 
    //The label is optional
    if(label == NULL && labelLen != 0)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
+
+   //The modulus must be large enough to hold two hash values and the
+   //two separator octets
+   if(k < (2 * hash->digestSize + 2))
+   {
+      return ERROR_INVALID_LENGTH;
+   }
 
    //Check the length of the message
    if(messageLen > (k - 2 * hash->digestSize - 2))
+   {
       return ERROR_INVALID_LENGTH;
+   }
 
    //Point to the buffer where to format the seed
    seed = em + 1;
@@ -362,14 +383,18 @@ error_t emeOaepEncode(const PrngAlgo *prngAlgo, void *prngContext,
    error = prngAlgo->generate(prngContext, seed, hash->digestSize);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
 #if (CRYPTO_STATIC_MEM_SUPPORT == DISABLED)
    //Allocate a memory buffer to hold the hash context
    hashContext = cryptoAllocMem(sizeof(HashContext));
    //Failed to allocate memory?
    if(hashContext == NULL)
+   {
       return ERROR_OUT_OF_MEMORY;
+   }
 #endif
 
    //Let lHash = Hash(L)
@@ -441,14 +466,18 @@ uint32_t emeOaepDecode(const HashAlgo *hash, const HashAlgo *mgfHash,
 
    //The label is optional
    if(label == NULL && labelLen != 0)
-      return ERROR_INVALID_PARAMETER;
+   {
+      return TRUE;
+   }
 
 #if (CRYPTO_STATIC_MEM_SUPPORT == DISABLED)
    //Allocate a memory buffer to hold the hash context
    hashContext = cryptoAllocMem(sizeof(HashContext));
    //Failed to allocate memory?
    if(hashContext == NULL)
+   {
       return TRUE;
+   }
 #endif
 
    //Let lHash = Hash(L)
@@ -526,7 +555,9 @@ error_t emsaPkcs1v15Encode(const HashAlgo *hash,
 
    //Check the intended length of the encoded message
    if(emLen < (hash->oidSize + hash->digestSize + 21))
+   {
       return ERROR_INVALID_LENGTH;
+   }
 
    //Point to the first byte of the encoded message
    i = 0;
@@ -592,7 +623,9 @@ error_t emsaPkcs1v15Verify(const HashAlgo *hash, const uint8_t *digest,
 
    //Check the length of the encoded message
    if(emLen < (hash->oidSize + hash->digestSize + 21))
+   {
       return ERROR_INVALID_LENGTH;
+   }
 
    //Point to the first byte of the encoded message
    i = 0;
@@ -680,7 +713,9 @@ error_t emsaPssEncode(const PrngAlgo *prngAlgo, void *prngContext,
 
    //If emLen < hLen + sLen + 2, output "encoding error" and stop
    if(emLen < (hash->digestSize + saltLen + 2))
+   {
       return ERROR_INVALID_LENGTH;
+   }
 
    //The padding string PS consists of emLen - sLen - hLen - 2 zero octets
    n = emLen - saltLen - hash->digestSize - 2;
@@ -694,14 +729,18 @@ error_t emsaPssEncode(const PrngAlgo *prngAlgo, void *prngContext,
    error = prngAlgo->generate(prngContext, salt, saltLen);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
 #if (CRYPTO_STATIC_MEM_SUPPORT == DISABLED)
    //Allocate a memory buffer to hold the hash context
    hashContext = cryptoAllocMem(sizeof(HashContext));
    //Failed to allocate memory?
    if(hashContext == NULL)
+   {
       return ERROR_OUT_OF_MEMORY;
+   }
 #endif
 
    //Let H = Hash(00 00 00 00 00 00 00 00 || mHash || salt)
@@ -773,14 +812,18 @@ error_t emsaPssVerify(const HashAlgo *hash, const HashAlgo *mgfHash,
 
    //Check the length of the encoded message EM
    if(emLen < (hash->digestSize + saltLen + 2))
+   {
       return ERROR_INVALID_LENGTH;
+   }
 
 #if (CRYPTO_STATIC_MEM_SUPPORT == DISABLED)
    //Allocate a memory buffer to hold the hash context
    hashContext = cryptoAllocMem(sizeof(HashContext));
    //Failed to allocate memory?
    if(hashContext == NULL)
+   {
       return ERROR_OUT_OF_MEMORY;
+   }
 #endif
 
    //If the rightmost octet of EM does not have hexadecimal value 0xbc, output

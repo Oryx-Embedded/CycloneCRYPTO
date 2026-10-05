@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 #ifndef _OCSP_COMMON_H
@@ -89,6 +89,20 @@
    #define OCSP_SHA512_SUPPORT DISABLED
 #elif (OCSP_SHA512_SUPPORT != ENABLED && OCSP_SHA512_SUPPORT != DISABLED)
    #error OCSP_SHA512_SUPPORT parameter is not valid
+#endif
+
+//Tolerance for clock skew, in seconds
+#ifndef OCSP_MAX_CLOCK_SKEW
+   #define OCSP_MAX_CLOCK_SKEW 300
+#elif (OCSP_MAX_CLOCK_SKEW < 0)
+   #error OCSP_MAX_CLOCK_SKEW parameter is not valid
+#endif
+
+//Maximum age of a response that does not include nextUpdate, in seconds
+#ifndef OCSP_MAX_RESPONSE_AGE
+   #define OCSP_MAX_RESPONSE_AGE 604800
+#elif (OCSP_MAX_RESPONSE_AGE < 0)
+   #error OCSP_MAX_RESPONSE_AGE parameter is not valid
 #endif
 
 //C++ guard

@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 #ifndef _DES_H
@@ -79,6 +79,7 @@ void desDeinit(DesContext *context);
 void desComputeKeyParity(const uint8_t *input, uint8_t *output);
 void desFixKeyParity(uint8_t *key);
 bool_t desCheckKeyParity(const uint8_t *key);
+bool_t desCompareKeys(const uint8_t *key1, const uint8_t *key2);
 
 //C++ guard
 #ifdef __cplusplus

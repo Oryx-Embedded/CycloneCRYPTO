@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -58,24 +58,18 @@ error_t x509ParseCrlExtensions(const uint8_t *data, size_t length,
    size_t *totalLength, X509CrlExtensions *crlExtensions)
 {
    error_t error;
+   uint_t i;
    size_t n;
    Asn1Tag tag;
    X509Extension extension;
-
-   //No more data to process?
-   if(length == 0)
-   {
-      //The CrlExtensions field is optional
-      *totalLength = 0;
-      //Exit immediately
-      return NO_ERROR;
-   }
 
    //Explicit tagging is used to encode the CrlExtensions field
    error = asn1ReadTag(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Enforce encoding, class and type
    error = asn1CheckTag(&tag, TRUE, ASN1_CLASS_CONTEXT_SPECIFIC, 0);
@@ -98,7 +92,9 @@ error_t x509ParseCrlExtensions(const uint8_t *data, size_t length,
    error = asn1ReadSequence(tag.value, tag.length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Raw contents of the ASN.1 sequence
    crlExtensions->raw.value = tag.value;
@@ -109,13 +105,22 @@ error_t x509ParseCrlExtensions(const uint8_t *data, size_t length,
    length = tag.length;
 
    //Loop through the extensions
-   while(length > 0)
+   for(i = 0; length > 0; i++)
    {
+      //Limit the number of extensions (the duplicate check below takes a time
+      //that is quadratic in the number of extensions)
+      if(i >= X509_MAX_EXTENSIONS)
+      {
+         return ERROR_INVALID_SYNTAX;
+      }
+
       //Each extension includes an OID and a value
       error = x509ParseExtension(data, length, &n, &extension);
       //Any error to report?
       if(error)
+      {
          return error;
+      }
 
       //Jump to the next extension
       data += n;
@@ -126,7 +131,9 @@ error_t x509ParseCrlExtensions(const uint8_t *data, size_t length,
          extension.oid.length, data, length);
       //Duplicate extension found?
       if(error)
+      {
          return error;
+      }
 
       //Check extension identifier
       if(OID_COMP(extension.oid.value, extension.oid.length,
@@ -179,7 +186,9 @@ error_t x509ParseCrlExtensions(const uint8_t *data, size_t length,
 
       //Any parsing error?
       if(error)
+      {
          return error;
+      }
    }
 
    //Successful processing
@@ -212,13 +221,17 @@ error_t x509ParseCrlNumber(bool_t critical, const uint8_t *data,
    error = asn1ReadTag(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Enforce encoding, class and type
    error = asn1CheckTag(&tag, FALSE, ASN1_CLASS_UNIVERSAL, ASN1_TYPE_INTEGER);
    //Invalid tag?
    if(error)
+   {
       return error;
+   }
 
    //Save the CRL number
    crlNumber->value = tag.value;
@@ -254,13 +267,17 @@ error_t x509ParseDeltaCrlIndicator(bool_t critical, const uint8_t *data,
    error = asn1ReadTag(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Enforce encoding, class and type
    error = asn1CheckTag(&tag, FALSE, ASN1_CLASS_UNIVERSAL, ASN1_TYPE_INTEGER);
    //Invalid tag?
    if(error)
+   {
       return error;
+   }
 
    //Save the CRL number
    deltaCrlIndicator->baseCrlNumber.value = tag.value;
@@ -296,7 +313,9 @@ error_t x509ParseIssuingDistrPoint(bool_t critical, const uint8_t *data,
    error = asn1ReadSequence(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Point to the first subfield of the sequence
    data = tag.value;
@@ -313,11 +332,15 @@ error_t x509ParseIssuingDistrPoint(bool_t critical, const uint8_t *data,
       error = asn1ReadTag(data, length, &tag);
       //Failed to decode ASN.1 tag?
       if(error)
+      {
          return error;
+      }
 
       //Implicit tagging shall be used to encode each subfield
       if(tag.objClass != ASN1_CLASS_CONTEXT_SPECIFIC)
+      {
          return ERROR_INVALID_CLASS;
+      }
 
       //Check subfield type
       if(tag.objType == 0)
@@ -328,7 +351,9 @@ error_t x509ParseIssuingDistrPoint(bool_t critical, const uint8_t *data,
       {
          //Make sure the length of the boolean is valid
          if(tag.length != 1)
+         {
             return ERROR_INVALID_SYNTAX;
+         }
 
          //Save the value of the onlyContainsUserCerts subfield
          issuingDistrPoint->onlyContainsUserCerts = tag.value[0] ? TRUE : FALSE;
@@ -337,7 +362,9 @@ error_t x509ParseIssuingDistrPoint(bool_t critical, const uint8_t *data,
       {
          //Make sure the length of the boolean is valid
          if(tag.length != 1)
+         {
             return ERROR_INVALID_SYNTAX;
+         }
 
          //Save the value of the onlyContainsCACerts subfield
          issuingDistrPoint->onlyContainsCaCerts = tag.value[0] ? TRUE : FALSE;
@@ -350,7 +377,9 @@ error_t x509ParseIssuingDistrPoint(bool_t critical, const uint8_t *data,
       {
          //Make sure the length of the boolean is valid
          if(tag.length != 1)
+         {
             return ERROR_INVALID_SYNTAX;
+         }
 
          //Save the value of the indirectCRL subfield
          issuingDistrPoint->indirectCrl = tag.value[0] ? TRUE : FALSE;
@@ -359,7 +388,9 @@ error_t x509ParseIssuingDistrPoint(bool_t critical, const uint8_t *data,
       {
          //Make sure the length of the boolean is valid
          if(tag.length != 1)
+         {
             return ERROR_INVALID_SYNTAX;
+         }
 
          //Save the value of the onlyContainsAttributeCerts subfield
          issuingDistrPoint->onlyContainsAttributeCerts = tag.value[0] ? TRUE : FALSE;
@@ -392,6 +423,7 @@ error_t x509ParseCrlEntryExtensions(const uint8_t *data, size_t length,
    size_t *totalLength, X509CrlEntryExtensions *crlEntryExtensions)
 {
    error_t error;
+   uint_t i;
    size_t n;
    Asn1Tag tag;
    X509Extension extension;
@@ -412,7 +444,9 @@ error_t x509ParseCrlEntryExtensions(const uint8_t *data, size_t length,
    error = asn1ReadSequence(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Save the total length of the CrlEntryExtensions field
    *totalLength = tag.totalLength;
@@ -426,13 +460,22 @@ error_t x509ParseCrlEntryExtensions(const uint8_t *data, size_t length,
    length = tag.length;
 
    //Loop through the extensions
-   while(length > 0)
+   for(i = 0; length > 0; i++)
    {
+      //Limit the number of extensions (the duplicate check below takes a time
+      //that is quadratic in the number of extensions)
+      if(i >= X509_MAX_EXTENSIONS)
+      {
+         return ERROR_INVALID_SYNTAX;
+      }
+
       //Each extension includes an OID and a value
       error = x509ParseExtension(data, length, &n, &extension);
       //Any error to report?
       if(error)
+      {
          return error;
+      }
 
       //Jump to the next extension
       data += n;
@@ -443,7 +486,9 @@ error_t x509ParseCrlEntryExtensions(const uint8_t *data, size_t length,
          extension.oid.length, data, length);
       //Duplicate extension found?
       if(error)
+      {
          return error;
+      }
 
       //Check extension identifier
       if(OID_COMP(extension.oid.value, extension.oid.length,
@@ -481,7 +526,9 @@ error_t x509ParseCrlEntryExtensions(const uint8_t *data, size_t length,
 
       //Any parsing error?
       if(error)
+      {
          return error;
+      }
    }
 
    //Successful processing
@@ -514,18 +561,24 @@ error_t x509ParseReasonCode(bool_t critical, const uint8_t *data,
    error = asn1ReadTag(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Enforce encoding, class and type
    error = asn1CheckTag(&tag, FALSE, ASN1_CLASS_UNIVERSAL,
       ASN1_TYPE_ENUMERATED);
    //Invalid tag?
    if(error)
+   {
       return error;
+   }
 
    //Check the length of the field
    if(tag.length != 1)
+   {
       return ERROR_INVALID_SYNTAX;
+   }
 
    //The ReasonCode is a non-critical CRL entry extension that identifies
    //the reason for the certificate revocation
@@ -593,7 +646,9 @@ error_t x509ParseCertificateIssuer(bool_t critical, const uint8_t *data,
    error = asn1ReadSequence(data, length, &tag);
    //Failed to decode ASN.1 tag?
    if(error)
+   {
       return error;
+   }
 
    //Raw contents of the ASN.1 sequence
    certificateIssuer->raw.value = tag.value;
@@ -612,10 +667,12 @@ error_t x509ParseCertificateIssuer(bool_t critical, const uint8_t *data,
       error = x509ParseGeneralName(data, length, &n, &generalName);
       //Any error to report?
       if(error)
+      {
          return error;
+      }
 
       //Save issuer alternative name
-      if(i < X509_MAX_CRL_ISSUERS)
+      if(i < X509_MAX_CERT_ISSUERS)
       {
          certificateIssuer->generalNames[i] = generalName;
       }
@@ -628,10 +685,12 @@ error_t x509ParseCertificateIssuer(bool_t critical, const uint8_t *data,
    //When present, the certificate issuer CRL entry extension includes one or
    //more names (refer to RFC 5280, section 5.3.3)
    if(i == 0)
+   {
       return ERROR_INVALID_SYNTAX;
+   }
 
    //Save the number of issuer alternative names
-   certificateIssuer->numGeneralNames = MIN(i, X509_MAX_CRL_ISSUERS);
+   certificateIssuer->numGeneralNames = MIN(i, X509_MAX_CERT_ISSUERS);
 
    //Successful processing
    return NO_ERROR;

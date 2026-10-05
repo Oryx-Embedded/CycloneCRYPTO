@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -276,7 +276,9 @@ error_t rsaep(const RsaPublicKey *key, const Mpi *m, Mpi *c)
 
    //The message representative m shall be between 0 and n - 1
    if(mpiCompInt(m, 0) < 0 || mpiComp(m, &key->n) >= 0)
+   {
       return ERROR_OUT_OF_RANGE;
+   }
 
    //Initialize status code
    error = NO_ERROR;
@@ -382,7 +384,9 @@ error_t rsadp(const RsaPrivateKey *key, const Mpi *c, Mpi *m)
 
    //The ciphertext representative c shall be between 0 and n - 1
    if(mpiCompInt(c, 0) < 0 || mpiComp(c, &key->n) >= 0)
+   {
       return ERROR_OUT_OF_RANGE;
+   }
 
    //Initialize status code
    error = NO_ERROR;
@@ -678,7 +682,9 @@ error_t ecTwinMul(const EcCurve *curve, EcPoint3 *r, const uint32_t *d0,
    state = cryptoAllocMem(sizeof(EcState));
    //Failed to allocate memory?
    if(state == NULL)
+   {
       return ERROR_OUT_OF_MEMORY;
+   }
 #endif
 
    //Initialize working state
@@ -733,11 +739,15 @@ error_t ecdsaGenerateSignature(const PrngAlgo *prngAlgo, void *prngContext,
 
    //Check parameters
    if(privateKey == NULL || digest == NULL || signature == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Invalid elliptic curve?
    if(privateKey->curve == NULL)
+   {
       return ERROR_INVALID_ELLIPTIC_CURVE;
+   }
 
    //Initialize status code
    error = NO_ERROR;
@@ -861,11 +871,15 @@ error_t ecdsaVerifySignature(const EcPublicKey *publicKey,
 
    //Check parameters
    if(publicKey == NULL || digest == NULL || signature == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Invalid elliptic curve?
    if(publicKey->curve == NULL)
+   {
       return ERROR_INVALID_ELLIPTIC_CURVE;
+   }
 
    //Initialize status code
    error = NO_ERROR;
@@ -1225,7 +1239,9 @@ error_t ed25519GenerateSignature(const uint8_t *privateKey,
 
    //Ed25519ph scheme is not supported
    if(flag != 0)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Initialize status code
    error = NO_ERROR;
@@ -1398,7 +1414,9 @@ error_t ed25519VerifySignature(const uint8_t *publicKey, const void *message,
 
    //Ed25519ph scheme is not supported
    if(flag != 0)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Initialize status code
    error = NO_ERROR;

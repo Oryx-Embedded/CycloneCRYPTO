@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -192,14 +192,18 @@ uint_t mpiGetLength(const Mpi *a)
 
    //Check whether the specified multiple precision integer is empty
    if(a->size == 0)
+   {
       return 0;
+   }
 
    //Start from the most significant word
    for(i = a->size - 1; i >= 0; i--)
    {
       //Loop as long as the current word is zero
       if(a->data[i] != 0)
+      {
          break;
+      }
    }
 
    //Return the actual length
@@ -220,14 +224,18 @@ uint_t mpiGetByteLength(const Mpi *a)
 
    //Check whether the specified multiple precision integer is empty
    if(a->size == 0)
+   {
       return 0;
+   }
 
    //Start from the most significant word
    for(n = a->size - 1; n > 0; n--)
    {
       //Loop as long as the current word is zero
       if(a->data[n] != 0)
+      {
          break;
+      }
    }
 
    //Get the current word
@@ -259,14 +267,18 @@ uint_t mpiGetBitLength(const Mpi *a)
 
    //Check whether the specified multiple precision integer is empty
    if(a->size == 0)
+   {
       return 0;
+   }
 
    //Start from the most significant word
    for(n = a->size - 1; n > 0; n--)
    {
       //Loop as long as the current word is zero
       if(a->data[n] != 0)
+      {
          break;
+      }
    }
 
    //Get the current word
@@ -307,7 +319,9 @@ error_t mpiSetBitValue(Mpi *r, uint_t index, uint_t value)
    error = mpiGrow(r, n1 + 1);
    //Failed to adjust the size?
    if(error)
+   {
       return error;
+   }
 
    //Set bit value
    if(value != 0)
@@ -342,7 +356,9 @@ uint_t mpiGetBitValue(const Mpi *a, uint_t index)
 
    //Index out of range?
    if(n1 >= a->size)
+   {
       return 0;
+   }
 
    //Return the actual bit value
    return (a->data[n1] >> n2) & 0x01;
@@ -522,7 +538,9 @@ error_t mpiCopy(Mpi *r, const Mpi *a)
 
    //R and A are the same instance?
    if(r == a)
+   {
       return NO_ERROR;
+   }
 
    //Determine the actual length of A
    n = mpiGetLength(a);
@@ -531,7 +549,9 @@ error_t mpiCopy(Mpi *r, const Mpi *a)
    error = mpiGrow(r, n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Set the sign of R
    r->sign = a->sign;
@@ -569,7 +589,9 @@ error_t mpiSetValue(Mpi *r, mpi_sword_t a)
    error = mpiGrow(r, 1);
    //Failed to adjust the size?
    if(error)
+   {
       return error;
+   }
 
    //Clear the contents of the multiple precision integer
    for(i = 0; i < r->size; i++)
@@ -613,7 +635,9 @@ error_t mpiRand(Mpi *r, uint_t length, const PrngAlgo *prngAlgo,
    error = mpiGrow(r, n);
    //Failed to adjust the size?
    if(error)
+   {
       return error;
+   }
 
    //Clear the contents of the multiple precision integer
    for(i = 0; i < r->size; i++)
@@ -629,7 +653,9 @@ error_t mpiRand(Mpi *r, uint_t length, const PrngAlgo *prngAlgo,
       n * sizeof(mpi_word_t));
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Remove the meaningless bits in the most significant word
    if(n > 0 && m > 0)
@@ -660,7 +686,9 @@ error_t mpiRandRange(Mpi *r, const Mpi *p, const PrngAlgo *prngAlgo,
 
    //Make sure p is greater than 1
    if(mpiCompInt(p, 1) <= 0)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Initialize multiple precision integer
    mpiInit(&a);
@@ -1118,12 +1146,12 @@ error_t mpiAddAbs(Mpi *r, const Mpi *a, const Mpi *b)
    }
 
    //Check the final carry bit
-   if(c && n >= r->size)
+   if(c)
    {
       //Extend the size of the destination register
-      MPI_CHECK(mpiGrow(r, n + 1));
+      MPI_CHECK(mpiGrow(r, i + 1));
       //Add carry bit
-      r->data[n] = 1;
+      r->data[i] = 1;
    }
 
 end:
@@ -1252,7 +1280,9 @@ error_t mpiShiftLeft(Mpi *r, uint_t n)
 
    //Check parameters
    if(r->size == 0 || n == 0)
+   {
       return NO_ERROR;
+   }
 
    //Determine the actual length of r
    k = mpiGetBitLength(r);
@@ -1266,7 +1296,9 @@ error_t mpiShiftLeft(Mpi *r, uint_t n)
    error = mpiGrow(r, (k + n + (MPI_BITS_PER_WORD - 1)) / MPI_BITS_PER_WORD);
    //Check return code
    if(error)
+   {
       return error;
+   }
 
    //First, shift words
    if(n1 > 0)
@@ -1495,7 +1527,9 @@ error_t mpiDiv(Mpi *q, Mpi *r, const Mpi *a, const Mpi *b)
 
    //Check whether the divisor is equal to zero
    if(!mpiCompInt(b, 0))
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Initialize multiple precision integers
    mpiInit(&c);
@@ -1596,7 +1630,9 @@ error_t mpiMod(Mpi *r, const Mpi *a, const Mpi *p)
 
    //Make sure the modulus is positive
    if(mpiCompInt(p, 0) <= 0)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Initialize multiple precision integer
    mpiInit(&c);
@@ -1627,9 +1663,18 @@ error_t mpiMod(Mpi *r, const Mpi *a, const Mpi *p)
       }
    }
 
+   //Negative operand?
    if(sign < 0)
    {
-      MPI_CHECK(mpiSubAbs(r, p, r));
+      //When A is a multiple of P, the result is zero
+      if(mpiCompInt(r, 0) != 0)
+      {
+         MPI_CHECK(mpiSubAbs(r, p, r));
+      }
+      else
+      {
+         r->sign = 1;
+      }
    }
 
 end:

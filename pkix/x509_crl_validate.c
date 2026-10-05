@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -54,37 +54,70 @@
 error_t x509ValidateCrl(const X509CrlInfo *crlInfo,
    const X509CertInfo *issuerCertInfo)
 {
+   //Validate the CRL
+   return x509ValidateCrlEx(crlInfo, issuerCertInfo, &X509_DEFAULT_OPTIONS);
+}
+
+
+/**
+ * @brief CRL validation
+ * @param[in] crlInfo Pointer to the CRL to be verified
+ * @param[in] issuerCertInfo Issuer's certificate
+ * @param[in] options CRL validation options
+ * @return Error code
+ **/
+
+error_t x509ValidateCrlEx(const X509CrlInfo *crlInfo,
+   const X509CertInfo *issuerCertInfo, const X509Options *options)
+{
    error_t error;
-   time_t currentTime;
    const X509Extensions *extensions;
 
    //Check parameters
-   if(crlInfo == NULL || issuerCertInfo == NULL)
-      return ERROR_INVALID_PARAMETER;
-
-   //Retrieve current time
-   currentTime = getCurrentUnixTime();
-
-   //Any real-time clock implemented?
-   if(currentTime != 0)
+   if(crlInfo == NULL || issuerCertInfo == NULL || options == NULL)
    {
+      return ERROR_INVALID_PARAMETER;
+   }
+
+   //Check whether the validity period of the CRL should be verified
+   if(!options->disableValidityCheck)
+   {
+      time_t currentTime;
       DateTime currentDate;
 
-      //Convert Unix timestamp to date
-      convertUnixTimeToDate(currentTime, &currentDate);
+      //Retrieve current time
+      currentTime = getCurrentUnixTime();
 
-      //The thisUpdate field indicates the issue date of the CRL
-      if(compareDateTime(&currentDate, &crlInfo->tbsCertList.thisUpdate) < 0)
+      //Any real-time clock implemented?
+      if(currentTime != 0)
       {
-         //The CRL is not yet valid
-         return ERROR_CRL_EXPIRED;
+         //Convert Unix timestamp to date
+         convertUnixTimeToDate(currentTime, &currentDate);
+
+         //The thisUpdate field indicates the issue date of the CRL
+         if(compareDateTime(&currentDate, &crlInfo->tbsCertList.thisUpdate) < 0)
+         {
+            //The CRL is not yet valid
+            return ERROR_CRL_EXPIRED;
+         }
+
+         //The nextUpdate field is optional
+         if(crlInfo->tbsCertList.nextUpdate.year != 0)
+         {
+            //The nextUpdate field indicates the date by which the next CRL will
+            //be issued (this field is optional)
+            if(compareDateTime(&currentDate,
+               &crlInfo->tbsCertList.nextUpdate) > 0)
+            {
+               //The CRL has expired
+               return ERROR_CRL_EXPIRED;
+            }
+         }
       }
-
-      //The nextUpdate field indicates the date by which the next CRL will
-      //be issued
-      if(compareDateTime(&currentDate, &crlInfo->tbsCertList.nextUpdate) > 0)
+      else
       {
-         //The CRL has expired
+         //The validity period of the CRL cannot be verified without a
+         //real-time clock
          return ERROR_CRL_EXPIRED;
       }
    }
@@ -95,7 +128,6 @@ error_t x509ValidateCrl(const X509CrlInfo *crlInfo,
       issuerCertInfo->tbsCert.subject.raw.value,
       issuerCertInfo->tbsCert.subject.raw.length))
    {
-      //Report an error
       return ERROR_WRONG_ISSUER;
    }
 
@@ -109,7 +141,9 @@ error_t x509ValidateCrl(const X509CrlInfo *crlInfo,
       //must not be used to verify signatures on CRLs unless the cRLSign bit
       //is set (refer to RFC 5280, section 4.2.1.3)
       if((extensions->keyUsage.bitmap & X509_KEY_USAGE_CRL_SIGN) == 0)
+      {
          return ERROR_BAD_CERTIFICATE;
+      }
    }
 
    //The ASN.1 DER-encoded TBSCertList is used as the input to the signature
@@ -164,7 +198,9 @@ error_t x509CheckRevokedCertificate(const X509CertInfo *certInfo,
       error = x509ParseRevokedCertificate(data, length, &n, &revokedCert);
       //Any error to report?
       if(error)
+      {
          break;
+      }
 
       //Indirect CRL?
       if(crlInfo->tbsCertList.crlExtensions.issuingDistrPoint.indirectCrl)
@@ -184,7 +220,7 @@ error_t x509CheckRevokedCertificate(const X509CertInfo *certInfo,
       }
 
       //Check whether the issuer of the certificate matches the current entry
-      for(i = 0; i < issuer.numGeneralNames && i < X509_MAX_CRL_ISSUERS; i++)
+      for(i = 0; i < issuer.numGeneralNames && i < X509_MAX_CERT_ISSUERS; i++)
       {
          //Distinguished name?
          if(issuer.generalNames[i].type == X509_GENERAL_NAME_TYPE_DIRECTORY)
@@ -200,7 +236,7 @@ error_t x509CheckRevokedCertificate(const X509CertInfo *certInfo,
       }
 
       //Matching certificate issuer?
-      if(i < issuer.numGeneralNames && i < X509_MAX_CRL_ISSUERS)
+      if(i < issuer.numGeneralNames && i < X509_MAX_CERT_ISSUERS)
       {
          //Check the length of the serial number
          if(certInfo->tbsCert.serialNumber.length == revokedCert.userCert.length)

@@ -30,7 +30,7 @@
  * NIST SP 800-185 for more details
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -72,17 +72,23 @@ error_t cshakeCompute(uint_t strength, const void *input, size_t inputLen,
 
    //Check parameters
    if(input == NULL && inputLen != 0)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    if(output == NULL && outputLen != 0)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
 #if (CRYPTO_STATIC_MEM_SUPPORT == DISABLED)
    //Allocate a memory buffer to hold the cSHAKE context
    context = cryptoAllocMem(sizeof(CshakeContext));
    //Failed to allocate memory?
    if(context == NULL)
+   {
       return ERROR_OUT_OF_MEMORY;
+   }
 #endif
 
    //Initialize the cSHAKE context
@@ -132,19 +138,27 @@ error_t cshakeInit(CshakeContext *context, uint_t strength, const char_t *name,
 
    //Make sure the cSHAKE context is valid
    if(context == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //cSHAKE128 and cSHAKE256 provides respectively 128 and 256 bits of security
    if(strength != 128 && strength != 256)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //The function name N is optional
    if(name == NULL && nameLen != 0)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //The customization string S is optional
    if(custom == NULL && customLen != 0)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Save the length of N and S
    context->nameLen = nameLen;
@@ -154,7 +168,9 @@ error_t cshakeInit(CshakeContext *context, uint_t strength, const char_t *name,
    error = keccakInit(&context->keccakContext, 2 * strength);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //The rate of the underlying Keccak sponge function is 168 for cSHAKE128
    //and 136 for cSHAKE256
@@ -253,6 +269,18 @@ void cshakeSqueeze(CshakeContext *context, uint8_t *output, size_t length)
 
 
 /**
+ * @brief Release cSHAKE context
+ * @param[in] context Pointer to the cSHAKE context
+ **/
+
+void cshakeDeinit(CshakeContext *context)
+{
+   //Release Keccak context
+   keccakDeinit(&context->keccakContext);
+}
+
+
+/**
  * @brief Encode integer as byte string
  * @param[in] value Value of the integer to be encoded
  * @param[out] buffer Buffer where to store the byte string representation
@@ -275,12 +303,12 @@ void cshakeLeftEncode(size_t value, uint8_t *buffer, size_t *length)
    }
 
    //Encode O(0)
-   buffer[0] = n;
+   buffer[0] = n & 0xFF;
 
    //Encode O(1) || ... || O(n)
    for(i = 1; i <= n; i++)
    {
-      buffer[i] = value >> ((n - i) * 8);
+      buffer[i] = (value >> ((n - i) * 8)) & 0xFF;
    }
 
    //Return the length of the byte string representation
@@ -313,11 +341,11 @@ void cshakeRightEncode(size_t value, uint8_t *buffer, size_t *length)
    //Encode O(1) || ... || O(n)
    for(i = 0; i < n; i++)
    {
-      buffer[i] = value >> ((n - i - 1) * 8);
+      buffer[i] = (value >> ((n - i - 1) * 8)) & 0xFF;
    }
 
    //Encode O(n+1)
-   buffer[i] = n;
+   buffer[i] = n & 0xFF;
 
    //Return the length of the byte string representation
    *length = n + 1;

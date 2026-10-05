@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 #ifndef _SHA224_H
@@ -66,6 +66,7 @@ error_t sha224Compute(const void *data, size_t length, uint8_t *digest);
 void sha224Init(Sha224Context *context);
 void sha224Update(Sha224Context *context, const void *data, size_t length);
 void sha224Final(Sha224Context *context, uint8_t *digest);
+void sha224Deinit(Sha224Context *context);
 
 //C++ guard
 #ifdef __cplusplus

@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -113,14 +113,18 @@ error_t x509CreateCertificate(const PrngAlgo *prngAlgo, void *prngContext,
 
          //Make sure the cA boolean is asserted
          if(!extensions->basicConstraints.cA)
+         {
             return ERROR_BAD_CERTIFICATE;
+         }
 
          //Check if the KeyUsage extension is present
          if(extensions->keyUsage.bitmap != 0)
          {
             //Make sure the keyCertSign is asserted
             if((extensions->keyUsage.bitmap & X509_KEY_USAGE_KEY_CERT_SIGN) == 0)
+            {
                return ERROR_BAD_CERTIFICATE;
+            }
          }
       }
 
@@ -146,7 +150,9 @@ error_t x509CreateCertificate(const PrngAlgo *prngAlgo, void *prngContext,
       &certReqInfo->attributes.extensionReq, &authKeyId, p, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //The ASN.1 DER-encoded TBSCertificate is used as the input to the
    //signature function
@@ -161,7 +167,9 @@ error_t x509CreateCertificate(const PrngAlgo *prngAlgo, void *prngContext,
    error = x509FormatSignatureAlgo(signatureAlgo, p, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Advance data pointer
    ASN1_INC_POINTER(p, n);
@@ -172,7 +180,9 @@ error_t x509CreateCertificate(const PrngAlgo *prngAlgo, void *prngContext,
       signatureAlgo, publicKeyInfo, signerPrivateKey, p, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Advance data pointer
    ASN1_INC_POINTER(p, n);
@@ -188,7 +198,9 @@ error_t x509CreateCertificate(const PrngAlgo *prngAlgo, void *prngContext,
    error = asn1InsertHeader(&tag, output, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Total number of bytes that have been written
    *written = tag.totalLength;

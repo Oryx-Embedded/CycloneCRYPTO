@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -193,13 +193,20 @@ error_t radix64Decode(const char_t *input, size_t inputLen, void *output,
 
    //Check parameters
    if(input == NULL && inputLen != 0)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
+
    if(outputLen == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Check the length of the input string
    if((inputLen % 4) == 1)
+   {
       return ERROR_INVALID_LENGTH;
+   }
 
    //Initialize status code
    error = NO_ERROR;

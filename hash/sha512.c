@@ -30,7 +30,7 @@
  * of an electronic message. Refer to FIPS 180-4 for more details
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -38,6 +38,7 @@
 
 //Dependencies
 #include "core/crypto.h"
+#include "core/crypto_mem.h"
 #include "hash/sha512.h"
 
 //Check crypto library configuration
@@ -113,7 +114,8 @@ const HashAlgo sha512HashAlgo =
    (HashAlgoInit) sha512Init,
    (HashAlgoUpdate) sha512Update,
    (HashAlgoFinal) sha512Final,
-   NULL
+   NULL,
+   (HashAlgoDeinit) sha512Deinit
 };
 
 #endif
@@ -137,17 +139,23 @@ __weak_func error_t sha512Compute(const void *data, size_t length, uint8_t *dige
 
    //Check parameters
    if(data == NULL && length != 0)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    if(digest == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
 #if (CRYPTO_STATIC_MEM_SUPPORT == DISABLED)
    //Allocate a memory buffer to hold the SHA-512 context
    context = cryptoAllocMem(sizeof(Sha512Context));
    //Failed to allocate memory?
    if(context == NULL)
+   {
       return ERROR_OUT_OF_MEMORY;
+   }
 #endif
 
    //Initialize the SHA-512 context
@@ -274,6 +282,18 @@ __weak_func void sha512Final(Sha512Context *context, uint8_t *digest)
    {
       STORE64BE(context->h[i], digest + i * 8);
    }
+}
+
+
+/**
+ * @brief Release SHA-512 context
+ * @param[in] context Pointer to the SHA-512 context
+ **/
+
+void sha512Deinit(Sha512Context *context)
+{
+   //Erase SHA-512 context
+   cryptoZeroizeMem(context, sizeof(Sha512Context));
 }
 
 

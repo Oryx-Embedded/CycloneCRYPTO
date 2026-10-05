@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -71,7 +71,9 @@ error_t x509FormatSignatureAlgo(const X509SignAlgoId *signatureAlgo,
    error = x509GetSignHashAlgo(signatureAlgo, &signAlgo, &hashAlgo);
    //Unsupported signature algorithm?
    if(error)
+   {
       return error;
+   }
 
    //The Algorithm field contains the OID for the algorithm used by the CA
    //to sign the certificate
@@ -85,7 +87,9 @@ error_t x509FormatSignatureAlgo(const X509SignAlgoId *signatureAlgo,
    error = asn1WriteTag(&tag, FALSE, p, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Advance data pointer
    ASN1_INC_POINTER(p, n);
@@ -220,7 +224,9 @@ error_t x509FormatSignatureAlgo(const X509SignAlgoId *signatureAlgo,
 
    //Check status code
    if(error)
+   {
       return error;
+   }
 
    //Advance data pointer
    ASN1_INC_POINTER(p, n);
@@ -236,7 +242,9 @@ error_t x509FormatSignatureAlgo(const X509SignAlgoId *signatureAlgo,
    error = asn1InsertHeader(&tag, output, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Total number of bytes that have been written
    *written = length + n;
@@ -290,7 +298,9 @@ error_t x509FormatSignatureValue(const PrngAlgo *prngAlgo, void *prngContext,
       privateKey, p, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //The signature is encapsulated within a bit string
    tag.constructed = FALSE;
@@ -302,7 +312,9 @@ error_t x509FormatSignatureValue(const PrngAlgo *prngAlgo, void *prngContext,
    error = asn1InsertHeader(&tag, output, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Total number of bytes that have been written
    *written = tag.totalLength;
@@ -338,7 +350,9 @@ error_t x509FormatRsaPssParameters(const X509RsaPssParameters *rsaPssParams,
    error = x509FormatRsaPssHashAlgo(rsaPssParams, p, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Advance data pointer
    ASN1_INC_POINTER(p, n);
@@ -348,7 +362,9 @@ error_t x509FormatRsaPssParameters(const X509RsaPssParameters *rsaPssParams,
    error = x509FormatRsaPssMaskGenAlgo(rsaPssParams, p, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Advance data pointer
    ASN1_INC_POINTER(p, n);
@@ -358,7 +374,9 @@ error_t x509FormatRsaPssParameters(const X509RsaPssParameters *rsaPssParams,
    error = x509FormatRsaPssSaltLength(rsaPssParams, p, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Advance data pointer
    ASN1_INC_POINTER(p, n);
@@ -374,7 +392,9 @@ error_t x509FormatRsaPssParameters(const X509RsaPssParameters *rsaPssParams,
    error = asn1InsertHeader(&tag, output, &n);
    //Any error to report?
    if(error)
+   {
       return error;
+   }
 
    //Total number of bytes that have been written
    *written = tag.totalLength;
@@ -417,7 +437,9 @@ error_t x509FormatRsaPssHashAlgo(const X509RsaPssParameters *rsaPssParams,
       error = asn1WriteTag(&tag, FALSE, output, &n);
       //Any error to report?
       if(error)
+      {
          return error;
+      }
 
       //The hashAlgorithm parameter is encapsulated within a sequence
       tag.constructed = TRUE;
@@ -429,7 +451,9 @@ error_t x509FormatRsaPssHashAlgo(const X509RsaPssParameters *rsaPssParams,
       error = asn1InsertHeader(&tag, output, &n);
       //Any error to report?
       if(error)
+      {
          return error;
+      }
 
       //Get the length of the resulting sequence
       n = tag.totalLength;
@@ -444,7 +468,9 @@ error_t x509FormatRsaPssHashAlgo(const X509RsaPssParameters *rsaPssParams,
       error = asn1InsertHeader(&tag, output, &n);
       //Any error to report?
       if(error)
+      {
          return error;
+      }
 
       //Get the length of the resulting tag
       n = tag.totalLength;
@@ -495,7 +521,9 @@ error_t x509FormatRsaPssMaskGenAlgo(const X509RsaPssParameters *rsaPssParams,
       error = asn1WriteTag(&tag, FALSE, p, &n);
       //Any error to report?
       if(error)
+      {
          return error;
+      }
 
       //Advance data pointer
       ASN1_INC_POINTER(p, n);
@@ -506,7 +534,9 @@ error_t x509FormatRsaPssMaskGenAlgo(const X509RsaPssParameters *rsaPssParams,
       error = x509FormatRsaPssMaskGenHashAlgo(rsaPssParams, p, &n);
       //Any error to report?
       if(error)
+      {
          return error;
+      }
 
       //Advance data pointer
       ASN1_INC_POINTER(p, n);
@@ -522,7 +552,9 @@ error_t x509FormatRsaPssMaskGenAlgo(const X509RsaPssParameters *rsaPssParams,
       error = asn1InsertHeader(&tag, output, &n);
       //Any error to report?
       if(error)
+      {
          return error;
+      }
 
       //Get the length of the resulting sequence
       n = tag.totalLength;
@@ -537,7 +569,9 @@ error_t x509FormatRsaPssMaskGenAlgo(const X509RsaPssParameters *rsaPssParams,
       error = asn1InsertHeader(&tag, output, &n);
       //Any error to report?
       if(error)
+      {
          return error;
+      }
 
       //Get the length of the resulting tag
       length = tag.totalLength;
@@ -585,7 +619,9 @@ error_t x509FormatRsaPssMaskGenHashAlgo(const X509RsaPssParameters *rsaPssParams
       error = asn1WriteTag(&tag, FALSE, output, &n);
       //Any error to report?
       if(error)
+      {
          return error;
+      }
 
       //The hash algorithm identifier is encapsulated within a sequence
       tag.constructed = TRUE;
@@ -597,7 +633,9 @@ error_t x509FormatRsaPssMaskGenHashAlgo(const X509RsaPssParameters *rsaPssParams
       error = asn1InsertHeader(&tag, output, &n);
       //Any error to report?
       if(error)
+      {
          return error;
+      }
 
       //Get the length of the resulting sequence
       n = tag.totalLength;
@@ -636,7 +674,9 @@ error_t x509FormatRsaPssSaltLength(const X509RsaPssParameters *rsaPssParams,
       error = asn1WriteInt32((int32_t) rsaPssParams->saltLen, FALSE, output, &n);
       //Any error to report?
       if(error)
+      {
          return error;
+      }
 
       //Explicit tagging shall be used to encode the saltLength parameter
       tag.constructed = TRUE;
@@ -648,7 +688,9 @@ error_t x509FormatRsaPssSaltLength(const X509RsaPssParameters *rsaPssParams,
       error = asn1InsertHeader(&tag, output, &n);
       //Any error to report?
       if(error)
+      {
          return error;
+      }
 
       //Get the length of the resulting tag
       n = tag.totalLength;

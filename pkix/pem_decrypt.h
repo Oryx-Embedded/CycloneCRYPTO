@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 #ifndef _PEM_DECRYPT_H
@@ -104,6 +104,9 @@ error_t pemKdf(const char_t *p, size_t pLen, const uint8_t *s, size_t sLen,
 
 const CipherAlgo *pemGetCipherAlgo(const PemString *algo);
 uint_t pemGetKeyLength(const PemString *algo);
+
+error_t pemVerifyPadding(const uint8_t *data, size_t dataLen,
+   size_t blockSize, size_t *paddingLen);
 
 //C++ guard
 #ifdef __cplusplus

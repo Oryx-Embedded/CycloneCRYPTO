@@ -29,7 +29,7 @@
  * PRESENT is an ultra-lightweight block cipher
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -37,6 +37,7 @@
 
 //Dependencies
 #include "core/crypto.h"
+#include "core/crypto_mem.h"
 #include "cipher/present.h"
 
 //Check crypto library configuration
@@ -209,11 +210,15 @@ error_t presentInit(PresentContext *context, const uint8_t *key,
 
    //Check parameters
    if(context == NULL || key == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Check key length
    if(keyLen != 10 && keyLen != 16)
+   {
       return ERROR_INVALID_KEY_LENGTH;
+   }
 
    //PRESENT can take keys of either 80 or 128 bits
    if(keyLen == 10)
@@ -405,8 +410,8 @@ void presentDecryptBlock(PresentContext *context, const uint8_t *input,
 
 void presentDeinit(PresentContext *context)
 {
-   //Clear PRESENT context
-   osMemset(context, 0, sizeof(PresentContext));
+   //Erase PRESENT context
+   cryptoZeroizeMem(context, sizeof(PresentContext));
 }
 
 #endif

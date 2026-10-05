@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -157,10 +157,10 @@ const uint8_t X509_KP_CMC_RA_OID[8] = {0x2B, 0x06, 0x01, 0x05, 0x05, 0x07, 0x03,
 //Key Purpose Document Signing OID (1.3.6.1.5.5.7.3.36)
 const uint8_t X509_KP_DOC_SIGNING_OID[8] = {0x2B, 0x06, 0x01, 0x05, 0x05, 0x07, 0x03, 0x24};
 
-//Access Description CA Issuers OID (1.3.6.1.5.5.7.48.1)
-const uint8_t X509_AD_CA_ISSUERS[8] = {0x2B, 0x06, 0x01, 0x05, 0x05, 0x07, 0x30, 0x01};
-//Access Description OCSP (1.3.6.1.5.5.7.48.2)
-const uint8_t X509_AD_OCSP[8] = {0x2B, 0x06, 0x01, 0x05, 0x05, 0x07, 0x30, 0x02};
+//Access Description OCSP OID (1.3.6.1.5.5.7.48.1)
+const uint8_t X509_AD_OCSP[8] = {0x2B, 0x06, 0x01, 0x05, 0x05, 0x07, 0x30, 0x01};
+//Access Description CA Issuers OID (1.3.6.1.5.5.7.48.2)
+const uint8_t X509_AD_CA_ISSUERS[8] = {0x2B, 0x06, 0x01, 0x05, 0x05, 0x07, 0x30, 0x02};
 
 //PKCS #9 E-mail Address OID (1.2.840.113549.1.9.1)
 const uint8_t PKCS9_EMAIL_ADDR_OID[9] = {0x2A, 0x86, 0x48, 0x86, 0xF7, 0x0D, 0x01, 0x09, 0x01};
@@ -172,7 +172,8 @@ const uint8_t PKCS9_EXTENSION_REQUEST_OID[9] = {0x2A, 0x86, 0x48, 0x86, 0xF7, 0x
 //Default certificate parsing options
 const X509Options X509_DEFAULT_OPTIONS =
 {
-   FALSE //Ignore unknown extensions
+   FALSE, //Ignore unknown extensions
+   FALSE  //Do not check the validity period
 };
 
 
@@ -190,11 +191,15 @@ bool_t x509CompareName(const uint8_t *name1, size_t nameLen1,
 {
    //Compare the length of the distinguished names
    if(nameLen1 != nameLen2)
+   {
       return FALSE;
+   }
 
    //Compare the contents of the distinguished names
-   if(osMemcmp(name1, name2, nameLen1))
+   if(osMemcmp(name1, name2, nameLen1) != 0)
+   {
       return FALSE;
+   }
 
    //The distinguished names match
    return TRUE;

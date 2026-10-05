@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -33,6 +33,7 @@
 
 //Dependencies
 #include "core/crypto.h"
+#include "core/crypto_mem.h"
 #include "cipher/cast256.h"
 
 //Check crypto library configuration
@@ -319,11 +320,15 @@ error_t cast256Init(Cast256Context *context, const uint8_t *key, size_t keyLen)
 
    //Check parameters
    if(context == NULL || key == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //CAST-256 has a variable key size (128, 160, 192, 224, or 256 bits)
    if(keyLen < 16 || keyLen > 32 || (keyLen % 4) != 0)
+   {
       return ERROR_INVALID_KEY_LENGTH;
+   }
 
    //Let ABCDEFGH be the primary key K
    a = LOAD32BE(key);
@@ -458,8 +463,8 @@ void cast256DecryptBlock(Cast256Context *context, const uint8_t *input,
 
 void cast256Deinit(Cast256Context *context)
 {
-   //Clear CAST-256 context
-   osMemset(context, 0, sizeof(Cast256Context));
+   //Erase CAST-256 context
+   cryptoZeroizeMem(context, sizeof(Cast256Context));
 }
 
 #endif

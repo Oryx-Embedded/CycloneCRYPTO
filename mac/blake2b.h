@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 #ifndef _BLAKE2B_H
@@ -70,6 +70,8 @@ error_t blake2bInit(Blake2bContext *context, const void *key,
 
 void blake2bUpdate(Blake2bContext *context, const void *data, size_t length);
 void blake2bFinal(Blake2bContext *context, uint8_t *digest);
+void blake2bDeinit(Blake2bContext *context);
+
 void blake2bProcessBlock(Blake2bContext *context, bool_t last);
 
 //C++ guard

@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 #ifndef _TIGER_H
@@ -75,6 +75,8 @@ error_t tigerCompute(const void *data, size_t length, uint8_t *digest);
 void tigerInit(TigerContext *context);
 void tigerUpdate(TigerContext *context, const void *data, size_t length);
 void tigerFinal(TigerContext *context, uint8_t *digest);
+void tigerDeinit(TigerContext *context);
+
 void tigerProcessBlock(TigerContext *context);
 
 //C++ guard

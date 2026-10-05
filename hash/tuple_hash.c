@@ -30,7 +30,7 @@
  * is designed to simply hash a tuple of input strings
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -71,17 +71,23 @@ error_t tupleHashCompute(uint_t strength, const DataFrag *dataFrags,
 
    //Check parameters
    if(dataFrags == NULL && dataNumFrags != 0)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    if(digest == NULL && digestLen != 0)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
 #if (CRYPTO_STATIC_MEM_SUPPORT == DISABLED)
    //Allocate a memory buffer to hold the TupleHash context
    context = cryptoAllocMem(sizeof(TupleHashContext));
    //Failed to allocate memory?
    if(context == NULL)
+   {
       return ERROR_OUT_OF_MEMORY;
+   }
 #endif
 
    //Initialize the TupleHash context
@@ -90,7 +96,7 @@ error_t tupleHashCompute(uint_t strength, const DataFrag *dataFrags,
    //Check status code
    if(!error)
    {
-      //Digest the message
+      //Digest the input data
       for(i = 0; i < dataNumFrags; i++)
       {
          tupleHashUpdate(context, dataFrags[i].buffer, dataFrags[i].length);
@@ -125,7 +131,9 @@ error_t tupleHashInit(TupleHashContext *context, uint_t strength,
 {
    //Make sure the TupleHash context is valid
    if(context == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Initialize cSHAKE context
    return cshakeInit(&context->cshakeContext, strength, "TupleHash", 9, custom,
@@ -172,6 +180,18 @@ void tupleHashFinal(TupleHashContext *context, uint8_t *digest, size_t length)
    cshakeFinal(&context->cshakeContext);
    //Extract data from the squeezing phase
    cshakeSqueeze(&context->cshakeContext, digest, length);
+}
+
+
+/**
+ * @brief Release TupleHash context
+ * @param[in] context Pointer to the TupleHash context
+ **/
+
+void tupleHashDeinit(TupleHashContext *context)
+{
+   //Release cSHAKE context
+   cshakeDeinit(&context->cshakeContext);
 }
 
 #endif

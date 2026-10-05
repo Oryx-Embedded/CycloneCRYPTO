@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -33,6 +33,7 @@
 
 //Dependencies
 #include "core/crypto.h"
+#include "core/crypto_mem.h"
 #include "rng/hash_drbg.h"
 #include "debug.h"
 
@@ -63,7 +64,9 @@ error_t hashDrbgInit(HashDrbgContext *context, const HashAlgo *hashAlgo)
 {
    //Check parameters
    if(context == NULL || hashAlgo == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Clear the internal state
    osMemset(context, 0, sizeof(HashDrbgContext));
@@ -148,26 +151,36 @@ error_t hashDrbgSeedEx(HashDrbgContext *context, const uint8_t *entropyInput,
 
    //Check parameters
    if(context == NULL || entropyInput == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //The nonce parameter is optional
    if(nonce == NULL && nonceLen != 0)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //The personalization_string parameter is optional
    if(personalizationString == NULL && personalizationStringLen != 0)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //The Hash_DRBG requires the use of a hash function during the instantiate,
    //reseed and generate functions. The same hash function shall be used
    //throughout a Hash_DRBG instantiation
    if(context->hashAlgo == NULL)
+   {
       return ERROR_PRNG_NOT_READY;
+   }
 
    //The entropy input shall have entropy that is equal to or greater than the
    //security strength of the instantiation
    if(entropyInputLen < context->securityStrength)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //If an implementation utilizes a nonce in the construction of a seed during
    //instantiation, the length of the nonce shall be at least half the maximum
@@ -175,7 +188,9 @@ error_t hashDrbgSeedEx(HashDrbgContext *context, const uint8_t *entropyInput,
    //nonce may be less than 1/2 the maximum security strength supported as long
    //as the entropy input length + the nonce length >= 3/2 security strength
    if((entropyInputLen + nonceLen) < (3 * context->securityStrength / 2))
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Acquire exclusive access to the PRNG state
    osAcquireMutex(&context->mutex);
@@ -251,26 +266,36 @@ error_t hashDrbgReseedEx(HashDrbgContext *context, const uint8_t *entropyInput,
 
    //Check parameters
    if(context == NULL || entropyInput == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //The additional_input parameter is optional
    if(additionalInput == NULL && additionalInputLen != 0)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //The Hash_DRBG requires the use of a hash function during the instantiate,
    //reseed and generate functions. The same hash function shall be used
    //throughout a Hash_DRBG instantiation
    if(context->hashAlgo == NULL)
+   {
       return ERROR_PRNG_NOT_READY;
+   }
 
    //Check whether the DRBG has been properly instantiated
    if(context->reseedCounter == 0)
+   {
       return ERROR_PRNG_NOT_READY;
+   }
 
    //The entropy input shall have entropy that is equal to or greater than the
    //security strength of the instantiation
    if(entropyInputLen < context->securityStrength)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Acquire exclusive access to the PRNG state
    osAcquireMutex(&context->mutex);
@@ -355,26 +380,42 @@ error_t hashDrbgGenerateEx(HashDrbgContext *context,
 
    //Check parameters
    if(context == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //The additional_input parameter is optional
    if(additionalInput == NULL && additionalInputLen != 0)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //The Hash_DRBG requires the use of a hash function during the instantiate,
    //reseed and generate functions. The same hash function shall be used
    //throughout a Hash_DRBG instantiation
    if(context->hashAlgo == NULL)
+   {
       return ERROR_PRNG_NOT_READY;
+   }
 
    //A DRBG shall be instantiated prior to the generation of pseudorandom bits
    if(context->reseedCounter == 0)
+   {
       return ERROR_PRNG_NOT_READY;
+   }
 
    //If reseed_counter > reseed_interval, then return an indication that a
    //reseed is required
    if(context->reseedCounter > HASH_DRBG_MAX_RESEED_INTERVAL)
+   {
       return ERROR_RESEED_REQUIRED;
+   }
+
+   //The maximum number of bits per request is 2^19
+   if(outputLen > HASH_DRBG_MAX_BYTES_PER_REQUEST)
+   {
+      return ERROR_INVALID_LENGTH;
+   }
 
    //Acquire exclusive access to the PRNG state
    osAcquireMutex(&context->mutex);
@@ -446,7 +487,7 @@ void hashDrbgDeinit(HashDrbgContext *context)
       osDeleteMutex(&context->mutex);
 
       //Erase the contents of the internal state
-      osMemset(context, 0, sizeof(HashDrbgContext));
+      cryptoZeroizeMem(context, sizeof(HashDrbgContext));
    }
 }
 

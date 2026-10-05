@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -69,11 +69,15 @@ error_t rsaGeneratePrivateKey(const PrngAlgo *prngAlgo, void *prngContext,
 
    //Check parameters
    if(privateKey == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Check the length of the modulus
    if(k > 4096)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Check the value of the public exponent
    if(e == 3 || e == 5 || e == 17)
@@ -809,7 +813,9 @@ error_t rsassaPkcs1v15Verify(const RsaPublicKey *key, const HashAlgo *hash,
 
    //Check parameters
    if(key == NULL || hash == NULL || digest == NULL || signature == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Select the relevant algorithm
    if(osStrcmp(hash->name, "SHA-224") == 0)

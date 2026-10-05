@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -33,6 +33,7 @@
 
 //Dependencies
 #include "core/crypto.h"
+#include "core/crypto_mem.h"
 #include "hash/tiger.h"
 
 //Check crypto library configuration
@@ -371,7 +372,8 @@ const HashAlgo tigerHashAlgo =
    (HashAlgoInit) tigerInit,
    (HashAlgoUpdate) tigerUpdate,
    (HashAlgoFinal) tigerFinal,
-   NULL
+   NULL,
+   (HashAlgoDeinit) tigerDeinit
 };
 
 
@@ -393,17 +395,23 @@ error_t tigerCompute(const void *data, size_t length, uint8_t *digest)
 
    //Check parameters
    if(data == NULL && length != 0)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    if(digest == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
 #if (CRYPTO_STATIC_MEM_SUPPORT == DISABLED)
    //Allocate a memory buffer to hold the Tiger context
    context = cryptoAllocMem(sizeof(TigerContext));
    //Failed to allocate memory?
    if(context == NULL)
+   {
       return ERROR_OUT_OF_MEMORY;
+   }
 #endif
 
    //Initialize the Tiger context
@@ -525,6 +533,18 @@ void tigerFinal(TigerContext *context, uint8_t *digest)
    {
       STORE64LE(context->h[i], digest + i * 8);
    }
+}
+
+
+/**
+ * @brief Release Tiger context
+ * @param[in] context Pointer to the Tiger context
+ **/
+
+void tigerDeinit(TigerContext *context)
+{
+   //Erase Tiger context
+   cryptoZeroizeMem(context, sizeof(TigerContext));
 }
 
 

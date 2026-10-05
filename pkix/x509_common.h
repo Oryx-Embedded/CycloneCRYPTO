@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 #ifndef _X509_COMMON_H
@@ -434,8 +434,8 @@
 
 //Minimum acceptable size for RSA modulus
 #ifndef X509_MIN_RSA_MODULUS_SIZE
-   #define X509_MIN_RSA_MODULUS_SIZE 1024
-#elif (X509_MIN_RSA_MODULUS_SIZE < 512)
+   #define X509_MIN_RSA_MODULUS_SIZE 2048
+#elif (X509_MIN_RSA_MODULUS_SIZE < 1024)
    #error X509_MIN_RSA_MODULUS_SIZE parameter is not valid
 #endif
 
@@ -446,10 +446,17 @@
    #error X509_MAX_RSA_MODULUS_SIZE parameter is not valid
 #endif
 
+//Maximum acceptable size for RSA public exponent
+#ifndef X509_MAX_RSA_PUBLIC_EXPONENT_SIZE
+   #define X509_MAX_RSA_PUBLIC_EXPONENT_SIZE 64
+#elif (X509_MAX_RSA_PUBLIC_EXPONENT_SIZE < 17)
+   #error X509_MAX_RSA_PUBLIC_EXPONENT_SIZE parameter is not valid
+#endif
+
 //Minimum acceptable size for DSA prime modulus
 #ifndef X509_MIN_DSA_MODULUS_SIZE
-   #define X509_MIN_DSA_MODULUS_SIZE 1024
-#elif (X509_MIN_DSA_MODULUS_SIZE < 512)
+   #define X509_MIN_DSA_MODULUS_SIZE 2048
+#elif (X509_MIN_DSA_MODULUS_SIZE < 1024)
    #error X509_MIN_DSA_MODULUS_SIZE parameter is not valid
 #endif
 
@@ -472,6 +479,13 @@
    #define X509_MAX_DOMAIN_COMPONENTS 4
 #elif (X509_MAX_DOMAIN_COMPONENTS < 1)
    #error X509_MAX_DOMAIN_COMPONENTS parameter is not valid
+#endif
+
+//Maximum number of extensions
+#ifndef X509_MAX_EXTENSIONS
+   #define X509_MAX_EXTENSIONS 64
+#elif (X509_MAX_EXTENSIONS < 1)
+   #error X509_MAX_EXTENSIONS parameter is not valid
 #endif
 
 //Maximum number of subject alternative names
@@ -556,6 +570,16 @@ typedef enum
 
 
 /**
+ * @brief EC private key versions
+ **/
+
+typedef enum
+{
+   EC_PRIVATE_KEY_VERSION_1 = 1
+} EcPrivateKeyVersion;
+
+
+/**
  * @brief X.509 versions
  **/
 
@@ -591,22 +615,23 @@ typedef enum
 
 typedef enum
 {
-   X509_EXT_KEY_USAGE_SERVER_AUTH      = 0x00000001,
-   X509_EXT_KEY_USAGE_CLIENT_AUTH      = 0x00000002,
-   X509_EXT_KEY_USAGE_CODE_SIGNING     = 0x00000004,
-   X509_EXT_KEY_USAGE_EMAIL_PROTECTION = 0x00000008,
-   X509_EXT_KEY_USAGE_IPSEC_END_SYSTEM = 0x00000010,
-   X509_EXT_KEY_USAGE_IPSEC_TUNNEL     = 0x00000020,
-   X509_EXT_KEY_USAGE_IPSEC_USER       = 0x00000040,
-   X509_EXT_KEY_USAGE_TIME_STAMPING    = 0x00000080,
-   X509_EXT_KEY_USAGE_OCSP_SIGNING     = 0x00000100,
-   X509_EXT_KEY_USAGE_IPSEC_IKE        = 0x00000200,
-   X509_EXT_KEY_USAGE_SSH_CLIENT       = 0x00000400,
-   X509_EXT_KEY_USAGE_SSH_SERVER       = 0x00000800,
-   X509_EXT_KEY_USAGE_CMC_CA           = 0x00001000,
-   X509_EXT_KEY_USAGE_CMC_RA           = 0x00002000,
-   X509_EXT_KEY_USAGE_DOC_SIGNING      = 0x00004000,
-   X509_EXT_KEY_USAGE_ANY              = 0x00007FFF
+   X509_EXT_KEY_USAGE_ANY              = 0x00000001,
+   X509_EXT_KEY_USAGE_SERVER_AUTH      = 0x00000002,
+   X509_EXT_KEY_USAGE_CLIENT_AUTH      = 0x00000004,
+   X509_EXT_KEY_USAGE_CODE_SIGNING     = 0x00000008,
+   X509_EXT_KEY_USAGE_EMAIL_PROTECTION = 0x00000010,
+   X509_EXT_KEY_USAGE_IPSEC_END_SYSTEM = 0x00000020,
+   X509_EXT_KEY_USAGE_IPSEC_TUNNEL     = 0x00000040,
+   X509_EXT_KEY_USAGE_IPSEC_USER       = 0x00000080,
+   X509_EXT_KEY_USAGE_TIME_STAMPING    = 0x00000100,
+   X509_EXT_KEY_USAGE_OCSP_SIGNING     = 0x00000200,
+   X509_EXT_KEY_USAGE_IPSEC_IKE        = 0x00000400,
+   X509_EXT_KEY_USAGE_SSH_CLIENT       = 0x00000800,
+   X509_EXT_KEY_USAGE_SSH_SERVER       = 0x00001000,
+   X509_EXT_KEY_USAGE_CMC_CA           = 0x00002000,
+   X509_EXT_KEY_USAGE_CMC_RA           = 0x00004000,
+   X509_EXT_KEY_USAGE_DOC_SIGNING      = 0x00008000,
+   X509_EXT_KEY_USAGE_UNKNOWN          = 0x00010000
 } X509ExtKeyUsageBitmap;
 
 
@@ -970,7 +995,7 @@ typedef struct
 typedef struct
 {
    bool_t critical;
-   uint16_t bitmap;
+   uint32_t bitmap;
 } X509ExtendedKeyUsage;
 
 
@@ -1408,6 +1433,7 @@ typedef struct
 typedef struct
 {
    bool_t ignoreUnknownExtensions; ///<Ignore unknown extensions
+   bool_t disableValidityCheck;    ///<Do not check the validity period
 } X509Options;
 
 
@@ -1471,8 +1497,8 @@ extern const uint8_t X509_KP_CMC_CA_OID[8];
 extern const uint8_t X509_KP_CMC_RA_OID[8];
 extern const uint8_t X509_KP_DOC_SIGNING_OID[8];
 
-extern const uint8_t X509_AD_CA_ISSUERS[8];
 extern const uint8_t X509_AD_OCSP[8];
+extern const uint8_t X509_AD_CA_ISSUERS[8];
 
 extern const uint8_t PKCS9_EMAIL_ADDR_OID[9];
 extern const uint8_t PKCS9_CHALLENGE_PASSWORD_OID[9];

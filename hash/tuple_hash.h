@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 #ifndef _TUPLE_HASH_H
@@ -69,6 +69,7 @@ void tupleHashUpdate(TupleHashContext *context, const void *data,
    size_t length);
 
 void tupleHashFinal(TupleHashContext *context, uint8_t *digest, size_t length);
+void tupleHashDeinit(TupleHashContext *context);
 
 //C++ guard
 #ifdef __cplusplus

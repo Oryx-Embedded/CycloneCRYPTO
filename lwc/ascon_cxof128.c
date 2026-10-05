@@ -31,7 +31,7 @@
  * message hash. It supports a security strength of up to 128 bits
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -39,6 +39,7 @@
 
 //Dependencies
 #include "core/crypto.h"
+#include "core/crypto_mem.h"
 #include "lwc/ascon_cxof128.h"
 
 //Check crypto library configuration
@@ -60,7 +61,8 @@ const XofAlgo asconCxof128XofAlgo =
    (XofAlgoInitEx) asconCxof128Init,
    (XofAlgoAbsorb) asconCxof128Absorb,
    (XofAlgoFinal) asconCxof128Final,
-   (XofAlgoSqueeze) asconCxof128Squeeze
+   (XofAlgoSqueeze) asconCxof128Squeeze,
+   (XofAlgoDeinit) asconCxof128Deinit
 };
 
 
@@ -87,17 +89,23 @@ error_t asconCxof128Compute(const void *input, size_t inputLen,
 
    //Check parameters
    if(input == NULL && inputLen != 0)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    if(output == NULL && outputLen != 0)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
 #if (CRYPTO_STATIC_MEM_SUPPORT == DISABLED)
    //Allocate a memory buffer to hold the Ascon-CXOF128 context
    context = cryptoAllocMem(sizeof(AsconCxof128Context));
    //Failed to allocate memory?
    if(context == NULL)
+   {
       return ERROR_OUT_OF_MEMORY;
+   }
 #endif
 
    //Initialize the Ascon-CXOF128 context
@@ -137,11 +145,15 @@ error_t asconCxof128Init(AsconCxof128Context *context, const char_t *custom,
 {
    //Make sure the Ascon-CXOF128 context is valid
    if(context == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //The length of the customization string shall be at most 2048 bits
    if(customLen > 256)
+   {
       return ERROR_INVALID_LENGTH;
+   }
 
    //For domain separation, Ascon-CXOF128 uses a different IV than Ascon-XOF128
    context->state.x[0] = 0x00CC0004;
@@ -333,6 +345,18 @@ void asconCxof128Squeeze(AsconCxof128Context *context, uint8_t *output,
       //Number of bytes that remains to be written
       length -= n;
    }
+}
+
+
+/**
+ * @brief Release Ascon-CXOF128 context
+ * @param[in] context Pointer to the Ascon-CXOF128 context
+ **/
+
+void asconCxof128Deinit(AsconCxof128Context *context)
+{
+   //Erase Ascon-CXOF128 context
+   cryptoZeroizeMem(context, sizeof(AsconCxof128Context));
 }
 
 #endif

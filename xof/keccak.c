@@ -25,7 +25,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -33,6 +33,7 @@
 
 //Dependencies
 #include "core/crypto.h"
+#include "core/crypto_mem.h"
 #include "xof/keccak.h"
 
 //Check crypto library configuration
@@ -288,21 +289,27 @@ error_t keccakInit(KeccakContext *context, uint_t capacity)
 
    //Make sure the Keccak context is valid
    if(context == NULL)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Clear Keccak context
    osMemset(context, 0, sizeof(KeccakContext));
 
    //The capacity cannot exceed the width of a Keccak-p permutation
    if(capacity >= KECCAK_B_BITS)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //The rate depends on the capacity of the sponge function
    rate = KECCAK_B_BITS - capacity;
 
    //The rate must be multiple of the lane size
    if((rate % KECCAK_W_BITS) != 0)
+   {
       return ERROR_INVALID_PARAMETER;
+   }
 
    //Save the block size, in bytes
    context->blockSize = rate / 8;
@@ -460,6 +467,18 @@ void keccakSqueeze(KeccakContext *context, uint8_t *output, size_t length)
       //Number of bytes that remains to be written
       length -= n;
    }
+}
+
+
+/**
+ * @brief Release Keccak context
+ * @param[in] context Pointer to the Keccak context
+ **/
+
+void keccakDeinit(KeccakContext *context)
+{
+   //Erase Keccak context
+   cryptoZeroizeMem(context, sizeof(KeccakContext));
 }
 
 

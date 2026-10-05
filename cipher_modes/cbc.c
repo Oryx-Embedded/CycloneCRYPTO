@@ -32,7 +32,7 @@
  * with the first plaintext block. Refer to SP 800-38A for more details
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -63,6 +63,17 @@ __weak_func error_t cbcEncrypt(const CipherAlgo *cipher, void *context,
 {
    size_t i;
 
+   //Check parameters
+   if(cipher == NULL || context == NULL || iv == NULL)
+   {
+      return ERROR_INVALID_PARAMETER;
+   }
+
+   if((p == NULL || c == NULL) && length != 0)
+   {
+      return ERROR_INVALID_PARAMETER;
+   }
+
    //CBC mode operates in a block-by-block fashion
    while(length >= cipher->blockSize)
    {
@@ -87,7 +98,9 @@ __weak_func error_t cbcEncrypt(const CipherAlgo *cipher, void *context,
 
    //The plaintext must be a multiple of the block size
    if(length != 0)
+   {
       return ERROR_INVALID_LENGTH;
+   }
 
    //Successful encryption
    return NO_ERROR;
@@ -110,6 +123,17 @@ __weak_func error_t cbcDecrypt(const CipherAlgo *cipher, void *context,
 {
    size_t i;
    uint8_t t[16];
+
+   //Check parameters
+   if(cipher == NULL || context == NULL || iv == NULL)
+   {
+      return ERROR_INVALID_PARAMETER;
+   }
+
+   if((c == NULL || p == NULL) && length != 0)
+   {
+      return ERROR_INVALID_PARAMETER;
+   }
 
    //CBC mode operates in a block-by-block fashion
    while(length >= cipher->blockSize)
@@ -137,7 +161,9 @@ __weak_func error_t cbcDecrypt(const CipherAlgo *cipher, void *context,
 
    //The ciphertext must be a multiple of the block size
    if(length != 0)
+   {
       return ERROR_INVALID_LENGTH;
+   }
 
    //Successful encryption
    return NO_ERROR;

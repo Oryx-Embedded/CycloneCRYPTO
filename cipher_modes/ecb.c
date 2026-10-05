@@ -32,7 +32,7 @@
  * Refer to SP 800-38A for more details
  *
  * @author Oryx Embedded SARL (www.oryx-embedded.com)
- * @version 2.6.6
+ * @version 2.6.8
  **/
 
 //Switch to the appropriate trace level
@@ -60,6 +60,17 @@
 __weak_func error_t ecbEncrypt(const CipherAlgo *cipher, void *context,
    const uint8_t *p, uint8_t *c, size_t length)
 {
+   //Check parameters
+   if(cipher == NULL || context == NULL)
+   {
+      return ERROR_INVALID_PARAMETER;
+   }
+
+   if((p == NULL || c == NULL) && length != 0)
+   {
+      return ERROR_INVALID_PARAMETER;
+   }
+
    //ECB mode operates in a block-by-block fashion
    while(length >= cipher->blockSize)
    {
@@ -74,7 +85,9 @@ __weak_func error_t ecbEncrypt(const CipherAlgo *cipher, void *context,
 
    //The plaintext must be a multiple of the block size
    if(length != 0)
+   {
       return ERROR_INVALID_LENGTH;
+   }
 
    //Successful encryption
    return NO_ERROR;
@@ -94,6 +107,17 @@ __weak_func error_t ecbEncrypt(const CipherAlgo *cipher, void *context,
 __weak_func error_t ecbDecrypt(const CipherAlgo *cipher, void *context,
    const uint8_t *c, uint8_t *p, size_t length)
 {
+   //Check parameters
+   if(cipher == NULL || context == NULL)
+   {
+      return ERROR_INVALID_PARAMETER;
+   }
+
+   if((c == NULL || p == NULL) && length != 0)
+   {
+      return ERROR_INVALID_PARAMETER;
+   }
+
    //ECB mode operates in a block-by-block fashion
    while(length >= cipher->blockSize)
    {
@@ -108,7 +132,9 @@ __weak_func error_t ecbDecrypt(const CipherAlgo *cipher, void *context,
 
    //The ciphertext must be a multiple of the block size
    if(length != 0)
+   {
       return ERROR_INVALID_LENGTH;
+   }
 
    //Successful encryption
    return NO_ERROR;
