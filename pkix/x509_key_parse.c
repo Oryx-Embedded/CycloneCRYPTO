@@ -285,14 +285,19 @@ error_t x509ParseAlgoId(const uint8_t *data, size_t length,
    {
       //The parameters field must have ASN.1 type NULL for this algorithm
       //identifier (refer to RFC 3279, section 2.3.1)
-      error = NO_ERROR;
    }
    //RSA-PSS algorithm identifier?
    else if(!asn1CheckOid(&tag, RSASSA_PSS_OID, sizeof(RSASSA_PSS_OID)))
    {
       //The parameters may be either absent or present when used as subject
       //public key information (refer to RFC 4055, section 3.1)
-      error = NO_ERROR;
+      if(length > 0)
+      {
+         //When the parameters are present, the key must only be used with
+         //the hash function and the mask generation function they identify
+         error = x509ParseRsaPssParameters(data, length,
+            &publicKeyInfo->rsaPssParams);
+      }
    }
    else
 #endif
@@ -321,7 +326,10 @@ error_t x509ParseAlgoId(const uint8_t *data, size_t length,
    {
       //For all of the OIDs, the parameters must be absent (refer to RFC 8410,
       //section 3)
-      error = NO_ERROR;
+      if(length > 0)
+      {
+         error = ERROR_INVALID_SYNTAX;
+      }
    }
    else
 #endif
@@ -332,7 +340,10 @@ error_t x509ParseAlgoId(const uint8_t *data, size_t length,
    {
       //For all of the OIDs, the parameters must be absent (refer to RFC 8410,
       //section 3)
-      error = NO_ERROR;
+      if(length > 0)
+      {
+         error = ERROR_INVALID_SYNTAX;
+      }
    }
    else
 #endif
@@ -342,7 +353,10 @@ error_t x509ParseAlgoId(const uint8_t *data, size_t length,
    {
       //The contents of the parameters component must be absent (refer to
       //RFC 9881, section 2)
-      error = NO_ERROR;
+      if(length > 0)
+      {
+         error = ERROR_INVALID_SYNTAX;
+      }
    }
    else
 #endif
@@ -352,7 +366,10 @@ error_t x509ParseAlgoId(const uint8_t *data, size_t length,
    {
       //The contents of the parameters component must be absent (refer to
       //RFC 9881, section 2)
-      error = NO_ERROR;
+      if(length > 0)
+      {
+         error = ERROR_INVALID_SYNTAX;
+      }
    }
    else
 #endif
@@ -362,7 +379,10 @@ error_t x509ParseAlgoId(const uint8_t *data, size_t length,
    {
       //The contents of the parameters component must be absent (refer to
       //RFC 9881, section 2)
-      error = NO_ERROR;
+      if(length > 0)
+      {
+         error = ERROR_INVALID_SYNTAX;
+      }
    }
    else
 #endif
@@ -449,6 +469,326 @@ error_t x509ParseRsaPublicKey(const uint8_t *data, size_t length,
    //Save the public exponent
    rsaPublicKey->e.value = tag.value;
    rsaPublicKey->e.length = tag.length;
+
+   //Successful processing
+   return NO_ERROR;
+}
+
+
+/**
+ * @brief Parse RSASSA-PSS parameters
+ * @param[in] data Pointer to the ASN.1 structure to parse
+ * @param[in] length Length of the ASN.1 structure
+ * @param[out] rsaPssParams Information resulting from the parsing process
+ * @return Error code
+ **/
+
+error_t x509ParseRsaPssParameters(const uint8_t *data, size_t length,
+   X509RsaPssParameters *rsaPssParams)
+{
+#if (RSA_SUPPORT == ENABLED)
+   error_t error;
+   Asn1Tag tag;
+
+   //Clear RSASSA-PSS parameters
+   osMemset(rsaPssParams, 0, sizeof(X509RsaPssParameters));
+
+   //The default hash algorithm is SHA-1 (refer to RFC 4055, section 3.1)
+   rsaPssParams->hashAlgo.value = X509_SHA1_OID;
+   rsaPssParams->hashAlgo.length = sizeof(X509_SHA1_OID);
+
+   //The default mask generation function is MGF1 with SHA-1
+   rsaPssParams->maskGenAlgo.value = MGF1_OID;
+   rsaPssParams->maskGenAlgo.length = sizeof(MGF1_OID);
+
+   //MGF1 requires a one-way hash function that is identified in the
+   //parameters field of the MGF1 algorithm identifier
+   rsaPssParams->maskGenHashAlgo.value = X509_SHA1_OID;
+   rsaPssParams->maskGenHashAlgo.length = sizeof(X509_SHA1_OID);
+
+   //The default length of the salt is 20
+   rsaPssParams->saltLen = 20;
+
+   //Read the contents of the structure
+   error = asn1ReadSequence(data, length, &tag);
+   //Failed to decode ASN.1 tag?
+   if(error)
+   {
+      return error;
+   }
+
+   //Point to the first field of the sequence
+   data = tag.value;
+   length = tag.length;
+
+   //Parse RSASSA-PSS parameters
+   while(length > 0)
+   {
+      //Read current parameter
+      error = asn1ReadTag(data, length, &tag);
+      //Failed to decode ASN.1 tag?
+      if(error)
+      {
+         return error;
+      }
+
+      //The tags in this sequence are explicit
+      if(!asn1CheckTag(&tag, TRUE, ASN1_CLASS_CONTEXT_SPECIFIC, 0))
+      {
+         //Parse hashAlgorithm parameter
+         error = x509ParseRsaPssHashAlgo(tag.value, tag.length,
+            rsaPssParams);
+      }
+      else if(!asn1CheckTag(&tag, TRUE, ASN1_CLASS_CONTEXT_SPECIFIC, 1))
+      {
+         //Parse maskGenAlgorithm parameter
+         error = x509ParseRsaPssMaskGenAlgo(tag.value, tag.length,
+            rsaPssParams);
+      }
+      else if(!asn1CheckTag(&tag, TRUE, ASN1_CLASS_CONTEXT_SPECIFIC, 2))
+      {
+         //Parse saltLength parameter
+         error = x509ParseRsaPssSaltLength(tag.value, tag.length,
+            rsaPssParams);
+      }
+      else if(!asn1CheckTag(&tag, TRUE, ASN1_CLASS_CONTEXT_SPECIFIC, 3))
+      {
+         //Parse trailerField parameter
+         error = x509ParseRsaPssTrailerField(tag.value, tag.length);
+      }
+      else
+      {
+         //Discard current parameter
+         error = NO_ERROR;
+      }
+
+      //Any parsing error?
+      if(error)
+      {
+         return error;
+      }
+
+      //Next parameter
+      data += tag.totalLength;
+      length -= tag.totalLength;
+   }
+
+   //Successful processing
+   return NO_ERROR;
+#else
+   //Not implemented
+   return ERROR_NOT_IMPLEMENTED;
+#endif
+}
+
+
+/**
+ * @brief Parse RSASSA-PSS hash algorithm
+ * @param[in] data Pointer to the ASN.1 structure to parse
+ * @param[in] length Length of the ASN.1 structure
+ * @param[out] rsaPssParams Information resulting from the parsing process
+ * @return Error code
+ **/
+
+error_t x509ParseRsaPssHashAlgo(const uint8_t *data, size_t length,
+   X509RsaPssParameters *rsaPssParams)
+{
+   error_t error;
+   Asn1Tag tag;
+
+   //Read the contents of the structure
+   error = asn1ReadSequence(data, length, &tag);
+   //Failed to decode ASN.1 tag?
+   if(error)
+   {
+      return error;
+   }
+
+   //Point to the first field of the sequence
+   data = tag.value;
+   length = tag.length;
+
+   //Read hash algorithm identifier
+   error = asn1ReadOid(data, length, &tag);
+   //Failed to decode ASN.1 tag?
+   if(error)
+   {
+      return error;
+   }
+
+   //Save the hash algorithm identifier
+   rsaPssParams->hashAlgo.value = tag.value;
+   rsaPssParams->hashAlgo.length = tag.length;
+
+   //Successful processing
+   return NO_ERROR;
+}
+
+
+/**
+ * @brief Parse RSASSA-PSS mask generation algorithm
+ * @param[in] data Pointer to the ASN.1 structure to parse
+ * @param[in] length Length of the ASN.1 structure
+ * @param[out] rsaPssParams Information resulting from the parsing process
+ * @return Error code
+ **/
+
+error_t x509ParseRsaPssMaskGenAlgo(const uint8_t *data, size_t length,
+   X509RsaPssParameters *rsaPssParams)
+{
+   error_t error;
+   Asn1Tag tag;
+
+   //Read the contents of the structure
+   error = asn1ReadSequence(data, length, &tag);
+   //Failed to decode ASN.1 tag?
+   if(error)
+   {
+      return error;
+   }
+
+   //Point to the first field of the sequence
+   data = tag.value;
+   length = tag.length;
+
+   //Read mask generation algorithm identifier
+   error = asn1ReadOid(data, length, &tag);
+   //Failed to decode ASN.1 tag?
+   if(error)
+   {
+      return error;
+   }
+
+   //Save the mask generation algorithm identifier
+   rsaPssParams->maskGenAlgo.value = tag.value;
+   rsaPssParams->maskGenAlgo.length = tag.length;
+
+   //Point to the next field
+   data += tag.totalLength;
+   length -= tag.totalLength;
+
+   //Read the algorithm identifier of the one-way hash function employed
+   //with the mask generation function
+   error = x509ParseRsaPssMaskGenHashAlgo(data, length, rsaPssParams);
+   //Any error to report?
+   if(error)
+   {
+      return error;
+   }
+
+   //Successful processing
+   return NO_ERROR;
+}
+
+
+/**
+ * @brief Parse RSASSA-PSS mask generation hash algorithm
+ * @param[in] data Pointer to the ASN.1 structure to parse
+ * @param[in] length Length of the ASN.1 structure
+ * @param[out] rsaPssParams Information resulting from the parsing process
+ * @return Error code
+ **/
+
+error_t x509ParseRsaPssMaskGenHashAlgo(const uint8_t *data, size_t length,
+   X509RsaPssParameters *rsaPssParams)
+{
+   error_t error;
+   Asn1Tag tag;
+
+   //Read the contents of the structure
+   error = asn1ReadSequence(data, length, &tag);
+   //Failed to decode ASN.1 tag?
+   if(error)
+   {
+      return error;
+   }
+
+   //Point to the first field of the sequence
+   data = tag.value;
+   length = tag.length;
+
+   //Read the algorithm identifier of the one-way hash function employed
+   //with the mask generation function
+   error = asn1ReadOid(data, length, &tag);
+   //Failed to decode ASN.1 tag?
+   if(error)
+   {
+      return error;
+   }
+
+   //Save the hash algorithm identifier
+   rsaPssParams->maskGenHashAlgo.value = tag.value;
+   rsaPssParams->maskGenHashAlgo.length = tag.length;
+
+   //Successful processing
+   return NO_ERROR;
+}
+
+
+/**
+ * @brief Parse RSASSA-PSS salt length
+ * @param[in] data Pointer to the ASN.1 structure to parse
+ * @param[in] length Length of the ASN.1 structure
+ * @param[out] rsaPssParams Information resulting from the parsing process
+ * @return Error code
+ **/
+
+error_t x509ParseRsaPssSaltLength(const uint8_t *data, size_t length,
+   X509RsaPssParameters *rsaPssParams)
+{
+   error_t error;
+   int32_t saltLen;
+   Asn1Tag tag;
+
+   //Read the saltLength field
+   error = asn1ReadInt32(data, length, &tag, &saltLen);
+   //Failed to decode ASN.1 tag?
+   if(error)
+   {
+      return error;
+   }
+
+   //The saltLength field must be a positive integer
+   if(saltLen < 0)
+   {
+      return ERROR_INVALID_SYNTAX;
+   }
+
+   //Save the length of the salt
+   rsaPssParams->saltLen = (size_t) saltLen;
+
+   //Successful processing
+   return NO_ERROR;
+}
+
+
+/**
+ * @brief Parse RSASSA-PSS trailer field
+ * @param[in] data Pointer to the ASN.1 structure to parse
+ * @param[in] length Length of the ASN.1 structure
+ * @return Error code
+ **/
+
+error_t x509ParseRsaPssTrailerField(const uint8_t *data, size_t length)
+{
+   error_t error;
+   int32_t trailerField;
+   Asn1Tag tag;
+
+   //Read the trailerField field
+   error = asn1ReadInt32(data, length, &tag, &trailerField);
+   //Failed to decode ASN.1 tag?
+   if(error)
+   {
+      return error;
+   }
+
+   //The value must be 1, which represents the trailer field with hexadecimal
+   //value 0xBC (refer to RFC 4055, section 3.1)
+   if(trailerField != 1)
+   {
+      return ERROR_INVALID_SYNTAX;
+   }
 
    //Successful processing
    return NO_ERROR;

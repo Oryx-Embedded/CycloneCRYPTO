@@ -47,23 +47,6 @@ error_t x509ParseSignatureAlgo(const uint8_t *data, size_t length,
 error_t x509ParseSignatureValue(const uint8_t *data, size_t length,
    size_t *totalLength, X509OctetString *signature);
 
-error_t x509ParseRsaPssParameters(const uint8_t *data, size_t length,
-   X509RsaPssParameters *rsaPssParams);
-
-error_t x509ParseRsaPssHashAlgo(const uint8_t *data, size_t length,
-   X509RsaPssParameters *rsaPssParams);
-
-error_t x509ParseRsaPssMaskGenAlgo(const uint8_t *data, size_t length,
-   X509RsaPssParameters *rsaPssParams);
-
-error_t x509ParseRsaPssMaskGenHashAlgo(const uint8_t *data, size_t length,
-   X509RsaPssParameters *rsaPssParams);
-
-error_t x509ParseRsaPssSaltLength(const uint8_t *data, size_t length,
-   X509RsaPssParameters *rsaPssParams);
-
-error_t x509ParseRsaPssTrailerField(const uint8_t *data, size_t length);
-
 //C++ guard
 #ifdef __cplusplus
 }

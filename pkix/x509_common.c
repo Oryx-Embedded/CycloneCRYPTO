@@ -42,6 +42,9 @@
 //Check crypto library configuration
 #if (X509_SUPPORT == ENABLED || PEM_SUPPORT == ENABLED)
 
+//SHA-1 OID (1.3.14.3.2.26)
+const uint8_t X509_SHA1_OID[5] = {0x2B, 0x0E, 0x03, 0x02, 0x1A};
+
 //Common Name OID (2.5.4.3)
 const uint8_t X509_COMMON_NAME_OID[3] = {0x55, 0x04, 0x03};
 //Surname OID (2.5.4.4)

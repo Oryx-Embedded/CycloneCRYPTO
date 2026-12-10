@@ -874,6 +874,19 @@ typedef struct
 
 
 /**
+ * @brief RSASSA-PSS parameters
+ **/
+
+typedef struct
+{
+   X509OctetString hashAlgo;
+   X509OctetString maskGenAlgo;
+   X509OctetString maskGenHashAlgo;
+   size_t saltLen;
+} X509RsaPssParameters;
+
+
+/**
  * @brief DSA domain parameters
  **/
 
@@ -936,6 +949,7 @@ typedef struct
    X509OctetString rawSubjectPublicKey;
 #if (RSA_SUPPORT == ENABLED)
    X509RsaPublicKey rsaPublicKey;
+   X509RsaPssParameters rsaPssParams;
 #endif
 #if (DSA_SUPPORT == ENABLED)
    X509DsaParameters dsaParams;
@@ -1165,19 +1179,6 @@ typedef struct
    X509Extension customExtensions[X509_MAX_CUSTOM_EXTENSIONS];
    X509_PRIVATE_EXTENSIONS
 } X509Extensions;
-
-
-/**
- * @brief RSASSA-PSS parameters
- **/
-
-typedef struct
-{
-   X509OctetString hashAlgo;
-   X509OctetString maskGenAlgo;
-   X509OctetString maskGenHashAlgo;
-   size_t saltLen;
-} X509RsaPssParameters;
 
 
 /**
@@ -1438,6 +1439,8 @@ typedef struct
 
 
 //X.509 related constants
+extern const uint8_t X509_SHA1_OID[5];
+
 extern const uint8_t X509_COMMON_NAME_OID[3];
 extern const uint8_t X509_SURNAME_OID[3];
 extern const uint8_t X509_SERIAL_NUMBER_OID[3];

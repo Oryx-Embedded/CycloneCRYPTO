@@ -411,8 +411,61 @@ error_t x509VerifyRsaPssSignature(const X509OctetString *tbsData,
       OID_COMP(publicKeyInfo->oid.value, publicKeyInfo->oid.length,
       RSASSA_PSS_OID) == 0)
    {
-      //Digest the TBSCertificate structure using the specified hash algorithm
-      error = hashAlgo->compute(tbsData->value, tbsData->length, digest);
+      const X509RsaPssParameters *params;
+
+      //Initialize status code
+      error = NO_ERROR;
+
+      //RSA-PSS public key?
+      if(OID_COMP(publicKeyInfo->oid.value, publicKeyInfo->oid.length,
+         RSASSA_PSS_OID) == 0)
+      {
+         //Point to the RSASSA-PSS parameters of the public key
+         params = &publicKeyInfo->rsaPssParams;
+
+         //When the parameters are present, the signature must use the hash
+         //function and the mask generation function they identify, and a salt
+         //at least as long as the minimum salt length
+         if(params->hashAlgo.length > 0)
+         {
+            //MGF1 mask generation function?
+            if(OID_COMP(params->maskGenAlgo.value, params->maskGenAlgo.length,
+               MGF1_OID) == 0)
+            {
+               //Check the hash algorithm and the MGF hash algorithm
+               if(x509GetHashAlgo(params->hashAlgo.value,
+                  params->hashAlgo.length) == hashAlgo &&
+                  x509GetHashAlgo(params->maskGenHashAlgo.value,
+                  params->maskGenHashAlgo.length) == mgfHashAlgo)
+               {
+                  //Check the length of the salt
+                  if(saltLen < params->saltLen)
+                  {
+                     //The salt is shorter than the minimum salt length
+                     error = ERROR_INVALID_SIGNATURE;
+                  }
+               }
+               else
+               {
+                  //The hash algorithms do not match the public key
+                  error = ERROR_INVALID_SIGNATURE;
+               }
+            }
+            else
+            {
+               //The MGF algorithm is not supported
+               error = ERROR_INVALID_SIGNATURE;
+            }
+         }
+      }
+
+      //Check status code
+      if(!error)
+      {
+         //Digest the TBSCertificate structure using the specified hash
+         //algorithm
+         error = hashAlgo->compute(tbsData->value, tbsData->length, digest);
+      }
 
       //Check status code
       if(!error)
